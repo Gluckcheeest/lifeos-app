@@ -49,6 +49,7 @@ jobs:
           curl -s --fail https://api.appetize.io/v1/apps \
             -u "$APPETIZE_API_TOKEN:" \
             -F "file=@LifeOS.zip" \
-            -F "platform=ios" | tee appetize.json
+            -F "platform=ios" \
+            -F "publicKey=t7liqdg7kbgcq6apyvzy6b5aay" | tee appetize.json
           echo
           python3 -c "import json;d=json.load(open('appetize.json'));print('PUBLIC URL:',d.get('publicURL'))"
