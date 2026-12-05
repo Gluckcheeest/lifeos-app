@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// «Задачи»: Сегодня · Неделя · Просроченные · Бэклог · Все · Архив,
 /// фильтр по тегу, быстрое добавление, свайпы, подзадачи.
@@ -12,6 +13,19 @@ struct TasksListView: View {
     @State private var isPresentingNewTask = false
     @State private var tick = 0
     @State private var weekOffset = 0
+    @State private var mode: ViewMode = .list
+    @State private var query = ""
+    @State private var sort: SortMode = .date
+
+    enum ViewMode: String, CaseIterable, Identifiable {
+        case list = "Список", board = "Борд"
+        var id: String { rawValue }
+    }
+
+    enum SortMode: String, CaseIterable, Identifiable {
+        case date = "По дате", title = "По названию", created = "Сначала новые", complexity = "По сложности"
+        var id: String { rawValue }
+    }
     @State private var selectedDay = Calendar.current.startOfDay(for: .now)
 
     enum TaskFilter: String, CaseIterable, Identifiable {
@@ -27,7 +41,7 @@ struct TasksListView: View {
     /// Корневые задачи (подзадачи показываются внутри родителя).
     private var roots: [TaskItem] { allTasks.filter { $0.parentTask == nil } }
 
-    private var filtered: [TaskItem] {
+    private var baseFiltered: [TaskItem] {
         let base: [TaskItem]
         switch filter {
         case .today: base = roots.filter { $0.isToday && $0.status.group != .complete }
@@ -41,6 +55,23 @@ struct TasksListView: View {
         guard let tag else { return base }
         return base.filter { $0.tags.contains(tag) }
     }
+
+    private func matches(_ t: TaskItem) -> Bool {
+        (query.isEmpty || t.title.localizedCaseInsensitiveContains(query) || t.notes.localizedCaseInsensitiveContains(query))
+            && (tag == nil || t.tags.contains(tag!))
+    }
+
+    private var filtered: [TaskItem] {
+        let items = baseFiltered.filter(matches)
+        switch sort {
+        case .date: return items.sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
+        case .title: return items.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+        case .created: return items.sorted { $0.createdAt > $1.createdAt }
+        case .complexity: return items.sorted { ($0.complexity?.sortOrder ?? 9) < ($1.complexity?.sortOrder ?? 9) }
+        }
+    }
+
+    private var boardTasks: [TaskItem] { roots.filter(matches) }
 
     private func count(_ f: TaskFilter) -> Int {
         switch f {
@@ -61,15 +92,46 @@ struct TasksListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Задачи", subtitle: "\(filtered.count) в списке") {
+                ScreenHeader(title: "Задачи", subtitle: mode == .board ? "\(boardTasks.count) всего" : "\(filtered.count) в списке") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewTask = true }
                 }
 
-                filterBar
-                if filter == .week { weekStrip }
+                HStack(spacing: DS.s8) {
+                    HStack(spacing: DS.s8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
+                        TextField("Поиск по задачам", text: $query)
+                        if !query.isEmpty {
+                            Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(DS.inkSoft) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, DS.s16).padding(.vertical, 11)
+                    .background(DS.surfaceHigh, in: Capsule())
+
+                    Menu {
+                        Picker("Сортировка", selection: $sort) {
+                            ForEach(SortMode.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .foregroundStyle(DS.ink)
+                            .frame(width: 42, height: 42)
+                            .background(DS.surfaceHigh, in: Circle())
+                    }
+                }
+
+                Picker("Вид", selection: $mode.animation(DS.Motion.tap)) {
+                    ForEach(ViewMode.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                if mode == .list { filterBar }
+                if mode == .list && filter == .week { weekStrip }
                 tagBar
 
-                if filtered.isEmpty {
+                if mode == .board {
+                    TaskBoard(tasks: boardTasks) { tick += 1 }
+                } else if filtered.isEmpty {
                     EmptyHint(systemImage: filter == .archive ? "archivebox" : "checkmark.seal", text: emptyText)
                         .card()
                 } else {
@@ -238,4 +300,73 @@ struct TasksListView: View {
 #Preview {
     NavigationStack { TasksListView() }
         .modelContainer(PreviewData.container)
+}
+
+
+/// Канбан: колонки по статусам, перетаскивание карточек между колонками.
+private struct TaskBoard: View {
+    let tasks: [TaskItem]
+    var onMove: () -> Void
+    @Environment(\.modelContext) private var modelContext
+    @Query private var everyTask: [TaskItem]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: DS.s12) {
+                ForEach(TaskStatus.allCases) { status in
+                    column(status)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .scrollClipDisabled()
+    }
+
+    private func column(_ status: TaskStatus) -> some View {
+        let items = tasks.filter { $0.status == status }
+        return VStack(alignment: .leading, spacing: DS.s8) {
+            HStack(spacing: 8) {
+                Circle().fill(status.group.tint).frame(width: 9, height: 9)
+                Text(status.title).font(.system(.subheadline, design: .serif, weight: .semibold))
+                Text("\(items.count)").font(.footnote).foregroundStyle(DS.inkSoft)
+                Spacer()
+            }
+            ForEach(items) { task in
+                NavigationLink(value: task) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(task.title).font(.system(.subheadline, weight: .medium)).foregroundStyle(DS.ink)
+                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 4) {
+                            ForEach(task.tags.prefix(2), id: \.self) { Chip(text: $0.capitalized, color: TaskTag.color($0)) }
+                        }
+                        if let date = task.date {
+                            Label(date.formatted(.dateTime.day().month(.abbreviated)), systemImage: "calendar")
+                                .font(.caption).foregroundStyle(task.deadlineBadge == .overdue ? DS.red : DS.inkSoft)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+                }
+                .buttonStyle(PressStyle())
+                .draggable(task.id.uuidString)
+            }
+            if items.isEmpty {
+                Text("Перетащи сюда").font(.footnote).foregroundStyle(DS.inkSoft)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+            }
+        }
+        .padding(10)
+        .frame(width: 240)
+        .background(DS.surfaceHigh.opacity(0.55), in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+        .dropDestination(for: String.self) { ids, _ in
+            guard let id = ids.first.flatMap(UUID.init(uuidString:)),
+                  let task = everyTask.first(where: { $0.id == id }) else { return false }
+            withAnimation(DS.Motion.move) { task.status = status }
+            try? modelContext.save()
+            onMove()
+            return true
+        }
+    }
 }

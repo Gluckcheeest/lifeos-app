@@ -52,6 +52,17 @@ enum TaskStatus: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+extension TaskComplexity {
+    var sortOrder: Int {
+        switch self {
+        case .stage: return 0
+        case .large: return 1
+        case .medium: return 2
+        case .small: return 3
+        }
+    }
+}
+
 enum TaskComplexity: String, Codable, CaseIterable, Identifiable {
     case stage
     case large
