@@ -51,6 +51,9 @@ struct MoreMenuView: View {
             case .files: FilesView().warmScreen()
             case .trips: TripsView().warmScreen()
             case .search: GlobalSearchView().warmScreen()
+            case .calendar: MonthCalendarView().warmScreen()
+            case .focus: FocusTimerView().warmScreen()
+            case .review: WeeklyReviewView().warmScreen()
             case .crm: CRMView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
@@ -59,7 +62,7 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case search, habits, library, lifeAreas, files, trips, crm, settings
+    case search, calendar, focus, review, habits, library, lifeAreas, files, trips, crm, settings
     var id: String { rawValue }
 
     var title: String {
@@ -71,6 +74,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trips: return "Путешествия"
         case .crm: return "CRM"
         case .search: return "Поиск"
+        case .calendar: return "Календарь"
+        case .focus: return "Фокус"
+        case .review: return "Обзор недели"
         case .settings: return "Настройки"
         }
     }
@@ -84,6 +90,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trips: return "Планы поездок"
         case .crm: return "Клиенты и оплаты"
         case .search: return "Всё в одном месте"
+        case .calendar: return "Задачи по месяцам"
+        case .focus: return "Таймер помодоро"
+        case .review: return "Итоги и перенос"
         case .settings: return "Профиль и уведомления"
         }
     }
@@ -97,6 +106,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trips: return "airplane"
         case .crm: return "person.2"
         case .search: return "magnifyingglass"
+        case .calendar: return "calendar"
+        case .focus: return "timer"
+        case .review: return "chart.bar.doc.horizontal"
         case .settings: return "gearshape"
         }
     }
@@ -110,6 +122,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .trips: return DS.purple
         case .crm: return DS.pink
         case .search: return DS.yellow
+        case .calendar: return DS.red
+        case .focus: return DS.accent
+        case .review: return DS.green
         case .settings: return DS.gray
         }
     }

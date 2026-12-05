@@ -1,0 +1,107 @@
+import SwiftUI
+import SwiftData
+
+/// Таймер фокуса (помодоро) с привязкой к задаче дня.
+struct FocusTimerView: View {
+    @Query(sort: \TaskItem.createdAt) private var tasks: [TaskItem]
+    @State private var minutes = 25
+    @State private var endDate: Date?
+    @State private var remaining: Int = 25 * 60
+    @State private var selectedTask: TaskItem?
+    @State private var finished = false
+    @AppStorage("focusSessionsToday") private var sessions = 0
+    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    private var running: Bool { endDate != nil }
+    private var total: Int { minutes * 60 }
+    private var todayTasks: [TaskItem] {
+        tasks.filter { $0.parentTask == nil && $0.status.group != .complete && ($0.date.map { Calendar.current.isDateInToday($0) } ?? false) }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: DS.s24) {
+                ZStack {
+                    ProgressRing(value: total == 0 ? 0 : 1 - Double(remaining) / Double(total), lineWidth: 14, color: DS.accent)
+                    VStack(spacing: 4) {
+                        Text(String(format: "%02d:%02d", remaining / 60, remaining % 60))
+                            .font(DS.number(54)).contentTransition(.numericText(countsDown: true))
+                        Text(finished ? "Готово!" : (running ? "В фокусе" : "Готов начать")).font(.subheadline).foregroundStyle(DS.inkSoft)
+                    }
+                }
+                .frame(width: 260, height: 260).padding(.top, DS.s16)
+
+                if !running {
+                    HStack(spacing: 8) {
+                        ForEach([15, 25, 45, 60], id: \.self) { m in
+                            Button { minutes = m; remaining = m * 60; finished = false } label: {
+                                Text("\(m) мин").font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                                    .foregroundStyle(minutes == m ? DS.bg : DS.ink)
+                                    .background(minutes == m ? DS.ink : DS.surfaceHigh, in: Capsule())
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                }
+
+                Button(action: toggle) {
+                    Label(running ? "Остановить" : "Начать фокус", systemImage: running ? "stop.fill" : "play.fill")
+                        .font(.system(.headline, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .foregroundStyle(DS.bg).background(DS.ink, in: Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .sensoryFeedback(.impact, trigger: running)
+                .sensoryFeedback(.success, trigger: finished)
+
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    HStack {
+                        Text("НАД ЧЕМ РАБОТАЕМ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                        Spacer()
+                        Text("Сессий сегодня: \(sessions)").font(.footnote).foregroundStyle(DS.inkSoft)
+                    }
+                    if todayTasks.isEmpty {
+                        Text("Задач на сегодня нет — можно просто сфокусироваться.").font(.subheadline).foregroundStyle(DS.inkSoft)
+                    }
+                    ForEach(todayTasks) { t in
+                        Button { selectedTask = selectedTask == t ? nil : t } label: {
+                            HStack {
+                                Image(systemName: selectedTask == t ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(selectedTask == t ? DS.accent : DS.inkSoft)
+                                Text(t.title).foregroundStyle(DS.ink)
+                                Spacer()
+                            }.padding(.vertical, 4)
+                        }.buttonStyle(.plain)
+                    }
+                }
+                .card()
+            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
+        }
+        .navigationTitle("Фокус")
+        .navigationBarTitleDisplayMode(.inline)
+        .onReceive(ticker) { _ in tick() }
+        .onDisappear { endDate = nil; UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func toggle() {
+        if running {
+            endDate = nil; remaining = total
+            UIApplication.shared.isIdleTimerDisabled = false
+        } else {
+            finished = false
+            remaining = total
+            endDate = Date().addingTimeInterval(Double(total))
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+    }
+
+    private func tick() {
+        guard let end = endDate else { return }
+        let left = Int(end.timeIntervalSinceNow.rounded(.up))
+        withAnimation(.linear(duration: 0.3)) { remaining = max(0, left) }
+        if left <= 0 {
+            endDate = nil; finished = true; sessions += 1
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+}

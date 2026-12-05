@@ -340,8 +340,7 @@ private struct GoalTaskRow: View {
     @Environment(\.modelContext) private var modelContext
     var body: some View {
         Button {
-            withAnimation(DS.Motion.tap) { task.status = task.status.group == .complete ? .notStarted : .complete }
-            try? modelContext.save()
+            withAnimation(DS.Motion.tap) { task.toggleDone(in: modelContext) }
         } label: {
             HStack(spacing: DS.s12) {
                 Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
