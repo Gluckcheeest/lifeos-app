@@ -26,6 +26,7 @@ struct TaskEditView: View {
     @State private var selectedTrip: Trip?
     @State private var newSubtask = ""
     @State private var blockedBy: Set<UUID>
+    @State private var repeatRule: TaskRepeat?
 
     init(task: TaskItem?, defaultDate: Date? = nil) {
         self.existingTask = task
@@ -41,6 +42,7 @@ struct TaskEditView: View {
         _selectedIdea = State(initialValue: task?.idea)
         _selectedTrip = State(initialValue: task?.trip)
         _blockedBy = State(initialValue: Set(task?.blockedByIDs ?? []))
+        _repeatRule = State(initialValue: task?.repeatRule)
     }
 
     var body: some View {
@@ -142,6 +144,16 @@ struct TaskEditView: View {
                 DatePicker("Дата", selection: $date, displayedComponents: [.date])
                     .datePickerStyle(.graphical)
                     .tint(DS.accent)
+                Divider().overlay(DS.line)
+                HStack {
+                    label("Повтор")
+                    Spacer()
+                    Picker("Повтор", selection: $repeatRule) {
+                        Text("Нет").tag(TaskRepeat?.none)
+                        ForEach(TaskRepeat.allCases) { Text($0.title).tag(TaskRepeat?.some($0)) }
+                    }
+                    .labelsHidden().tint(DS.inkSoft)
+                }
             }
         }
         .card()
@@ -312,6 +324,7 @@ struct TaskEditView: View {
         task.idea = selectedIdea
         task.trip = selectedTrip
         task.blockedByIDs = Array(blockedBy)
+        task.repeatRule = hasDate ? repeatRule : nil
 
         if existingTask == nil { modelContext.insert(task) }
         try? modelContext.save()

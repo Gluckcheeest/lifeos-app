@@ -256,10 +256,7 @@ struct TaskLine: View {
     var body: some View {
         HStack(spacing: DS.s12) {
             Button {
-                withAnimation(DS.Motion.tap) {
-                    task.status = task.status.group == .complete ? .notStarted : .complete
-                }
-                try? modelContext.save()
+                withAnimation(DS.Motion.tap) { task.toggleDone(in: modelContext) }
                 onToggle()
             } label: {
                 Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")

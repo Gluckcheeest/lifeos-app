@@ -50,6 +50,7 @@ struct MoreMenuView: View {
             case .lifeAreas: LifeAreasListView().warmScreen()
             case .files: FilesView().warmScreen()
             case .trips: TripsView().warmScreen()
+            case .search: GlobalSearchView().warmScreen()
             case .crm: CRMView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
@@ -58,7 +59,7 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case habits, library, lifeAreas, files, trips, crm, settings
+    case search, habits, library, lifeAreas, files, trips, crm, settings
     var id: String { rawValue }
 
     var title: String {
@@ -69,6 +70,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return "Файлы"
         case .trips: return "Путешествия"
         case .crm: return "CRM"
+        case .search: return "Поиск"
         case .settings: return "Настройки"
         }
     }
@@ -81,6 +83,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return "Документы и папки"
         case .trips: return "Планы поездок"
         case .crm: return "Клиенты и оплаты"
+        case .search: return "Всё в одном месте"
         case .settings: return "Профиль и уведомления"
         }
     }
@@ -93,6 +96,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return "folder"
         case .trips: return "airplane"
         case .crm: return "person.2"
+        case .search: return "magnifyingglass"
         case .settings: return "gearshape"
         }
     }
@@ -105,6 +109,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return DS.brown
         case .trips: return DS.purple
         case .crm: return DS.pink
+        case .search: return DS.yellow
         case .settings: return DS.gray
         }
     }

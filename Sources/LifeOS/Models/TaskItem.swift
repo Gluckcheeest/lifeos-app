@@ -19,6 +19,9 @@ final class TaskItem {
     /// Задачи, которые блокируют эту (id; не связь, чтобы не усложнять CloudKit).
     var blockedByIDs: [UUID] = []
 
+    /// Повтор: daily / weekdays / weekly / monthly (nil — не повторяется).
+    var repeatRaw: String?
+
     var goal: Goal?
 
     /// "Идея / проект" (ТЗ §3.1) — link back to the Idea Bank (§3.3).
@@ -86,5 +89,58 @@ final class TaskItem {
         if calendar.isDateInTomorrow(date) { return .tomorrow }
         if date < calendar.startOfDay(for: .now) { return .overdue }
         return .onTrack
+    }
+}
+
+
+enum TaskRepeat: String, CaseIterable, Identifiable {
+    case daily, weekdays, weekly, monthly
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .daily: return "Каждый день"
+        case .weekdays: return "По будням"
+        case .weekly: return "Каждую неделю"
+        case .monthly: return "Каждый месяц"
+        }
+    }
+
+    func next(after d: Date) -> Date {
+        let cal = Calendar.current
+        switch self {
+        case .daily: return cal.date(byAdding: .day, value: 1, to: d) ?? d
+        case .weekly: return cal.date(byAdding: .weekOfYear, value: 1, to: d) ?? d
+        case .monthly: return cal.date(byAdding: .month, value: 1, to: d) ?? d
+        case .weekdays:
+            var n = cal.date(byAdding: .day, value: 1, to: d) ?? d
+            while cal.isDateInWeekend(n) { n = cal.date(byAdding: .day, value: 1, to: n) ?? n }
+            return n
+        }
+    }
+}
+
+extension TaskItem {
+    var repeatRule: TaskRepeat? {
+        get { repeatRaw.flatMap(TaskRepeat.init(rawValue:)) }
+        set { repeatRaw = newValue?.rawValue }
+    }
+
+    /// Отметить выполненной / вернуть. Повторяющаяся задача создаёт следующую.
+    func toggleDone(in context: ModelContext) {
+        if status.group == .complete {
+            status = .notStarted
+        } else {
+            status = .complete
+            if let rule = repeatRule {
+                let base = max(date ?? .now, Calendar.current.startOfDay(for: .now))
+                let copy = TaskItem(title: title, notes: notes, date: rule.next(after: base),
+                                    complexity: complexity, tags: tags, timeEstimateMinutes: timeEstimateMinutes,
+                                    goal: goal, idea: idea, trip: trip)
+                copy.repeatRule = rule
+                context.insert(copy)
+                NotificationManager.shared.scheduleTaskReminder(taskID: copy.id, title: copy.title, date: copy.date)
+            }
+        }
+        try? context.save()
     }
 }

@@ -1,0 +1,97 @@
+import SwiftUI
+import SwiftData
+
+/// Поиск сразу по задачам, целям, идеям, ресурсам, поездкам и клиентам.
+struct GlobalSearchView: View {
+    @Query private var tasks: [TaskItem]
+    @Query private var goals: [Goal]
+    @Query private var ideas: [Idea]
+    @Query private var resources: [Resource]
+    @Query private var trips: [Trip]
+    @Query private var clients: [Client]
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    private var q: String { text.trimmingCharacters(in: .whitespaces) }
+    private func hit(_ s: String...) -> Bool { s.contains { $0.localizedCaseInsensitiveContains(q) } }
+
+    private var foundTasks: [TaskItem] { tasks.filter { $0.parentTask == nil && hit($0.title, $0.notes) }.prefix(15).map { $0 } }
+    private var foundGoals: [Goal] { goals.filter { hit($0.title) } }
+    private var foundIdeas: [Idea] { ideas.filter { hit($0.title, $0.ideaDescription, $0.hypothesis) } }
+    private var foundResources: [Resource] { resources.filter { hit($0.title) } }
+    private var foundTrips: [Trip] { trips.filter { hit($0.title) } }
+    private var foundClients: [Client] { clients.filter { hit($0.name) } }
+
+    private var isEmpty: Bool {
+        foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
+                    TextField("Искать везде", text: $text).focused($focused).submitLabel(.search)
+                    if !text.isEmpty {
+                        Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(DS.inkSoft) }
+                    }
+                }
+                .padding(14)
+                .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+
+                if q.isEmpty {
+                    EmptyHint(systemImage: "magnifyingglass", text: "Поиск по задачам, целям, идеям, ресурсам, поездкам и клиентам")
+                } else if isEmpty {
+                    EmptyHint(systemImage: "questionmark.circle", text: "Ничего не найдено")
+                } else {
+                    group("Задачи", "checkmark.circle", DS.accent, foundTasks) { t in
+                        NavigationLink(value: t) { line(t.title, t.date?.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated))) }
+                    }
+                    group("Цели", "target", DS.green, foundGoals) { g in
+                        NavigationLink(value: g) { line(g.title, g.scope.title) }
+                    }
+                    group("Идеи", "lightbulb", DS.yellow, foundIdeas) { i in
+                        NavigationLink(value: i) { line(i.title, i.status.title) }
+                    }
+                    group("Ресурсы", "books.vertical", DS.blue, foundResources) { r in line(r.title, nil) }
+                    group("Поездки", "airplane", DS.purple, foundTrips) { t in line(t.title, nil) }
+                    group("Клиенты", "person.2", DS.pink, foundClients) { c in line(c.name, nil) }
+                }
+            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Поиск")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: TaskItem.self) { TaskEditView(task: $0) }
+        .navigationDestination(for: Goal.self) { GoalEditView(goal: $0) }
+        .navigationDestination(for: Idea.self) { IdeaEditView(idea: $0) }
+        .onAppear { focused = true }
+    }
+
+    @ViewBuilder
+    private func group<T: PersistentModel, R: View>(_ title: String, _ icon: String, _ tint: Color, _ items: [T], @ViewBuilder row: @escaping (T) -> R) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: DS.s8) {
+                Label(title.uppercased(), systemImage: icon)
+                    .font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(tint)
+                ForEach(items) { item in
+                    row(item)
+                    if item.persistentModelID != items.last?.persistentModelID { Divider().overlay(DS.line) }
+                }
+            }
+            .card()
+        }
+    }
+
+    private func line(_ title: String, _ sub: String?) -> some View {
+        HStack {
+            Text(title).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+            Spacer()
+            if let sub { Text(sub).font(.footnote).foregroundStyle(DS.inkSoft) }
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+}
