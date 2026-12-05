@@ -9,6 +9,7 @@ struct TaskEditView: View {
     @Query private var goals: [Goal]
     @Query private var ideas: [Idea]
     @Query private var trips: [Trip]
+    @Query(sort: \TaskItem.title) private var allTasks: [TaskItem]
 
     private let existingTask: TaskItem?
 
@@ -24,6 +25,7 @@ struct TaskEditView: View {
     @State private var selectedIdea: Idea?
     @State private var selectedTrip: Trip?
     @State private var newSubtask = ""
+    @State private var blockedBy: Set<UUID>
 
     init(task: TaskItem?, defaultDate: Date? = nil) {
         self.existingTask = task
@@ -38,6 +40,7 @@ struct TaskEditView: View {
         _selectedGoal = State(initialValue: task?.goal)
         _selectedIdea = State(initialValue: task?.idea)
         _selectedTrip = State(initialValue: task?.trip)
+        _blockedBy = State(initialValue: Set(task?.blockedByIDs ?? []))
     }
 
     var body: some View {
@@ -49,6 +52,7 @@ struct TaskEditView: View {
                 tagsCard
                 detailsCard
                 linksCard
+                blockersCard
                 subtasksCard
                 if let existingTask {
                     Button(role: .destructive) {
@@ -233,6 +237,37 @@ struct TaskEditView: View {
         }
     }
 
+    private var blockersCard: some View {
+        let candidates = allTasks.filter { $0.id != existingTask?.id && $0.parentTask == nil && $0.status.group != .complete }
+        let blocking = allTasks.filter { other in existingTask.map { other.blockedByIDs.contains($0.id) } ?? false }
+        return VStack(alignment: .leading, spacing: DS.s8) {
+            label("Блокировки")
+            if candidates.isEmpty {
+                Text("Нет других открытых задач.").font(.footnote).foregroundStyle(DS.inkSoft)
+            } else {
+                Text("Сначала нужно выполнить:").font(.footnote).foregroundStyle(DS.inkSoft)
+                FlowLayout(spacing: 6) {
+                    ForEach(candidates.prefix(30)) { other in
+                        Button {
+                            withAnimation(DS.Motion.tap) {
+                                if blockedBy.contains(other.id) { blockedBy.remove(other.id) } else { blockedBy.insert(other.id) }
+                            }
+                        } label: {
+                            Chip(text: other.title, color: DS.red, filled: blockedBy.contains(other.id))
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+            }
+            if !blocking.isEmpty {
+                Divider().overlay(DS.line)
+                Text("Эта задача блокирует:").font(.footnote).foregroundStyle(DS.inkSoft)
+                ForEach(blocking) { Text("• \($0.title)").font(.subheadline) }
+            }
+        }
+        .card()
+    }
+
     private var subtasksCard: some View {
         VStack(alignment: .leading, spacing: DS.s8) {
             label("Подзадачи")
@@ -276,6 +311,7 @@ struct TaskEditView: View {
         task.goal = selectedGoal
         task.idea = selectedIdea
         task.trip = selectedTrip
+        task.blockedByIDs = Array(blockedBy)
 
         if existingTask == nil { modelContext.insert(task) }
         try? modelContext.save()

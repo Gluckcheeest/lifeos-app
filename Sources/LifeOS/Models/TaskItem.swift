@@ -16,6 +16,9 @@ final class TaskItem {
     var timeEstimateMinutes: Int?
     var createdAt: Date
 
+    /// Задачи, которые блокируют эту (id; не связь, чтобы не усложнять CloudKit).
+    var blockedByIDs: [UUID] = []
+
     var goal: Goal?
 
     /// "Идея / проект" (ТЗ §3.1) — link back to the Idea Bank (§3.3).

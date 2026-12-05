@@ -21,6 +21,7 @@ targets:
       - path: Sources/LifeOS
         excludes:
           - "**/*.md"
+      - path: Sources/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stanislav.lifeos
@@ -46,6 +47,7 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Sources/LifeOSWidgets
+      - path: Sources/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.stanislav.lifeos.widgets
@@ -54,6 +56,7 @@ targets:
         INFOPLIST_FILE: Sources/LifeOSWidgets/Info.plist
         GENERATE_INFOPLIST_FILE: false
         SKIP_INSTALL: true
+        CODE_SIGN_ENTITLEMENTS: Sources/LifeOSWidgets/LifeOSWidgets.entitlements
 
 schemes:
   LifeOS:

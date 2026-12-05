@@ -11,6 +11,8 @@ struct TasksListView: View {
     @State private var tag: String?
     @State private var isPresentingNewTask = false
     @State private var tick = 0
+    @State private var weekOffset = 0
+    @State private var selectedDay = Calendar.current.startOfDay(for: .now)
 
     enum TaskFilter: String, CaseIterable, Identifiable {
         case today = "Сегодня"
@@ -30,9 +32,7 @@ struct TasksListView: View {
         switch filter {
         case .today: base = roots.filter { $0.isToday && $0.status.group != .complete }
         case .week:
-            let start = Calendar.current.startOfDay(for: .now)
-            let end = Calendar.current.date(byAdding: .day, value: 7, to: start) ?? start
-            base = roots.filter { ($0.date ?? .distantPast) >= start && ($0.date ?? .distantFuture) < end && $0.status.group != .complete }
+            base = roots.filter { $0.date.map { Calendar.current.isDate($0, inSameDayAs: selectedDay) } ?? false }
         case .overdue: base = roots.filter { $0.deadlineBadge == .overdue }
         case .backlog: base = roots.filter { $0.date == nil && $0.status.group != .complete }
         case .all: base = roots.filter { $0.status.group != .complete }
@@ -66,21 +66,12 @@ struct TasksListView: View {
                 }
 
                 filterBar
+                if filter == .week { weekStrip }
                 tagBar
 
                 if filtered.isEmpty {
                     EmptyHint(systemImage: filter == .archive ? "archivebox" : "checkmark.seal", text: emptyText)
                         .card()
-                } else if filter == .week {
-                    ForEach(weekGroups, id: \.day) { group in
-                        VStack(alignment: .leading, spacing: DS.s8) {
-                            Text(dayTitle(group.day))
-                                .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(Calendar.current.isDateInToday(group.day) ? DS.accent : DS.inkSoft)
-                                .padding(.horizontal, 4)
-                            taskList(group.tasks)
-                        }
-                    }
                 } else {
                     taskList(filtered)
                 }
@@ -92,7 +83,7 @@ struct TasksListView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: TaskItem.self) { TaskEditView(task: $0) }
         .sheet(isPresented: $isPresentingNewTask) {
-            NavigationStack { TaskEditView(task: nil, defaultDate: filter == .today ? .now : nil) }
+            NavigationStack { TaskEditView(task: nil, defaultDate: filter == .today ? .now : (filter == .week ? selectedDay : nil)) }
                 .presentationDetents([.large])
         }
         .sensoryFeedback(.success, trigger: tick)
@@ -101,7 +92,7 @@ struct TasksListView: View {
     private var emptyText: String {
         switch filter {
         case .today: return "На сегодня всё сделано или ничего не запланировано."
-        case .week: return "На ближайшую неделю задач нет."
+        case .week: return "На этот день задач нет."
         case .overdue: return "Просроченных нет — отлично."
         case .backlog: return "Бэклог пуст: у всех задач есть дата."
         case .all: return "Задач пока нет. Нажми «+»."
@@ -143,6 +134,58 @@ struct TasksListView: View {
         }
         .scrollClipDisabled()
         .sensoryFeedback(.selection, trigger: filter)
+    }
+
+    private var weekDays: [Date] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: .now)
+        let monday = cal.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+        let start = cal.date(byAdding: .weekOfYear, value: weekOffset, to: monday) ?? monday
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
+    }
+
+    private var weekStrip: some View {
+        VStack(spacing: DS.s8) {
+            HStack {
+                Text(weekDays.first.map { $0.formatted(.dateTime.day().month(.wide)) } ?? "")
+                    .font(DS.title(18))
+                Spacer()
+                Button { withAnimation(DS.Motion.move) { weekOffset -= 1 } } label: { Image(systemName: "chevron.left") }
+                    .buttonStyle(PressStyle()).frame(width: 36, height: 36)
+                Button { withAnimation(DS.Motion.move) { weekOffset = 0; selectedDay = Calendar.current.startOfDay(for: .now) } } label: { Text("Сегодня").font(.footnote.weight(.semibold)) }
+                    .buttonStyle(PressStyle())
+                Button { withAnimation(DS.Motion.move) { weekOffset += 1 } } label: { Image(systemName: "chevron.right") }
+                    .buttonStyle(PressStyle()).frame(width: 36, height: 36)
+            }
+            .foregroundStyle(DS.ink)
+
+            HStack(spacing: 6) {
+                ForEach(weekDays, id: \.self) { day in
+                    let isSel = Calendar.current.isDate(day, inSameDayAs: selectedDay)
+                    let n = roots.filter { $0.status.group != .complete && ($0.date.map { Calendar.current.isDate($0, inSameDayAs: day) } ?? false) }.count
+                    Button {
+                        withAnimation(DS.Motion.tap) { selectedDay = day }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(isSel ? DS.bg.opacity(0.8) : DS.inkSoft)
+                            Text("\(Calendar.current.component(.day, from: day))")
+                                .font(DS.number(18))
+                            Circle()
+                                .fill(n > 0 ? (isSel ? DS.bg : DS.accent) : .clear)
+                                .frame(width: 5, height: 5)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .foregroundStyle(isSel ? DS.bg : DS.ink)
+                        .background(isSel ? DS.ink : (Calendar.current.isDateInToday(day) ? DS.accent.opacity(0.16) : DS.surface),
+                                    in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+            .sensoryFeedback(.selection, trigger: selectedDay)
+        }
     }
 
     private var tagBar: some View {

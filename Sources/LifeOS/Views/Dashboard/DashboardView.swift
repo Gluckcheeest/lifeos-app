@@ -248,6 +248,11 @@ struct TaskLine: View {
     @Bindable var task: TaskItem
     var onToggle: () -> Void = {}
     @Environment(\.modelContext) private var modelContext
+    @Query private var everyTask: [TaskItem]
+
+    private var isBlocked: Bool {
+        everyTask.contains { task.blockedByIDs.contains($0.id) && $0.status.group != .complete }
+    }
 
     var body: some View {
         HStack(spacing: DS.s12) {
@@ -278,6 +283,10 @@ struct TaskLine: View {
                     HStack(spacing: 6) {
                         ForEach(task.tags.prefix(3), id: \.self) { tag in
                             Chip(text: tag.capitalized, color: TaskTag.color(tag))
+                        }
+                        if isBlocked {
+                            Label("Заблокирована", systemImage: "lock.fill")
+                                .font(.caption).foregroundStyle(DS.red)
                         }
                         if let minutes = task.timeEstimateMinutes {
                             Label("\(minutes) мин", systemImage: "clock")

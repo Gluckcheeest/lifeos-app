@@ -4,6 +4,7 @@ import SwiftData
 @main
 struct LifeOSApp: App {
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,10 @@ struct LifeOSApp: App {
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
                     DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)
+                    WidgetSync.refresh(AppModelContainer.shared.mainContext)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase != .active { WidgetSync.refresh(AppModelContainer.shared.mainContext) }
                 }
         }
         .modelContainer(sharedModelContainer)

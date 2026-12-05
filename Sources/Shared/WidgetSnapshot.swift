@@ -1,0 +1,29 @@
+import Foundation
+
+/// Снимок данных для виджетов: приложение пишет его в общий App Group,
+/// виджет читает. Так виджету не нужен доступ к базе SwiftData.
+struct WidgetSnapshot: Codable {
+    var todayTitles: [String]
+    var todayCount: Int
+    var doneToday: Int
+    var overdueCount: Int
+    var habitProgress: Double
+    var quote: String
+    var updatedAt: Date
+
+    static let groupID = "group.com.stanislav.lifeos"
+    private static let key = "widgetSnapshot"
+
+    static let empty = WidgetSnapshot(todayTitles: [], todayCount: 0, doneToday: 0, overdueCount: 0, habitProgress: 0, quote: "", updatedAt: .now)
+
+    static func load() -> WidgetSnapshot {
+        guard let data = UserDefaults(suiteName: groupID)?.data(forKey: key),
+              let value = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) else { return .empty }
+        return value
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults(suiteName: Self.groupID)?.set(data, forKey: Self.key)
+    }
+}
