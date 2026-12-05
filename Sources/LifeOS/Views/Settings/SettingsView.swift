@@ -14,7 +14,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             Form {
                 Section("Профиль") {
                     TextField("Имя", text: nameBinding)
@@ -47,6 +47,11 @@ struct SettingsView: View {
                     ))
                 }
 
+                Section("Данные") {
+                    Button("Загрузить демо-данные") {
+                        DemoSeeder.seed(modelContext)
+                    }
+                }
                 Section("Модули") {
                     Toggle("Показывать CRM", isOn: $crmEnabled)
                     Text("CRM — опциональный модуль для клиентской работы (ТЗ §4.4). Скрыт по умолчанию.")

@@ -1,78 +1,378 @@
 import SwiftUI
 import SwiftData
+import Charts
 
-/// "Привычки" (ТЗ §3.5, §6) — today's checklist, auto-created on first open.
+/// «Привычки» — ежедневный чек-ин как в Notion: 7 привычек, настроение
+/// (38 состояний в 6 группах), энергия 1–5, прогресс дня, вкладки
+/// «Сегодня / Вчера» и история с графиком настроения.
 struct HabitsTodayView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var allHabits: [HabitDay]
+    @Query(sort: \HabitDay.date, order: .reverse) private var allDays: [HabitDay]
 
-    private var today: HabitDay {
-        allHabits.first(where: \.isToday) ?? HabitDay(date: .now)
+    private enum Tab: String, CaseIterable, Identifiable {
+        case today = "Сегодня", yesterday = "Вчера", history = "История"
+        var id: String { rawValue }
     }
+
+    @State private var tab: Tab = .today
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+
+                Picker("Период", selection: $tab) {
+                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                switch tab {
+                case .today:
+                    DayCard(day: day(for: .now))
+                case .yesterday:
+                    DayCard(day: day(for: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now))
+                case .history:
+                    HabitHistory(days: allDays)
+                }
+            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 120)
+        }
+        .warmScreen()
+        .onAppear { _ = day(for: .now) }
+    }
+
+    /// Находит запись дня или создаёт её (в точности как шаблон «Привычки» в Notion).
+    private func day(for date: Date) -> HabitDay {
+        let key = HabitDay.key(for: date)
+        if let existing = allDays.first(where: { $0.dayKey == key }) { return existing }
+        let created = HabitDay(date: date)
+        modelContext.insert(created)
+        try? modelContext.save()
+        return created
+    }
+}
+
+// MARK: - Карточка дня
+
+private struct DayCard: View {
+    @Bindable var day: HabitDay
+    @Environment(\.modelContext) private var modelContext
+    @State private var isPickingMood = false
+    @State private var tick = 0
+
+    var body: some View {
+        VStack(spacing: DS.s16) {
+            HStack(spacing: DS.s16) {
+                ZStack {
+                    ProgressRing(value: day.progress, lineWidth: 9)
+                    Text("\(Int(day.progress * 100))%")
+                        .font(DS.number(20))
+                        .contentTransition(.numericText(value: day.progress))
+                        .animation(DS.Motion.move, value: day.progress)
+                }
+                .frame(width: 84, height: 84)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Прогресс дня")
+                        .font(.system(.headline, design: .serif))
+                    Text("\(HabitDay.items.filter { day[keyPath: $0.keyPath] }.count) из \(HabitDay.items.count) привычек")
+                        .font(.subheadline)
+                        .foregroundStyle(DS.inkSoft)
+                }
+                Spacer()
+            }
+            .card()
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: DS.s12) {
+                ForEach(Array(HabitDay.items.enumerated()), id: \.offset) { _, item in
+                    HabitTile(title: item.title, icon: item.icon, isOn: day[keyPath: item.keyPath]) {
+                        withAnimation(DS.Motion.tap) {
+                            day[keyPath: item.keyPath].toggle()
+                        }
+                        tick += 1
+                        try? modelContext.save()
+                    }
+                }
+            }
+            .sensoryFeedback(.selection, trigger: tick)
+
+            VStack(alignment: .leading, spacing: DS.s12) {
+                Text("Энергия").font(.system(.headline, design: .serif))
+                HStack(spacing: DS.s8) {
+                    ForEach(EnergyLevel.all, id: \.value) { level in
+                        Button {
+                            withAnimation(DS.Motion.tap) {
+                                day.energyLevel = day.energyLevel == level.value ? nil : level.value
+                            }
+                            try? modelContext.save()
+                        } label: {
+                            VStack(spacing: 4) {
+                                Text(level.emoji).font(.system(size: 24))
+                                Text("\(level.value)")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(DS.inkSoft)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(
+                                day.energyLevel == level.value ? DS.accent.opacity(0.22) : DS.surfaceHigh,
+                                in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous)
+                            )
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+            }
+            .card()
+
+            VStack(alignment: .leading, spacing: DS.s12) {
+                HStack {
+                    Text("Настроение").font(.system(.headline, design: .serif))
+                    Spacer()
+                    PillButton(title: day.moods.isEmpty ? "Выбрать" : "Изменить", systemImage: "face.smiling") {
+                        isPickingMood = true
+                    }
+                }
+                if day.moods.isEmpty {
+                    Text("Как ты сегодня? Выбери одно или несколько состояний.")
+                        .font(.subheadline)
+                        .foregroundStyle(DS.inkSoft)
+                } else {
+                    FlowLayout(spacing: 8) {
+                        ForEach(day.moods, id: \.self) { name in
+                            if let mood = MoodOption.find(name) {
+                                Chip(text: mood.label, color: mood.group.color)
+                            }
+                        }
+                    }
+                }
+            }
+            .card()
+        }
+        .sheet(isPresented: $isPickingMood) {
+            MoodPickerSheet(day: day)
+                .presentationDetents([.large])
+        }
+    }
+}
+
+private struct HabitTile: View {
+    let title: String
+    let icon: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: isOn ? "checkmark.circle.fill" : icon)
+                    .font(.system(size: 20))
+                    .foregroundStyle(isOn ? DS.green : DS.inkSoft)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(title)
+                    .font(.system(.subheadline, weight: .medium))
+                    .foregroundStyle(DS.ink)
+                    .strikethrough(isOn, color: DS.inkSoft)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .background(isOn ? DS.green.opacity(0.14) : DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+// MARK: - Выбор настроения
+
+private struct MoodPickerSheet: View {
+    @Bindable var day: HabitDay
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ProgressView(value: today.progress) {
-                        Text("Прогресс дня")
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                Section("Чек-лист") {
-                    checklistToggle("Спорт", keyPath: \.sport)
-                    checklistToggle("Вода с лимоном", keyPath: \.waterWithLemon)
-                    checklistToggle("Дневник", keyPath: \.journal)
-                    checklistToggle("Английский", keyPath: \.english)
-                    checklistToggle("Учёт финансов", keyPath: \.financeTracking)
-                    checklistToggle("Медитация", keyPath: \.meditation)
-                    checklistToggle("Чтение", keyPath: \.reading)
-                }
-
-                Section("Энергия") {
-                    Picker("Уровень энергии", selection: energyBinding) {
-                        Text("Не указан").tag(Int?.none)
-                        ForEach(1...5, id: \.self) { level in
-                            Text("\(level)").tag(Int?.some(level))
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.s24) {
+                    ForEach(MoodGroup.allCases) { group in
+                        VStack(alignment: .leading, spacing: DS.s8) {
+                            HStack(spacing: 8) {
+                                Circle().fill(group.color).frame(width: 10, height: 10)
+                                Text(group.title)
+                                    .font(.system(.subheadline, weight: .semibold))
+                                    .foregroundStyle(DS.ink)
+                            }
+                            FlowLayout(spacing: 8) {
+                                ForEach(MoodOption.all.filter { $0.group == group }) { mood in
+                                    let isOn = day.moods.contains(mood.name)
+                                    Button {
+                                        withAnimation(DS.Motion.tap) {
+                                            if isOn { day.moods.removeAll { $0 == mood.name } }
+                                            else { day.moods.append(mood.name) }
+                                        }
+                                        try? modelContext.save()
+                                    } label: {
+                                        Chip(text: mood.label, color: group.color, filled: isOn)
+                                    }
+                                    .buttonStyle(PressStyle())
+                                }
+                            }
                         }
                     }
-                    .pickerStyle(.segmented)
+                }
+                .padding(DS.s16)
+            }
+            .warmScreen()
+            .navigationTitle("Настроение")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Готово") { dismiss() }
                 }
             }
-            .navigationTitle(Date.now.formatted(date: .abbreviated, time: .omitted))
-            .onAppear(perform: ensureTodayExists)
+        }
+    }
+}
+
+// MARK: - История
+
+private struct HabitHistory: View {
+    let days: [HabitDay]
+
+    private var last35: [(date: Date, day: HabitDay?)] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (0..<35).reversed().map { offset in
+            let date = calendar.date(byAdding: .day, value: -offset, to: today) ?? today
+            let key = HabitDay.key(for: date)
+            return (date, days.first { $0.dayKey == key })
         }
     }
 
-    private func checklistToggle(_ title: String, keyPath: ReferenceWritableKeyPath<HabitDay, Bool>) -> some View {
-        Toggle(title, isOn: Binding(
-            get: { today[keyPath: keyPath] },
-            set: { newValue in
-                today[keyPath: keyPath] = newValue
-                try? modelContext.save()
-            }
-        ))
+    private var streak: Int {
+        var count = 0
+        for entry in last35.reversed() {
+            if let day = entry.day, day.progress > 0 { count += 1 } else if count == 0 && Calendar.current.isDateInToday(entry.date) { continue } else { break }
+        }
+        return count
     }
 
-    private var energyBinding: Binding<Int?> {
-        Binding(
-            get: { today.energyLevel },
-            set: { newValue in
-                today.energyLevel = newValue
-                try? modelContext.save()
+    private var moodSlices: [(group: MoodGroup, count: Int)] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .now
+        var counts: [MoodGroup: Int] = [:]
+        for day in days where day.date >= cutoff {
+            for name in day.moods {
+                if let mood = MoodOption.find(name) { counts[mood.group, default: 0] += 1 }
             }
-        )
+        }
+        return MoodGroup.allCases.compactMap { group in
+            counts[group].map { (group, $0) }
+        }
     }
 
-    private func ensureTodayExists() {
-        guard !allHabits.contains(where: \.isToday) else { return }
-        modelContext.insert(HabitDay(date: .now))
-        try? modelContext.save()
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s16) {
+            HStack(spacing: DS.s12) {
+                stat(title: "Серия", value: "\(streak)", unit: "дн.")
+                stat(title: "Средний прогресс", value: "\(averageProgress)", unit: "%")
+            }
+
+            VStack(alignment: .leading, spacing: DS.s12) {
+                Text("Последние 5 недель").font(.system(.headline, design: .serif))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                    ForEach(Array(last35.enumerated()), id: \.offset) { _, entry in
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(entry.day.map { DS.green.opacity(0.15 + 0.85 * $0.progress) } ?? DS.surfaceHigh)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay(
+                                Text("\(Calendar.current.component(.day, from: entry.date))")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(DS.ink.opacity(0.55))
+                            )
+                    }
+                }
+            }
+            .card()
+
+            VStack(alignment: .leading, spacing: DS.s12) {
+                Text("Настроение за 30 дней").font(.system(.headline, design: .serif))
+                if moodSlices.isEmpty {
+                    EmptyHint(systemImage: "chart.pie", text: "Отмечай настроение — здесь появится картина месяца.")
+                } else {
+                    Chart(moodSlices, id: \.group) { slice in
+                        SectorMark(angle: .value("Раз", slice.count), innerRadius: .ratio(0.62), angularInset: 2)
+                            .foregroundStyle(slice.group.color)
+                            .cornerRadius(5)
+                    }
+                    .frame(height: 200)
+                    FlowLayout(spacing: 8) {
+                        ForEach(moodSlices, id: \.group) { slice in
+                            Chip(text: "\(slice.group.title) · \(slice.count)", color: slice.group.color)
+                        }
+                    }
+                }
+            }
+            .card()
+        }
+    }
+
+    private var averageProgress: Int {
+        let tracked = last35.compactMap(\.day)
+        guard !tracked.isEmpty else { return 0 }
+        return Int(tracked.map(\.progress).reduce(0, +) / Double(tracked.count) * 100)
+    }
+
+    private func stat(title: String, value: String, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(DS.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(DS.number(34))
+                Text(unit).font(.footnote).foregroundStyle(DS.inkSoft)
+            }
+        }
+        .card()
+    }
+}
+
+// MARK: - FlowLayout (чипы переносятся по строкам)
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x + size.width > width, x > 0 {
+                x = 0; y += rowHeight + spacing; rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            maxX = max(maxX, x - spacing)
+        }
+        return CGSize(width: maxX, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX, x > bounds.minX {
+                x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 
 #Preview {
-    HabitsTodayView()
+    NavigationStack { HabitsTodayView() }
         .modelContainer(PreviewData.container)
 }

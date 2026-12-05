@@ -1,115 +1,129 @@
 import SwiftUI
 import SwiftData
 
-/// "Банк идей / Проекты" (ТЗ §3.3, §6) — grouped by status group, with the
-/// Start/Pause/Finish quick actions from ТЗ §5.3.
+/// «Банк идей / Проекты»: борд по статусам, быстрые действия Начать/Пауза/Завершить.
 struct IdeasBoardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Idea.dateAdded, order: .reverse) private var ideas: [Idea]
     @State private var isPresentingNewIdea = false
+    @State private var query = ""
+    @State private var tick = 0
+
+    private var filtered: [Idea] {
+        query.isEmpty ? ideas : ideas.filter { $0.title.localizedCaseInsensitiveContains(query) }
+    }
 
     private var grouped: [(StatusGroup, [Idea])] {
-        StatusGroup.allCases.map { group in
-            (group, ideas.filter { $0.status.group == group })
-        }
+        StatusGroup.allCases.map { group in (group, filtered.filter { $0.status.group == group }) }
     }
 
     var body: some View {
-        NavigationStack {
-            List {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Идеи", subtitle: "Банк идей и проекты") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewIdea = true }
+                }
+
+                HStack(spacing: DS.s8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
+                    TextField("Поиск по идеям", text: $query)
+                }
+                .padding(.horizontal, DS.s16).padding(.vertical, 12)
+                .background(DS.surfaceHigh, in: Capsule())
+
+                if ideas.isEmpty {
+                    EmptyHint(systemImage: "lightbulb", text: "Банк идей пуст. Запиши первую мысль — потом превратишь её в проект.").card()
+                }
+
                 ForEach(grouped, id: \.0) { group, items in
                     if !items.isEmpty {
-                        Section(group.title) {
-                            ForEach(items) { idea in
-                                NavigationLink(value: idea) {
-                                    IdeaRow(idea: idea)
-                                }
+                        VStack(alignment: .leading, spacing: DS.s12) {
+                            HStack(spacing: 8) {
+                                Circle().fill(group.tint).frame(width: 9, height: 9)
+                                Text(group.title).font(DS.title(20))
+                                Text("\(items.count)").font(.footnote).foregroundStyle(DS.inkSoft)
                             }
-                            .onDelete { offsets in deleteIdeas(items, at: offsets) }
+                            .padding(.horizontal, 4)
+                            ForEach(items) { idea in
+                                IdeaCard(idea: idea) { tick += 1 }
+                            }
                         }
                     }
                 }
             }
-            .navigationTitle("Идеи")
-            .navigationDestination(for: Idea.self) { idea in
-                IdeaEditView(idea: idea)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: { isPresentingNewIdea = true }) {
-                        Image(systemName: "plus")
-                    }
-                }
-            }
-            .sheet(isPresented: $isPresentingNewIdea) {
-                NavigationStack {
-                    IdeaEditView(idea: nil)
-                }
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
         }
-    }
-
-    private func deleteIdeas(_ items: [Idea], at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(items[index])
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(for: Idea.self) { IdeaEditView(idea: $0) }
+        .sheet(isPresented: $isPresentingNewIdea) {
+            NavigationStack { IdeaEditView(idea: nil) }
         }
-        try? modelContext.save()
+        .sensoryFeedback(.impact(weight: .light), trigger: tick)
     }
 }
 
-private struct IdeaRow: View {
+private struct IdeaCard: View {
     @Bindable var idea: Idea
+    var onAction: () -> Void
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                if let priority = idea.priority {
-                    Text(priority.emoji)
-                }
-                Text(idea.title).font(.headline)
-            }
-
-            if idea.impact != nil || idea.effort != nil {
-                HStack(spacing: 12) {
-                    if let impact = idea.impact {
-                        Label(impact.title, systemImage: "bolt.fill")
+        VStack(alignment: .leading, spacing: DS.s12) {
+            NavigationLink(value: idea) {
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        if let priority = idea.priority { Text(priority.emoji) }
+                        Text(idea.title)
+                            .font(.system(.headline, design: .serif))
+                            .foregroundStyle(DS.ink)
+                            .multilineTextAlignment(.leading)
+                        Spacer()
                     }
-                    if let effort = idea.effort {
-                        Label(effort.title, systemImage: "hammer.fill")
+                    HStack(spacing: 6) {
+                        if let impact = idea.impact { Chip(text: "Эффект: \(impact.title)", color: DS.green) }
+                        if let effort = idea.effort { Chip(text: "Усилия: \(effort.title)", color: DS.brown) }
+                        ForEach(idea.categories.prefix(2), id: \.self) { Chip(text: $0, color: DS.inkSoft) }
+                    }
+                    if !idea.tasks.isEmpty {
+                        HStack(spacing: 8) {
+                            ProgressView(value: idea.progress).tint(DS.accent)
+                            Text("\(Int(idea.progress * 100))%").font(DS.number(12)).foregroundStyle(DS.inkSoft)
+                        }
                     }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
-
-            if !idea.tasks.isEmpty {
-                ProgressView(value: idea.progress)
-            }
+            .buttonStyle(.plain)
 
             HStack(spacing: 8) {
                 if idea.status == .notStarted || idea.status == .onHold {
-                    Button("Начать") { idea.start(); save() }
-                        .font(.caption.weight(.semibold))
+                    PillButton(title: "Начать", systemImage: "play.fill") { run { idea.start() } }
                 }
                 if idea.status == .inProgress {
-                    Button("Пауза") { idea.pause(); save() }
-                        .font(.caption.weight(.semibold))
-                    Button("Завершить") { idea.finish(); save() }
-                        .font(.caption.weight(.semibold))
+                    PillButton(title: "Пауза", systemImage: "pause.fill") { run { idea.pause() } }
+                    PillButton(title: "Завершить", systemImage: "checkmark", prominent: true) { run { idea.finish() } }
                 }
+                Spacer()
             }
-            .buttonStyle(.bordered)
-            .controlSize(.mini)
         }
-        .padding(.vertical, 4)
+        .card()
+        .contextMenu {
+            Button("Удалить", systemImage: "trash", role: .destructive) {
+                modelContext.delete(idea); try? modelContext.save()
+            }
+        }
     }
 
-    private func save() {
-        try? idea.modelContext?.save()
+    private func run(_ action: () -> Void) {
+        withAnimation(DS.Motion.move) { action() }
+        try? modelContext.save()
+        onAction()
     }
 }
 
 #Preview {
-    IdeasBoardView()
+    NavigationStack { IdeasBoardView() }
         .modelContainer(PreviewData.container)
 }

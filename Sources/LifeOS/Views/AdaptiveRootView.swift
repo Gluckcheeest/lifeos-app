@@ -57,7 +57,10 @@ struct AdaptiveRootView: View {
                 }
                 .navigationTitle("Life OS")
             } detail: {
-                detailView(for: selection ?? .today)
+                NavigationStack {
+                    detailView(for: selection ?? .today)
+                }
+                .id(selection)
             }
         } else {
             RootTabView()

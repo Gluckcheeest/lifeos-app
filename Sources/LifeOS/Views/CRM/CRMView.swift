@@ -9,7 +9,7 @@ struct CRMView: View {
     @State private var isPresentingNewClient = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 ForEach(clients) { client in
                     NavigationLink(value: client) {

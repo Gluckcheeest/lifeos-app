@@ -1,117 +1,198 @@
 import SwiftUI
 import SwiftData
 
-/// "Задачи" (ТЗ §3.1, §6) — list with status/date filters and swipe actions.
-/// Representations (views) from the source: Сегодня, По статусу,
-/// Просроченные, Архив. Calendar and Back Log views are later increments.
+/// «Задачи»: Сегодня · Неделя · Просроченные · Бэклог · Все · Архив,
+/// фильтр по тегу, быстрое добавление, свайпы, подзадачи.
 struct TasksListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskItem.date) private var allTasks: [TaskItem]
 
     @State private var filter: TaskFilter = .today
+    @State private var tag: String?
     @State private var isPresentingNewTask = false
+    @State private var tick = 0
 
     enum TaskFilter: String, CaseIterable, Identifiable {
         case today = "Сегодня"
-        case overdue = "Просроченные"
+        case week = "Неделя"
+        case overdue = "Просрочено"
+        case backlog = "Бэклог"
         case all = "Все"
         case archive = "Архив"
-
         var id: String { rawValue }
     }
 
-    private var filteredTasks: [TaskItem] {
+    /// Корневые задачи (подзадачи показываются внутри родителя).
+    private var roots: [TaskItem] { allTasks.filter { $0.parentTask == nil } }
+
+    private var filtered: [TaskItem] {
+        let base: [TaskItem]
         switch filter {
-        case .today:
-            return allTasks.filter { $0.isToday && $0.status.group != .complete }
-        case .overdue:
-            return allTasks.filter { $0.deadlineBadge == .overdue }
-        case .all:
-            return allTasks.filter { $0.status.group != .complete }
-        case .archive:
-            return allTasks.filter { $0.status.group == .complete }
+        case .today: base = roots.filter { $0.isToday && $0.status.group != .complete }
+        case .week:
+            let start = Calendar.current.startOfDay(for: .now)
+            let end = Calendar.current.date(byAdding: .day, value: 7, to: start) ?? start
+            base = roots.filter { ($0.date ?? .distantPast) >= start && ($0.date ?? .distantFuture) < end && $0.status.group != .complete }
+        case .overdue: base = roots.filter { $0.deadlineBadge == .overdue }
+        case .backlog: base = roots.filter { $0.date == nil && $0.status.group != .complete }
+        case .all: base = roots.filter { $0.status.group != .complete }
+        case .archive: base = roots.filter { $0.status.group == .complete }
         }
+        guard let tag else { return base }
+        return base.filter { $0.tags.contains(tag) }
+    }
+
+    private func count(_ f: TaskFilter) -> Int {
+        switch f {
+        case .today: return roots.filter { $0.isToday && $0.status.group != .complete }.count
+        case .overdue: return roots.filter { $0.deadlineBadge == .overdue }.count
+        case .backlog: return roots.filter { $0.date == nil && $0.status.group != .complete }.count
+        default: return 0
+        }
+    }
+
+    /// Для вида «Неделя» — группировка по дням.
+    private var weekGroups: [(day: Date, tasks: [TaskItem])] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: filtered) { calendar.startOfDay(for: $0.date ?? .now) }
+        return grouped.keys.sorted().map { ($0, grouped[$0] ?? []) }
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Picker("Фильтр", selection: $filter) {
-                    ForEach(TaskFilter.allCases) { Text($0.rawValue).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Задачи", subtitle: "\(filtered.count) в списке") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewTask = true }
                 }
-                .pickerStyle(.segmented)
-                .listRowSeparator(.hidden)
 
-                ForEach(filteredTasks) { task in
-                    NavigationLink(value: task) {
-                        TaskRow(task: task)
+                filterBar
+                tagBar
+
+                if filtered.isEmpty {
+                    EmptyHint(systemImage: filter == .archive ? "archivebox" : "checkmark.seal", text: emptyText)
+                        .card()
+                } else if filter == .week {
+                    ForEach(weekGroups, id: \.day) { group in
+                        VStack(alignment: .leading, spacing: DS.s8) {
+                            Text(dayTitle(group.day))
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(Calendar.current.isDateInToday(group.day) ? DS.accent : DS.inkSoft)
+                                .padding(.horizontal, 4)
+                            taskList(group.tasks)
+                        }
                     }
-                }
-                .onDelete(perform: deleteTasks)
-            }
-            .listStyle(.plain)
-            .navigationTitle("Задачи")
-            .navigationDestination(for: TaskItem.self) { task in
-                TaskEditView(task: task)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: { isPresentingNewTask = true }) {
-                        Image(systemName: "plus")
-                    }
+                } else {
+                    taskList(filtered)
                 }
             }
-            .sheet(isPresented: $isPresentingNewTask) {
-                TaskEditView(task: nil)
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
+        }
+        .warmScreen()
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(for: TaskItem.self) { TaskEditView(task: $0) }
+        .sheet(isPresented: $isPresentingNewTask) {
+            NavigationStack { TaskEditView(task: nil, defaultDate: filter == .today ? .now : nil) }
+                .presentationDetents([.large])
+        }
+        .sensoryFeedback(.success, trigger: tick)
+    }
+
+    private var emptyText: String {
+        switch filter {
+        case .today: return "На сегодня всё сделано или ничего не запланировано."
+        case .week: return "На ближайшую неделю задач нет."
+        case .overdue: return "Просроченных нет — отлично."
+        case .backlog: return "Бэклог пуст: у всех задач есть дата."
+        case .all: return "Задач пока нет. Нажми «+»."
+        case .archive: return "В архиве пока ничего нет."
         }
     }
 
-    private func deleteTasks(at offsets: IndexSet) {
-        for index in offsets {
-            let task = filteredTasks[index]
-            NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: nil)
-            modelContext.delete(task)
-        }
-        try? modelContext.save()
+    private func dayTitle(_ date: Date) -> String {
+        if Calendar.current.isDateInToday(date) { return "Сегодня" }
+        if Calendar.current.isDateInTomorrow(date) { return "Завтра" }
+        return date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized
     }
-}
 
-private struct TaskRow: View {
-    @Bindable var task: TaskItem
-
-    var body: some View {
-        HStack {
-            Button {
-                task.status = task.status.group == .complete ? .notStarted : .complete
-            } label: {
-                Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(task.status.group == .complete ? .green : .secondary)
-            }
-            .buttonStyle(.plain)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .strikethrough(task.status.group == .complete)
-                if !task.tags.isEmpty {
-                    Text(task.tags.joined(separator: " · "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DS.s8) {
+                ForEach(TaskFilter.allCases) { f in
+                    Button {
+                        withAnimation(DS.Motion.tap) { filter = f }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(f.rawValue)
+                            let n = count(f)
+                            if n > 0 {
+                                Text("\(n)")
+                                    .font(.system(size: 11, weight: .bold).monospacedDigit())
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background((filter == f ? DS.bg : DS.ink).opacity(0.15), in: Capsule())
+                            }
+                        }
+                        .font(.system(.subheadline, weight: .semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .foregroundStyle(filter == f ? DS.bg : DS.ink)
+                        .background(filter == f ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
                 }
             }
+        }
+        .scrollClipDisabled()
+        .sensoryFeedback(.selection, trigger: filter)
+    }
 
-            Spacer()
-
-            if task.deadlineBadge != .none {
-                Text(task.deadlineBadge.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(task.deadlineBadge.color)
+    private var tagBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TaskTag.all, id: \.name) { item in
+                    Button {
+                        withAnimation(DS.Motion.tap) { tag = tag == item.name ? nil : item.name }
+                    } label: {
+                        Chip(text: item.name.capitalized, color: item.color, filled: tag == item.name)
+                    }
+                    .buttonStyle(PressStyle())
+                }
             }
         }
+        .scrollClipDisabled()
+    }
+
+    private func taskList(_ tasks: [TaskItem]) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(tasks) { task in
+                VStack(spacing: 0) {
+                    TaskLine(task: task) { tick += 1 }
+                        .contextMenu {
+                            Button("Сегодня", systemImage: "sun.max") { task.date = .now; save() }
+                            Button("Завтра", systemImage: "sunrise") {
+                                task.date = Calendar.current.date(byAdding: .day, value: 1, to: .now); save()
+                            }
+                            Button("В бэклог", systemImage: "tray") { task.date = nil; save() }
+                            Button("Удалить", systemImage: "trash", role: .destructive) { delete(task) }
+                        }
+                    Divider().overlay(DS.line)
+                }
+            }
+        }
+        .padding(.horizontal, DS.s16)
+        .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+    }
+
+    private func save() { try? modelContext.save() }
+
+    private func delete(_ task: TaskItem) {
+        NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: nil)
+        withAnimation(DS.Motion.move) { modelContext.delete(task) }
+        save()
     }
 }
 
 #Preview {
-    TasksListView()
+    NavigationStack { TasksListView() }
         .modelContainer(PreviewData.container)
 }

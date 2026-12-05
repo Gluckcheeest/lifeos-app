@@ -1,73 +1,114 @@
 import SwiftUI
 import SwiftData
 
-/// "Цели" (ТЗ §3.2, §6) — list with a progress bar per card and a focus star.
+/// «Цели»: фильтр по промежутку, фокус сверху, карточки с кольцом прогресса.
 struct GoalsListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Goal.deadline) private var goals: [Goal]
     @State private var isPresentingNewGoal = false
+    @State private var scope: GoalScope?
+    @State private var showDone = false
+
+    private var visible: [Goal] {
+        goals.filter { g in
+            (scope == nil || g.scope == scope) && (showDone ? g.status.group == .complete : g.status.group != .complete)
+        }
+        .sorted { ($0.isFocus ? 0 : 1, $0.deadline ?? .distantFuture) < ($1.isFocus ? 0 : 1, $1.deadline ?? .distantFuture) }
+    }
 
     var body: some View {
-        NavigationStack {
-            List {
-                ForEach(goals) { goal in
-                    GoalRow(goal: goal)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Цели", subtitle: "\(visible.count) \(showDone ? "завершено" : "активных")") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewGoal = true }
                 }
-                .onDelete(perform: deleteGoals)
-            }
-            .navigationTitle("Цели")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: { isPresentingNewGoal = true }) {
-                        Image(systemName: "plus")
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: DS.s8) {
+                        scopeChip("Все", nil)
+                        ForEach(GoalScope.allCases) { scopeChip($0.title, $0) }
+                        Button {
+                            withAnimation(DS.Motion.tap) { showDone.toggle() }
+                        } label: {
+                            Chip(text: "Завершённые", color: DS.green, filled: showDone)
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+                .scrollClipDisabled()
+
+                if visible.isEmpty {
+                    EmptyHint(systemImage: "target", text: "Целей здесь пока нет. Нажми «+», чтобы поставить первую.").card()
+                } else {
+                    ForEach(visible) { goal in
+                        NavigationLink(value: goal) { GoalCard(goal: goal) }
+                            .buttonStyle(PressStyle())
+                            .contextMenu {
+                                Button(goal.isFocus ? "Убрать из фокуса" : "В фокус", systemImage: "flame") {
+                                    goal.isFocus.toggle(); try? modelContext.save()
+                                }
+                                Button("Удалить", systemImage: "trash", role: .destructive) {
+                                    modelContext.delete(goal); try? modelContext.save()
+                                }
+                            }
                     }
                 }
             }
-            .sheet(isPresented: $isPresentingNewGoal) {
-                NavigationStack {
-                    GoalEditView(goal: nil)
-                }
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
+        }
+        .warmScreen()
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(for: Goal.self) { GoalEditView(goal: $0) }
+        .sheet(isPresented: $isPresentingNewGoal) {
+            NavigationStack { GoalEditView(goal: nil) }
         }
     }
 
-    private func deleteGoals(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(goals[index])
+    private func scopeChip(_ title: String, _ value: GoalScope?) -> some View {
+        Button {
+            withAnimation(DS.Motion.tap) { scope = value }
+        } label: {
+            Chip(text: title, color: DS.ink, filled: scope == value)
         }
-        try? modelContext.save()
+        .buttonStyle(PressStyle())
     }
 }
 
-private struct GoalRow: View {
+private struct GoalCard: View {
     let goal: Goal
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                if goal.isFocus {
-                    Image(systemName: "flame.fill").foregroundStyle(.orange)
-                }
-                Text(goal.title).font(.headline)
-                Spacer()
-                Text(goal.scope.title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: DS.s16) {
+            ZStack {
+                ProgressRing(value: goal.progress, lineWidth: 7, color: goal.status.group == .complete ? DS.green : DS.accent)
+                Text("\(Int(goal.progress * 100))%")
+                    .font(DS.number(13))
             }
-            ProgressView(value: goal.progress)
-            HStack {
-                Text(goal.status.title)
-                    .font(.caption)
-                    .foregroundStyle(goal.status.group.color)
-                Spacer()
+            .frame(width: 58, height: 58)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    if goal.isFocus { Image(systemName: "flame.fill").foregroundStyle(DS.accent).font(.caption) }
+                    Text(goal.title)
+                        .font(.system(.headline, design: .serif))
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                HStack(spacing: 6) {
+                    Chip(text: goal.scope.title, color: DS.blue)
+                    Chip(text: goal.status.title, color: goal.status.group.tint)
+                    if let area = goal.lifeArea { Chip(text: area.name, color: DS.purple) }
+                }
                 if let deadline = goal.deadline {
-                    Text(deadline.formatted(date: .abbreviated, time: .omitted))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Label(deadline.formatted(.dateTime.day().month(.abbreviated).year()), systemImage: "calendar")
+                        .font(.caption).foregroundStyle(DS.inkSoft)
                 }
             }
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .card()
     }
 }
 

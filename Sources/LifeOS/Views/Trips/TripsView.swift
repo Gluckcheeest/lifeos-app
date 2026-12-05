@@ -9,7 +9,7 @@ struct TripsView: View {
     @State private var isPresentingNewTrip = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 ForEach(trips) { trip in
                     NavigationLink(value: trip) {

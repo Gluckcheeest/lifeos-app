@@ -9,7 +9,7 @@ struct LifeAreasListView: View {
     @State private var isPresentingNewArea = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 ForEach(areas) { area in
                     NavigationLink(value: area) {

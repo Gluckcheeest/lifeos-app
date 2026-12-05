@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// integration.
 struct FilesView: View {
     var body: some View {
-        NavigationStack {
+        Group {
             FileFolderView(folder: nil)
                 .navigationDestination(for: FileItem.self) { folder in
                     FileFolderView(folder: folder)

@@ -53,6 +53,7 @@ enum TaskStatus: String, Codable, CaseIterable, Identifiable {
 }
 
 enum TaskComplexity: String, Codable, CaseIterable, Identifiable {
+    case stage
     case large
     case medium
     case small
@@ -61,6 +62,7 @@ enum TaskComplexity: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .stage: return "Этап"
         case .large: return "Крупная"
         case .medium: return "Средняя"
         case .small: return "Мелкая"
@@ -129,10 +131,10 @@ enum DeadlineBadge: String {
 
     var color: Color {
         switch self {
-        case .today: return .orange
-        case .tomorrow: return .blue
-        case .overdue: return .red
-        case .onTrack: return .secondary
+        case .today: return DS.accent
+        case .tomorrow: return DS.blue
+        case .overdue: return DS.red
+        case .onTrack: return DS.inkSoft
         case .none: return .clear
         }
     }

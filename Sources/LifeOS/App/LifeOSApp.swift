@@ -8,8 +8,10 @@ struct LifeOSApp: App {
     var body: some Scene {
         WindowGroup {
             AdaptiveRootView()
+                .tint(DS.accent)
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
+                    DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)
                 }
         }
         .modelContainer(sharedModelContainer)

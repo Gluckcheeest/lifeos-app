@@ -1,0 +1,104 @@
+import Foundation
+import SwiftData
+
+/// Демо-данные, чтобы приложение не открывалось пустым в превью (симулятор).
+/// На реальном устройстве авто-заполнения нет — только кнопка в «Настройках».
+@MainActor
+enum DemoSeeder {
+    static func seedIfNeeded(_ context: ModelContext) {
+        #if targetEnvironment(simulator)
+        let hasTasks = ((try? context.fetchCount(FetchDescriptor<TaskItem>())) ?? 0) > 0
+        if !hasTasks { seed(context) }
+        #endif
+    }
+
+    static func seed(_ context: ModelContext) {
+        let cal = Calendar.current
+        func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset, to: .now) ?? .now }
+
+        // Ассистент
+        if let assistants = try? context.fetch(FetchDescriptor<PersonalAssistant>()), let a = assistants.first {
+            if a.name.isEmpty { a.name = "Стас" }
+            if a.quote.isEmpty { a.quote = "Будь себе светом. Будь себе тишиной. Будь себе опорой." }
+        } else {
+            context.insert(PersonalAssistant(name: "Стас", quote: "Будь себе светом. Будь себе тишиной. Будь себе опорой."))
+        }
+
+        // Сферы жизни
+        let areas = [("Здоровье", 7), ("Финансы", 6), ("Отношения", 8), ("Работа и карьера", 7), ("Саморазвитие", 8), ("Отдых", 5)]
+            .map { LifeArea(name: $0.0, score: $0.1) }
+        areas.forEach(context.insert)
+
+        // Цели
+        let g1 = Goal(title: "Запустить AI-академию", status: .inProgress, scope: .year, isFocus: true, deadline: day(120))
+        let g2 = Goal(title: "Выйти на 10 000 € в месяц", status: .inProgress, scope: .year, isFocus: true, deadline: day(240))
+        let g3 = Goal(title: "Выучить английский до B2", status: .notStarted, scope: .year, deadline: day(300))
+        let g4 = Goal(title: "Открыть второй магазин", status: .complete, scope: .month, deadline: day(-20))
+        g1.lifeArea = areas[3]; g2.lifeArea = areas[1]; g3.lifeArea = areas[4]
+        [g1, g2, g3, g4].forEach(context.insert)
+
+        // Задачи
+        func task(_ title: String, _ offset: Int?, tags: [String], goal: Goal? = nil, minutes: Int? = nil, status: TaskStatus = .notStarted) -> TaskItem {
+            let t = TaskItem(title: title, status: status, date: offset.map(day), tags: tags, timeEstimateMinutes: minutes, goal: goal)
+            context.insert(t)
+            return t
+        }
+        let t1 = task("Записать урок 3 для курса", 0, tags: ["РАБОТА"], goal: g1, minutes: 90, status: .inProgress)
+        _ = task("Созвон с поставщиком пива", 0, tags: ["ЗВОНОК", "РАБОТА"], minutes: 30)
+        _ = task("Оплатить аренду магазина", 0, tags: ["ФИНАНСЫ"], minutes: 15)
+        _ = task("Написать другу про встречу", 0, tags: ["ДРУЗЬЯ"], minutes: 10)
+        _ = task("Сдать отчёт по налогам", -2, tags: ["ФИНАНСЫ"])
+        _ = task("Ответить на письмо бухгалтера", -1, tags: ["РАБОТА"])
+        _ = task("Собрать структуру платформы курса", 1, tags: ["ПЛАНИРОВАНИЕ"], goal: g1, minutes: 120)
+        _ = task("Заказать товар на склад", 2, tags: ["РАБОТА"])
+        _ = task("Тренировка в зале", 3, tags: ["ЛИЧНОЕ"], minutes: 60)
+        _ = task("Выбрать подарок на день рождения", nil, tags: ["ЛИЧНОЕ", "ДРУЗЬЯ"])
+        _ = task("Составить контент-план на месяц", nil, tags: ["ПЛАНИРОВАНИЕ"], goal: g1)
+        _ = task("Настроить виджет в приложении", -5, tags: ["РАБОТА"], status: .complete)
+        for title in ["Подготовить сценарий", "Снять видео", "Смонтировать"] {
+            let s = TaskItem(title: title, date: day(0), parentTask: t1)
+            context.insert(s)
+        }
+
+        // Идеи
+        let i1 = Idea(title: "Онлайн-магазин одежды Veyra", status: .inProgress, priority: .high, impact: .high, effort: .medium, source: .selfObservation, categories: ["Проект"])
+        let i2 = Idea(title: "Канал «Where is Stas?» — серия про Румынию", status: .notStarted, priority: .medium, impact: .medium, effort: .low, source: .ideas, categories: ["Контент"])
+        let i3 = Idea(title: "Падел-клуб в Бухаресте", status: .notStarted, priority: .high, impact: .high, effort: .high, source: .otherPeople, categories: ["Бизнес"])
+        let i4 = Idea(title: "Шаблон утреннего ревью", status: .complete, priority: .low, impact: .medium, effort: .low, source: .selfObservation, categories: ["Проект"])
+        [i1, i2, i3, i4].forEach(context.insert)
+        task("Выбрать платформу для магазина", 1, tags: ["ПЛАНИРОВАНИЕ"]).idea = i1
+
+        // Библиотека
+        let cat = Category(name: "Обучение")
+        context.insert(cat)
+        context.insert(Resource(title: "Как строить продукты, которые любят", author: "YouTube", status: .toWatch, durationMinutes: 45, category: cat))
+        context.insert(Resource(title: "Основы SwiftUI", author: "Apple", status: .inProgress, durationMinutes: 120, rating: 5, isFavorite: true, category: cat))
+        context.insert(Book(title: "Атомные привычки", author: "Джеймс Клир", genres: ["Саморазвитие"], progress: .wishlist))
+
+        // Поездка
+        let trip = Trip(title: "Барселона — Валенсия — Мадрид", countries: "Испания", status: .upcoming, startDate: day(21), endDate: day(28), budget: 1800)
+        context.insert(trip)
+
+        // Клиент
+        let client = Client(name: "Студия «Север»", telegram: "@sever", status: .newLead, source: "Telegram", request: "Нужен сайт школы", service: "Сайт")
+        context.insert(client)
+
+        // Привычки и настроение за 14 дней
+        let moodPool = ["СПОКОЙСТВИЕ", "ПРОДУКТИВНОСТЬ", "РАДОСТЬ", "УСТАЛОСТЬ", "СОСРЕДОТОЧЕННОСТЬ", "ТРЕВОЖНОСТЬ", "ВДОХНОВЕНИЕ", "РАЗДРАЖЕНИЕ", "МОТИВАЦИЯ"]
+        for offset in -13...0 {
+            let h = HabitDay(date: day(offset))
+            let seed = abs(offset) * 7 + 3
+            h.sport = seed % 3 != 0
+            h.waterWithLemon = seed % 2 == 0
+            h.journal = seed % 4 != 0
+            h.english = seed % 5 < 2
+            h.financeTracking = seed % 3 == 1
+            h.meditation = seed % 4 == 1
+            h.reading = seed % 2 == 1
+            h.energyLevel = (seed % 5) + 1
+            h.moods = [moodPool[seed % moodPool.count], moodPool[(seed + 3) % moodPool.count]]
+            context.insert(h)
+        }
+        try? context.save()
+    }
+}

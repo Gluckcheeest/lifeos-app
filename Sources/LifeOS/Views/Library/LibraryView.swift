@@ -13,7 +13,7 @@ struct LibraryView: View {
     @State private var segment: Segment = .resources
 
     var body: some View {
-        NavigationStack {
+        Group {
             VStack {
                 Picker("Раздел", selection: $segment) {
                     ForEach(Segment.allCases) { Text($0.rawValue).tag($0) }

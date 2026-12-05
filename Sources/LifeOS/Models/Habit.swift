@@ -64,4 +64,15 @@ final class HabitDay {
 
     var isToday: Bool { Calendar.current.isDateInToday(date) }
     var isYesterday: Bool { Calendar.current.isDateInYesterday(date) }
+
+    /// Привычки дня в порядке из Notion; ключевые пути позволяют переключать их по индексу.
+    static let items: [(title: String, icon: String, keyPath: ReferenceWritableKeyPath<HabitDay, Bool>)] = [
+        ("Спорт", "figure.run", \.sport),
+        ("Вода с лимоном", "drop.fill", \.waterWithLemon),
+        ("Дневник", "book.closed.fill", \.journal),
+        ("Английский", "character.bubble.fill", \.english),
+        ("Учёт финансов", "creditcard.fill", \.financeTracking),
+        ("Медитация", "leaf.fill", \.meditation),
+        ("Чтение", "text.book.closed.fill", \.reading),
+    ]
 }
