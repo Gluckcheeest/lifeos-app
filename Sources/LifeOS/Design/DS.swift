@@ -37,6 +37,16 @@ enum DS {
     static let purple = dynamic(light: 0x8B6FB0, dark: 0xA88FCB)
     static let pink = dynamic(light: 0xC77A93, dark: 0xDE97AE)
 
+    static let accentGradient = LinearGradient(
+        colors: [Color(red: 1.0, green: 0.55, blue: 0.25), Color(red: 0.93, green: 0.30, blue: 0.40)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let coolGradient = LinearGradient(
+        colors: [Color(red: 0.36, green: 0.55, blue: 1.0), Color(red: 0.62, green: 0.40, blue: 0.95)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let greenGradient = LinearGradient(
+        colors: [Color(red: 0.30, green: 0.80, blue: 0.55), Color(red: 0.15, green: 0.62, blue: 0.70)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+
     // MARK: Сетка
 
     static let s4: CGFloat = 4
@@ -60,25 +70,85 @@ enum DS {
 
     // MARK: Шрифты
 
-    static func title(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .semibold, design: .serif) }
+    static func title(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .default) }
+    static func display(_ size: CGFloat = 44) -> Font { .system(size: size, weight: .heavy, design: .rounded) }
     static func number(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .rounded).monospacedDigit() }
 }
 
 // MARK: - Фон
 
 struct WarmBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var colors: [Color] {
+        if scheme == .dark {
+            return [
+                Color(red: 0.10, green: 0.08, blue: 0.07), Color(red: 0.22, green: 0.10, blue: 0.08), Color(red: 0.12, green: 0.09, blue: 0.16),
+                Color(red: 0.16, green: 0.09, blue: 0.10), Color(red: 0.09, green: 0.07, blue: 0.08), Color(red: 0.18, green: 0.10, blue: 0.22),
+                Color(red: 0.08, green: 0.07, blue: 0.08), Color(red: 0.10, green: 0.14, blue: 0.20), Color(red: 0.12, green: 0.08, blue: 0.08)
+            ]
+        }
+        return [
+            Color(red: 1.00, green: 0.90, blue: 0.80), Color(red: 1.00, green: 0.82, blue: 0.74), Color(red: 0.90, green: 0.85, blue: 1.00),
+            Color(red: 0.98, green: 0.93, blue: 0.86), Color(red: 0.99, green: 0.95, blue: 0.90), Color(red: 1.00, green: 0.86, blue: 0.88),
+            Color(red: 0.96, green: 0.94, blue: 0.90), Color(red: 0.88, green: 0.92, blue: 1.00), Color(red: 0.99, green: 0.93, blue: 0.86)
+        ]
+    }
+
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack {
             DS.bg
-            // Один мягкий «источник света» сверху; статичный, не анимируется.
-            RadialGradient(
-                colors: [DS.accent.opacity(0.14), .clear],
-                center: .init(x: 0.85, y: 0),
-                startRadius: 0,
-                endRadius: 420
-            )
+            if #available(iOS 18.0, *) {
+                if reduceMotion {
+                    mesh(t: 0)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 24)) { ctx in
+                        mesh(t: ctx.date.timeIntervalSinceReferenceDate)
+                    }
+                }
+            } else {
+                LinearGradient(colors: [colors[0], colors[5], colors[7]], startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.8)
+            }
         }
         .ignoresSafeArea()
+    }
+
+    @available(iOS 18.0, *)
+    private func mesh(t: Double) -> some View {
+        let w = 0.05
+        func d(_ a: Double, _ ph: Double) -> Float { Float(sin(t * 0.18 + ph) * a) }
+        return MeshGradient(
+            width: 3, height: 3,
+            points: [
+                [0, 0], [0.5 + d(w, 0), 0], [1, 0],
+                [0, 0.5 + d(w, 1.2)], [0.5 + d(w, 2), 0.5 + d(w, 3)], [1, 0.5 + d(w, 4)],
+                [0, 1], [0.5 + d(w, 5), 1], [1, 1]
+            ],
+            colors: colors
+        )
+        .opacity(scheme == .dark ? 1 : 0.9)
+    }
+}
+
+/// Стеклянная поверхность карточки: материал, градиентная кромка, мягкая тень.
+struct GlassSurface: View {
+    var radius: CGFloat = DS.rL
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape
+            .fill(scheme == .dark ? Color.white.opacity(0.05) : Color.white.opacity(0.55))
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(scheme == .dark ? 0.26 : 0.95), .white.opacity(scheme == .dark ? 0.04 : 0.15)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: 16, y: 8)
     }
 }
 
@@ -93,11 +163,12 @@ extension View {
         self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.rL, style: .continuous)
-                    .strokeBorder(DS.line, lineWidth: 0.5)
-            )
+            .background(GlassSurface())
+            .scrollTransition(.animated(DS.Motion.move).threshold(.visible(0.92))) { c, phase in
+                c.opacity(phase.isIdentity ? 1 : 0.55)
+                    .scaleEffect(phase.isIdentity ? 1 : 0.965)
+                    .blur(radius: phase.isIdentity ? 0 : 1.5)
+            }
     }
 }
 
@@ -106,9 +177,9 @@ extension View {
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(DS.Motion.tap, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(.spring(duration: 0.22, bounce: 0.35), value: configuration.isPressed)
     }
 }
 
@@ -129,8 +200,11 @@ struct PillButton: View {
             .fixedSize()
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .foregroundStyle(prominent ? DS.bg : DS.ink)
-            .background(prominent ? DS.ink : DS.surfaceHigh, in: Capsule())
+            .foregroundStyle(prominent ? Color.white : DS.ink)
+            .background {
+                if prominent { Capsule().fill(DS.accentGradient).shadow(color: DS.accent.opacity(0.4), radius: 10, y: 4) }
+                else { Capsule().fill(.ultraThinMaterial) }
+            }
         }
         .buttonStyle(PressStyle())
     }
@@ -179,7 +253,8 @@ struct Chip: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .foregroundStyle(filled ? DS.bg : color)
-            .background(filled ? color : color.opacity(0.14), in: Capsule())
+            .background(filled ? color : color.opacity(0.16), in: Capsule())
+            .shadow(color: filled ? color.opacity(0.35) : .clear, radius: 6, y: 2)
     }
 }
 
@@ -190,13 +265,16 @@ struct ProgressRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(DS.surfaceHigh, lineWidth: lineWidth)
+            Circle().stroke(color.opacity(0.14), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.001, min(1, value)))
-                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(
+                    AngularGradient(colors: [color.opacity(0.55), color], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.05, min(1, value)))),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .shadow(color: color.opacity(0.45), radius: lineWidth * 0.6)
         }
-        .animation(DS.Motion.move, value: value)
+        .animation(.spring(duration: 0.8, bounce: 0.15), value: value)
     }
 }
 
@@ -235,7 +313,7 @@ struct ScreenHeader<Trailing: View>: View {
                         .foregroundStyle(DS.inkSoft)
                 }
                 Text(title)
-                    .font(DS.title(36))
+                    .font(DS.title(34)).tracking(-0.8)
                     .foregroundStyle(DS.ink)
             }
             Spacer()
@@ -261,9 +339,11 @@ struct CircleIconButton: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(DS.ink)
                 .frame(width: 40, height: 40)
-                .background(DS.surfaceHigh, in: Circle())
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
         }
         .buttonStyle(PressStyle())
+        .sensoryFeedback(.impact(weight: .light), trigger: systemImage)
     }
 }
 

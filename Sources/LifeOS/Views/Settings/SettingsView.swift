@@ -16,10 +16,10 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 card("Профиль") {
-                    TextField("Имя", text: nameBinding).font(.system(.title3, design: .serif, weight: .semibold))
+                    TextField("Имя", text: nameBinding).font(.system(.title3, weight: .semibold))
                     Divider().overlay(DS.line)
                     TextField("Цитата на главном экране", text: quoteBinding, axis: .vertical).lineLimit(1...4)
-                        .font(.system(.body, design: .serif).italic())
+                        .font(.system(.body, weight: .semibold).italic())
                 }
 
                 card("Оформление") {

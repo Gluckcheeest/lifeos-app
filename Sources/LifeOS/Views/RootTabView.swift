@@ -72,40 +72,52 @@ struct RootTabView: View {
 private struct TabBar: View {
     @Binding var selection: AppTab
     @Namespace private var ns
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(AppTab.allCases) { tab in
                 let isOn = selection == tab
                 Button {
-                    withAnimation(DS.Motion.tap) { selection = tab }
+                    withAnimation(.spring(duration: 0.45, bounce: 0.28)) { selection = tab }
                 } label: {
-                    VStack(spacing: 3) {
+                    HStack(spacing: 6) {
                         Image(systemName: isOn ? tab.filledIcon : tab.icon)
-                            .font(.system(size: 20, weight: .regular))
+                            .font(.system(size: 18, weight: .semibold))
                             .symbolEffect(.bounce, value: isOn)
-                        Text(tab.title)
-                            .font(.system(size: 10, weight: isOn ? .semibold : .medium))
+                        if isOn {
+                            Text(tab.title)
+                                .font(.system(size: 13, weight: .bold))
+                                .lineLimit(1)
+                                .transition(.blurReplace.combined(with: .scale(scale: 0.8, anchor: .leading)))
+                        }
                     }
-                    .foregroundStyle(isOn ? DS.ink : DS.inkSoft)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .foregroundStyle(isOn ? Color.white : DS.inkSoft)
+                    .padding(.horizontal, isOn ? 16 : 12)
+                    .frame(height: 46)
+                    .frame(maxWidth: isOn ? nil : .infinity)
                     .background {
                         if isOn {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(DS.surfaceHigh)
+                            Capsule().fill(DS.accentGradient)
+                                .shadow(color: DS.accent.opacity(0.5), radius: 12, y: 4)
                                 .matchedGeometryEffect(id: "pill", in: ns)
                         }
                     }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(tab.title)
             }
         }
         .padding(6)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .background(Capsule().fill(scheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.5)))
+        .overlay(
+            Capsule().strokeBorder(
+                LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.3 : 0.95), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom),
+                lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.14), radius: 22, y: 10)
         .padding(.horizontal, DS.s16)
         .padding(.bottom, 6)
         .sensoryFeedback(.selection, trigger: selection)

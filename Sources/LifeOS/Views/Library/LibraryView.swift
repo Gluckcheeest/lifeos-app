@@ -64,7 +64,7 @@ private struct CategoriesSection: View {
                 NavigationLink(value: category) {
                     VStack(alignment: .leading, spacing: DS.s8) {
                         Image(systemName: "folder.fill").foregroundStyle(DS.blue).font(.title3)
-                        Text(category.name).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                        Text(category.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
                         Text(category.infoText).font(.footnote).foregroundStyle(DS.inkSoft).lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
@@ -118,7 +118,7 @@ private struct ResourceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(resource.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                Text(resource.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
                 Spacer()
                 Button {
                     withAnimation(DS.Motion.tap) { resource.isFavorite.toggle() }
@@ -196,7 +196,7 @@ private struct BooksSection: View {
                     VStack(alignment: .leading, spacing: DS.s8) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(book.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                                Text(book.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
                                 if !book.author.isEmpty { Text(book.author).font(.footnote).foregroundStyle(DS.inkSoft) }
                             }
                             Spacer()

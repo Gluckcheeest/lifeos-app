@@ -75,7 +75,7 @@ private struct DayCard: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Прогресс дня")
-                        .font(.system(.headline, design: .serif))
+                        .font(.system(.headline, weight: .semibold))
                     Text("\(HabitDay.items.filter { day[keyPath: $0.keyPath] }.count) из \(HabitDay.items.count) привычек")
                         .font(.subheadline)
                         .foregroundStyle(DS.inkSoft)
@@ -98,7 +98,7 @@ private struct DayCard: View {
             .sensoryFeedback(.selection, trigger: tick)
 
             VStack(alignment: .leading, spacing: DS.s12) {
-                Text("Энергия").font(.system(.headline, design: .serif))
+                Text("Энергия").font(.system(.headline, weight: .semibold))
                 HStack(spacing: DS.s8) {
                     ForEach(EnergyLevel.all, id: \.value) { level in
                         Button {
@@ -128,7 +128,7 @@ private struct DayCard: View {
 
             VStack(alignment: .leading, spacing: DS.s12) {
                 HStack {
-                    Text("Настроение").font(.system(.headline, design: .serif))
+                    Text("Настроение").font(.system(.headline, weight: .semibold))
                     Spacer()
                     PillButton(title: day.moods.isEmpty ? "Выбрать" : "Изменить", systemImage: "face.smiling") {
                         isPickingMood = true
@@ -282,7 +282,7 @@ private struct HabitHistory: View {
             }
 
             VStack(alignment: .leading, spacing: DS.s12) {
-                Text("Последние 5 недель").font(.system(.headline, design: .serif))
+                Text("Последние 5 недель").font(.system(.headline, weight: .semibold))
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                     ForEach(Array(last35.enumerated()), id: \.offset) { _, entry in
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -299,7 +299,7 @@ private struct HabitHistory: View {
             .card()
 
             VStack(alignment: .leading, spacing: DS.s12) {
-                Text("Настроение за 30 дней").font(.system(.headline, design: .serif))
+                Text("Настроение за 30 дней").font(.system(.headline, weight: .semibold))
                 if moodSlices.isEmpty {
                     EmptyHint(systemImage: "chart.pie", text: "Отмечай настроение — здесь появится картина месяца.")
                 } else {

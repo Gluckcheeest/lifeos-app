@@ -77,7 +77,7 @@ private struct IdeaCard: View {
                     HStack(alignment: .firstTextBaseline) {
                         if let priority = idea.priority { Text(priority.emoji) }
                         Text(idea.title)
-                            .font(.system(.headline, design: .serif))
+                            .font(.system(.headline, weight: .semibold))
                             .foregroundStyle(DS.ink)
                             .multilineTextAlignment(.leading)
                         Spacer()

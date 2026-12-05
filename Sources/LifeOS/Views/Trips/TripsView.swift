@@ -43,7 +43,7 @@ private struct TripCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: DS.s16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(trip.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                Text(trip.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
                 if !trip.countries.isEmpty {
                     Label(trip.countries, systemImage: "mappin.and.ellipse").font(.footnote).foregroundStyle(DS.inkSoft)
                 }
@@ -97,7 +97,7 @@ private struct TripDetailView: View {
                 .card()
 
                 VStack(alignment: .leading, spacing: DS.s8) {
-                    Text("Сборы и задачи").font(.system(.headline, design: .serif))
+                    Text("Сборы и задачи").font(.system(.headline, weight: .semibold))
                     ForEach(trip.tasks.sorted { $0.createdAt < $1.createdAt }) { task in
                         TripTaskRow(task: task)
                     }

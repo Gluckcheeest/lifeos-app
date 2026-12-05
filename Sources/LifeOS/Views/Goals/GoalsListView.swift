@@ -108,7 +108,7 @@ private struct GoalCard: View {
                 HStack(spacing: 6) {
                     if goal.isFocus { Image(systemName: "flame.fill").foregroundStyle(DS.accent).font(.caption) }
                     Text(goal.title)
-                        .font(.system(.headline, design: .serif))
+                        .font(.system(.headline, weight: .semibold))
                         .foregroundStyle(DS.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)

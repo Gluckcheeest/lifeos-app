@@ -26,8 +26,8 @@ struct DashboardView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s24) {
-                header
-                assistantCard
+                hero
+                bentoRow
                 if !overdueTasks.isEmpty { overdueCard }
                 todaySection
                 if !focusGoals.isEmpty { goalsSection }
@@ -46,10 +46,28 @@ struct DashboardView: View {
         .onAppear(perform: ensureAssistantExists)
     }
 
-    // MARK: Header
+    // MARK: Hero
 
-    private var header: some View {
-        ScreenHeader(title: greeting, subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
+    private var hero: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 30, style: .continuous).fill(DS.accentGradient)
+            Circle().fill(.white.opacity(0.22)).frame(width: 220).blur(radius: 40).offset(x: 150, y: -70)
+            Circle().fill(Color(red: 0.55, green: 0.25, blue: 0.95).opacity(0.45)).frame(width: 200).blur(radius: 50).offset(x: -80, y: 90)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).uppercased())
+                    .font(.system(.caption, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.8))
+                Text(greeting)
+                    .font(DS.display(38)).tracking(-1).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(assistant.quote.isEmpty ? "Один шаг сегодня лучше десяти планов на завтра." : assistant.quote)
+                    .font(.system(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(DS.s24)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .shadow(color: DS.accent.opacity(0.35), radius: 24, y: 12)
+        .padding(.top, DS.s8)
     }
 
     private var greeting: String {
@@ -64,35 +82,53 @@ struct DashboardView: View {
         return assistant.name.isEmpty ? part : "\(part),\n\(assistant.name)"
     }
 
-    // MARK: Ассистент
+    // MARK: Bento
 
-    private var assistantCard: some View {
-        HStack(alignment: .center, spacing: DS.s16) {
-            ZStack {
-                ProgressRing(value: habitToday?.progress ?? 0, lineWidth: 8)
-                VStack(spacing: 0) {
-                    Text("\(Int((habitToday?.progress ?? 0) * 100))")
-                        .font(DS.number(24))
-                        .contentTransition(.numericText(value: habitToday?.progress ?? 0))
-                    Text("привычки")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(DS.inkSoft)
-                }
+    private var bentoRow: some View {
+        let total = doneToday.count + todayTasks.count
+        let taskProgress = total == 0 ? 0 : Double(doneToday.count) / Double(total)
+        return VStack(spacing: DS.s12) {
+            HStack(spacing: DS.s12) {
+                NavigationLink { HabitsTodayView().warmScreen() } label: {
+                    tile(title: "Привычки", value: Int((habitToday?.progress ?? 0) * 100), unit: "%", progress: habitToday?.progress ?? 0, color: DS.accent, icon: "flame.fill")
+                }.buttonStyle(PressStyle())
+                tile(title: "Задачи", value: doneToday.count, unit: "/\(total)", progress: taskProgress, color: DS.green, icon: "checkmark.seal.fill")
             }
-            .frame(width: 84, height: 84)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(assistant.quote.isEmpty ? "Один шаг сегодня лучше десяти планов на завтра." : assistant.quote)
-                    .font(.system(.callout, design: .serif).italic())
-                    .foregroundStyle(DS.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                FlowLayout(spacing: 6) {
-                    Chip(text: "Энергия \(EnergyLevel.emoji(habitToday?.energyLevel))", color: DS.accent)
-                    Chip(text: "\(todayTasks.count) задач", color: DS.blue)
-                }
+            HStack(spacing: DS.s12) {
+                miniStat(icon: "bolt.fill", title: "Энергия", value: EnergyLevel.emoji(habitToday?.energyLevel), tint: DS.yellow)
+                miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", tint: DS.blue)
+                miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", tint: DS.purple)
             }
         }
+    }
+
+    private func tile(title: String, value: Int, unit: String, progress: Double, color: Color, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            HStack {
+                Image(systemName: icon).foregroundStyle(color).symbolEffect(.bounce, value: value)
+                Text(title.uppercased()).font(.system(.caption2, weight: .bold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+            }
+            ZStack {
+                ProgressRing(value: progress, lineWidth: 9, color: color)
+                HStack(alignment: .firstTextBaseline, spacing: 1) {
+                    Text("\(value)").font(DS.number(30)).contentTransition(.numericText(value: Double(value)))
+                    Text(unit).font(.system(.caption, weight: .semibold)).foregroundStyle(DS.inkSoft)
+                }
+                .foregroundStyle(DS.ink)
+            }
+            .frame(height: 104)
+            .frame(maxWidth: .infinity)
+        }
         .card()
+    }
+
+    private func miniStat(icon: String, title: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint)
+            Text(value).font(DS.number(22)).foregroundStyle(DS.ink).lineLimit(1)
+            Text(title).font(.caption).foregroundStyle(DS.inkSoft)
+        }
+        .card(padding: DS.s12)
     }
 
     // MARK: Просроченные
@@ -197,7 +233,7 @@ struct DashboardView: View {
                                     .frame(width: 44, height: 44)
                                     .overlay(Text("\(Int(goal.progress * 100))").font(DS.number(12)))
                                 Text(goal.title)
-                                    .font(.system(.subheadline, design: .serif, weight: .semibold))
+                                    .font(.system(.subheadline, weight: .semibold))
                                     .foregroundStyle(DS.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)

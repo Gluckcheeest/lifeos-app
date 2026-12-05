@@ -23,7 +23,7 @@ struct MoreMenuView: View {
                                     .background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.title)
-                                        .font(.system(.headline, design: .serif))
+                                        .font(.system(.headline, weight: .semibold))
                                         .foregroundStyle(DS.ink)
                                     Text(item.subtitle)
                                         .font(.footnote)

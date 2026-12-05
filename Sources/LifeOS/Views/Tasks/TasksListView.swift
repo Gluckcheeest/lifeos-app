@@ -327,7 +327,7 @@ private struct TaskBoard: View {
         return VStack(alignment: .leading, spacing: DS.s8) {
             HStack(spacing: 8) {
                 Circle().fill(status.group.tint).frame(width: 9, height: 9)
-                Text(status.title).font(.system(.subheadline, design: .serif, weight: .semibold))
+                Text(status.title).font(.system(.subheadline, weight: .semibold))
                 Text("\(items.count)").font(.footnote).foregroundStyle(DS.inkSoft)
                 Spacer()
             }

@@ -45,12 +45,12 @@ struct CRMView: View {
                     NavigationLink(value: client) {
                         HStack(spacing: DS.s12) {
                             Text(String(client.name.prefix(1)).uppercased())
-                                .font(.system(.headline, design: .serif))
+                                .font(.system(.headline, weight: .semibold))
                                 .frame(width: 44, height: 44)
                                 .background(client.status.group.tint.opacity(0.2), in: Circle())
                                 .foregroundStyle(DS.ink)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(client.name).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                                Text(client.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
                                 HStack(spacing: 6) {
                                     Chip(text: client.status.title, color: client.status.group.tint)
                                     if !client.service.isEmpty { Chip(text: client.service, color: DS.inkSoft) }
@@ -121,7 +121,7 @@ private struct ClientDetailView: View {
 
                 VStack(alignment: .leading, spacing: DS.s8) {
                     HStack {
-                        Text("Оплаты").font(.system(.headline, design: .serif))
+                        Text("Оплаты").font(.system(.headline, weight: .semibold))
                         Spacer()
                         PillButton(title: "Добавить", systemImage: "plus") { isPresentingNewPayment = true }
                     }

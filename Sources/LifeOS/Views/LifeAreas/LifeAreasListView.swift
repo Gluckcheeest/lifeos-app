@@ -140,7 +140,7 @@ private struct LifeAreaCard: View {
             .frame(width: 48, height: 48)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(area.name).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                Text(area.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
                 Text("\(area.goals.count) целей · \(area.ideas.count) проектов · \(area.books.count) книг")
                     .font(.footnote).foregroundStyle(DS.inkSoft)
             }
@@ -213,7 +213,7 @@ private struct LifeAreaDetailView: View {
     private func group(_ title: String, icon: String, items: [String]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: DS.s8) {
-                Label(title, systemImage: icon).font(.system(.headline, design: .serif))
+                Label(title, systemImage: icon).font(.system(.headline, weight: .semibold))
                 ForEach(items, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(DS.ink) }
             }
             .card()
