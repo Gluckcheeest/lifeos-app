@@ -126,7 +126,7 @@ extension TaskItem {
     }
 
     /// Отметить выполненной / вернуть. Повторяющаяся задача создаёт следующую.
-    func toggleDone(in context: ModelContext) {
+    @MainActor func toggleDone(in context: ModelContext) {
         if status.group == .complete {
             status = .notStarted
         } else {
