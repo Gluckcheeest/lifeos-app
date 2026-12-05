@@ -5,11 +5,13 @@ import SwiftData
 struct LifeOSApp: App {
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("appearance") private var appearance = "system"
 
     var body: some Scene {
         WindowGroup {
             AdaptiveRootView()
                 .tint(DS.accent)
+                .preferredColorScheme(AppearanceChoice(rawValue: appearance)?.scheme)
                 .environment(\.locale, Locale(identifier: "ru_RU"))
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
@@ -70,4 +72,11 @@ enum AppModelContainer {
             return try! ModelContainer(for: schema, configurations: [localConfiguration])
         }
     }
+}
+
+enum AppearanceChoice: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var title: String { self == .system ? "Авто" : (self == .light ? "Светлая" : "Тёмная") }
+    var scheme: ColorScheme? { self == .system ? nil : (self == .light ? .light : .dark) }
 }

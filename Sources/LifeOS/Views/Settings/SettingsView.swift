@@ -1,87 +1,106 @@
 import SwiftUI
 import SwiftData
 
-/// "Настройки" (ТЗ §6) — profile (name/quote shown on the Dashboard greeting)
-/// plus placeholders for the Phase 3 modules not yet built.
+/// Настройки: профиль, оформление, уведомления, данные.
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var assistants: [PersonalAssistant]
     @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
     @AppStorage("crmEnabled") private var crmEnabled = false
+    @AppStorage("appearance") private var appearance = "system"
+    @State private var confirmSeed = false
 
-    private var assistant: PersonalAssistant {
-        assistants.first ?? PersonalAssistant()
-    }
+    private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
 
     var body: some View {
-        Group {
-            Form {
-                Section("Профиль") {
-                    TextField("Имя", text: nameBinding)
-                    TextField("Цитата на дашборде", text: quoteBinding, axis: .vertical)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                card("Профиль") {
+                    TextField("Имя", text: nameBinding).font(.system(.title3, design: .serif, weight: .semibold))
+                    Divider().overlay(DS.line)
+                    TextField("Цитата на главном экране", text: quoteBinding, axis: .vertical).lineLimit(1...4)
+                        .font(.system(.body, design: .serif).italic())
                 }
 
-                Section("Синхронизация") {
-                    Label("CloudKit (личная база)", systemImage: "icloud")
-                    Text("Синхронизация между устройствами через приватную базу CloudKit. На реальном устройстве нужен Apple Developer аккаунт и настроенный контейнер iCloud.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("Уведомления") {
-                    Toggle("Напоминание о дедлайнах", isOn: .constant(true))
-                        .disabled(true)
-                    Text("Включается автоматически для задач с датой.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Toggle("Утренний обзор дня", isOn: Binding(
-                        get: { dailyReviewEnabled },
-                        set: { newValue in
-                            dailyReviewEnabled = newValue
-                            if newValue {
-                                NotificationManager.shared.scheduleDailyReview()
-                            } else {
-                                NotificationManager.shared.cancelDailyReview()
-                            }
+                card("Оформление") {
+                    HStack(spacing: 6) {
+                        ForEach(AppearanceChoice.allCases) { c in
+                            Button { withAnimation(DS.Motion.tap) { appearance = c.rawValue } } label: {
+                                Text(c.title).font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                                    .foregroundStyle(appearance == c.rawValue ? DS.bg : DS.ink)
+                                    .background(appearance == c.rawValue ? DS.ink : DS.surfaceHigh, in: Capsule())
+                            }.buttonStyle(PressStyle())
                         }
-                    ))
+                    }
+                    .sensoryFeedback(.selection, trigger: appearance)
                 }
 
-                Section("Данные") {
-                    Button("Загрузить демо-данные") {
-                        DemoSeeder.seed(modelContext)
+                card("Уведомления") {
+                    Toggle(isOn: Binding(
+                        get: { dailyReviewEnabled },
+                        set: { v in
+                            dailyReviewEnabled = v
+                            if v { NotificationManager.shared.scheduleDailyReview() } else { NotificationManager.shared.cancelDailyReview() }
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Утренний обзор дня")
+                            Text("Напомнит о задачах и привычках утром").font(.caption).foregroundStyle(DS.inkSoft)
+                        }
+                    }.tint(DS.accent)
+                    Divider().overlay(DS.line)
+                    Label("Напоминания о задачах с датой включены", systemImage: "bell.badge")
+                        .font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+
+                card("Модули") {
+                    Toggle(isOn: $crmEnabled) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Показывать CRM")
+                            Text("Клиенты и оплаты, скрыт по умолчанию").font(.caption).foregroundStyle(DS.inkSoft)
+                        }
+                    }.tint(DS.accent)
+                }
+
+                card("Синхронизация") {
+                    Label("iCloud (личная база)", systemImage: "icloud").foregroundStyle(DS.ink)
+                    Text("Данные синхронизируются между устройствами через iCloud на реальном устройстве. В симуляторе всё хранится локально.")
+                        .font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+
+                card("Данные") {
+                    Button { confirmSeed = true } label: {
+                        Label("Загрузить демо-данные", systemImage: "sparkles").foregroundStyle(DS.accent)
                     }
                 }
-                Section("Модули") {
-                    Toggle("Показывать CRM", isOn: $crmEnabled)
-                    Text("CRM — опциональный модуль для клиентов и оплат. Скрыт по умолчанию.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
-            .navigationTitle("Настройки")
-            .onAppear(perform: ensureAssistantExists)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
+        .navigationTitle("Настройки")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Добавить демо-данные к текущим?", isPresented: $confirmSeed, titleVisibility: .visible) {
+            Button("Добавить") { DemoSeeder.seed(modelContext) }
+            Button("Отмена", role: .cancel) {}
+        }
+        .onAppear(perform: ensureAssistantExists)
+    }
+
+    private func card<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            Text(title.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private var nameBinding: Binding<String> {
-        Binding(
-            get: { assistant.name },
-            set: { newValue in
-                assistant.name = newValue
-                try? modelContext.save()
-            }
-        )
+        Binding(get: { assistant.name }, set: { assistant.name = $0; try? modelContext.save() })
     }
 
     private var quoteBinding: Binding<String> {
-        Binding(
-            get: { assistant.quote },
-            set: { newValue in
-                assistant.quote = newValue
-                try? modelContext.save()
-            }
-        )
+        Binding(get: { assistant.quote }, set: { assistant.quote = $0; try? modelContext.save() })
     }
 
     private func ensureAssistantExists() {
@@ -89,9 +108,4 @@ struct SettingsView: View {
         modelContext.insert(PersonalAssistant())
         try? modelContext.save()
     }
-}
-
-#Preview {
-    SettingsView()
-        .modelContainer(PreviewData.container)
 }
