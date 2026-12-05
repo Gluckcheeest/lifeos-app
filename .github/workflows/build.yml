@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    env:
+      APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,5 +27,26 @@ jobs:
             -project LifeOS.xcodeproj \
             -scheme LifeOS \
             -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
+
+      - name: Package simulator app
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/LifeOS.zip" LifeOS.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-simulator
+          path: LifeOS.zip
+
+      - name: Upload to Appetize
+        if: github.ref == 'refs/heads/main' && env.APPETIZE_API_TOKEN != ''
+        run: |
+          curl -s --fail https://api.appetize.io/v1/apps \
+            -u "$APPETIZE_API_TOKEN:" \
+            -F "file=@LifeOS.zip" \
+            -F "platform=ios" | tee appetize.json
+          echo
+          python3 -c "import json;d=json.load(open('appetize.json'));print('PUBLIC URL:',d.get('publicURL'))"
