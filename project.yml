@@ -33,7 +33,19 @@ targets:
         SUPPORTS_MACCATALYST: false
     info:
       path: Sources/LifeOS/Info.plist
-      generate: false
+      properties:
+        CFBundleDisplayName: Life OS
+        CFBundleDevelopmentRegion: ru
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UILaunchStoryboardName: LaunchScreen
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     entitlements:
       path: Sources/LifeOS/LifeOS.entitlements
       generate: false
