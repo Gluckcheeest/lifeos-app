@@ -7,6 +7,7 @@ struct TaskEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var goals: [Goal]
+    @Query private var ideas: [Idea]
 
     /// `nil` means "create a new task"; non-nil means "edit this task".
     private let existingTask: TaskItem?
@@ -18,6 +19,7 @@ struct TaskEditView: View {
     @State private var hasDate: Bool
     @State private var complexity: TaskComplexity?
     @State private var selectedGoal: Goal?
+    @State private var selectedIdea: Idea?
 
     init(task: TaskItem?) {
         self.existingTask = task
@@ -28,6 +30,7 @@ struct TaskEditView: View {
         _hasDate = State(initialValue: task?.date != nil)
         _complexity = State(initialValue: task?.complexity)
         _selectedGoal = State(initialValue: task?.goal)
+        _selectedIdea = State(initialValue: task?.idea)
     }
 
     var body: some View {
@@ -51,11 +54,17 @@ struct TaskEditView: View {
                 }
             }
 
-            Section("Цель") {
+            Section("Связи") {
                 Picker("Связанная цель", selection: $selectedGoal) {
                     Text("Нет").tag(Goal?.none)
                     ForEach(goals) { goal in
                         Text(goal.title).tag(Goal?.some(goal))
+                    }
+                }
+                Picker("Идея / проект", selection: $selectedIdea) {
+                    Text("Нет").tag(Idea?.none)
+                    ForEach(ideas) { idea in
+                        Text(idea.title).tag(Idea?.some(idea))
                     }
                 }
             }
@@ -86,6 +95,7 @@ struct TaskEditView: View {
         task.date = hasDate ? date : nil
         task.complexity = complexity
         task.goal = selectedGoal
+        task.idea = selectedIdea
 
         if existingTask == nil {
             modelContext.insert(task)

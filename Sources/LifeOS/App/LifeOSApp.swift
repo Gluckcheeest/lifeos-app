@@ -9,6 +9,11 @@ struct LifeOSApp: App {
             Goal.self,
             HabitDay.self,
             PersonalAssistant.self,
+            Idea.self,
+            Category.self,
+            Resource.self,
+            Book.self,
+            LifeArea.self,
         ])
 
         // Phase 1 (ТЗ §7 "Синхронизация"): CloudKit sync across the user's own

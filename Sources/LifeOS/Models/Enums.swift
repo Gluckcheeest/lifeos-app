@@ -137,3 +137,151 @@ enum DeadlineBadge: String {
         }
     }
 }
+
+// MARK: - Банк идей / Проекты (ТЗ §3.3)
+
+enum IdeaStatus: String, Codable, CaseIterable, Identifiable {
+    case notStarted
+    case inProgress
+    case onHold
+    case complete
+    case notRelevant
+
+    var id: String { rawValue }
+
+    var group: StatusGroup {
+        switch self {
+        case .notStarted: return .notStarted
+        case .inProgress, .onHold: return .inProgress
+        case .complete, .notRelevant: return .complete
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .notStarted: return "Не начато"
+        case .inProgress: return "В работе"
+        case .onHold: return "На паузе"
+        case .complete: return "Выполнено"
+        case .notRelevant: return "Неактуально"
+        }
+    }
+}
+
+enum PriorityLevel: String, Codable, CaseIterable, Identifiable {
+    case high
+    case medium
+    case low
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .high: return "Высокий"
+        case .medium: return "Средний"
+        case .low: return "Низкий"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .high: return "❤️"
+        case .medium: return "🧡"
+        case .low: return "💚"
+        }
+    }
+}
+
+/// Used for both "Влияние" and "Усилия" on an idea — the two axes of the
+/// Impact/Effort 2×2 matrix (ТЗ §3.3).
+enum ImpactEffortLevel: String, Codable, CaseIterable, Identifiable {
+    case high
+    case medium
+    case low
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .high: return "Высокий"
+        case .medium: return "Средний"
+        case .low: return "Низкий"
+        }
+    }
+}
+
+enum IdeaSource: String, Codable, CaseIterable, Identifiable {
+    case ideas
+    case articles
+    case books
+    case socialNetworks
+    case selfObservation
+    case otherPeople
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ideas: return "Идеи"
+        case .articles: return "Статьи"
+        case .books: return "Книги"
+        case .socialNetworks: return "Соц. сети"
+        case .selfObservation: return "Собственное наблюдение"
+        case .otherPeople: return "Другие люди"
+        }
+    }
+}
+
+// MARK: - Ресурсы (ТЗ §3.6)
+
+enum ResourceStatus: String, Codable, CaseIterable, Identifiable {
+    case toWatch
+    case inProgress
+    case complete
+    case notRelevant
+
+    var id: String { rawValue }
+
+    var group: StatusGroup {
+        switch self {
+        case .toWatch: return .notStarted
+        case .inProgress: return .inProgress
+        case .complete, .notRelevant: return .complete
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .toWatch: return "К просмотру"
+        case .inProgress: return "В процессе"
+        case .complete: return "Завершено"
+        case .notRelevant: return "Неактуально"
+        }
+    }
+}
+
+// MARK: - Книги (ТЗ §4.1)
+
+enum BookProgress: String, Codable, CaseIterable, Identifiable {
+    case wishlist
+    case reading
+    case finished
+
+    var id: String { rawValue }
+
+    var group: StatusGroup {
+        switch self {
+        case .wishlist: return .notStarted
+        case .reading: return .inProgress
+        case .finished: return .complete
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .wishlist: return "Вишлист"
+        case .reading: return "Читаю"
+        case .finished: return "Прочитано"
+        }
+    }
+}

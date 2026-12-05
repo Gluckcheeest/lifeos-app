@@ -1,0 +1,71 @@
+import SwiftUI
+import SwiftData
+
+/// "Настройки" (ТЗ §6) — profile (name/quote shown on the Dashboard greeting)
+/// plus placeholders for the Phase 3 modules not yet built.
+struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var assistants: [PersonalAssistant]
+
+    private var assistant: PersonalAssistant {
+        assistants.first ?? PersonalAssistant()
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Профиль") {
+                    TextField("Имя", text: nameBinding)
+                    TextField("Цитата на дашборде", text: quoteBinding, axis: .vertical)
+                }
+
+                Section("Синхронизация") {
+                    Label("CloudKit (личная база)", systemImage: "icloud")
+                    Text("Синхронизация между устройствами через приватную базу CloudKit. Для работы на реальном устройстве нужен Apple Developer аккаунт и настроенный контейнер (ТЗ §7).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Скоро (Phase 3)") {
+                    Label("CRM / Клиенты", systemImage: "person.2")
+                    Label("Путешествия", systemImage: "airplane")
+                    Label("Файлы", systemImage: "folder")
+                }
+                .foregroundStyle(.secondary)
+            }
+            .navigationTitle("Настройки")
+            .onAppear(perform: ensureAssistantExists)
+        }
+    }
+
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { assistant.name },
+            set: { newValue in
+                assistant.name = newValue
+                try? modelContext.save()
+            }
+        )
+    }
+
+    private var quoteBinding: Binding<String> {
+        Binding(
+            get: { assistant.quote },
+            set: { newValue in
+                assistant.quote = newValue
+                try? modelContext.save()
+            }
+        )
+    }
+
+    private func ensureAssistantExists() {
+        guard assistants.isEmpty else { return }
+        modelContext.insert(PersonalAssistant())
+        try? modelContext.save()
+    }
+}
+
+#Preview {
+    SettingsView()
+        .modelContainer(PreviewData.container)
+}

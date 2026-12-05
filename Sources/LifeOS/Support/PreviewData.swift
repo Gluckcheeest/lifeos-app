@@ -10,6 +10,11 @@ enum PreviewData {
             Goal.self,
             HabitDay.self,
             PersonalAssistant.self,
+            Idea.self,
+            Category.self,
+            Resource.self,
+            Book.self,
+            LifeArea.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [configuration])
@@ -38,6 +43,29 @@ enum PreviewData {
         habit.sport = true
         habit.reading = true
         context.insert(habit)
+
+        let idea = Idea(
+            title: "Темплейт утреннего ревью",
+            status: .inProgress,
+            priority: .high,
+            impact: .high,
+            effort: .low,
+            source: .selfObservation,
+            categories: ["Проект"]
+        )
+        context.insert(idea)
+
+        let category = Category(name: "Книги")
+        context.insert(category)
+        let resource = Resource(title: "Atomic Habits", author: "James Clear", status: .inProgress, category: category)
+        context.insert(resource)
+
+        let book = Book(title: "Deep Work", author: "Cal Newport", progress: .reading)
+        context.insert(book)
+
+        let lifeArea = LifeArea(name: "Здоровье", score: 7)
+        goal.lifeArea = lifeArea
+        context.insert(lifeArea)
 
         try? context.save()
         return container

@@ -17,6 +17,12 @@ final class Goal {
     @Relationship(deleteRule: .nullify, inverse: \TaskItem.goal)
     var tasks: [TaskItem] = []
 
+    /// "Сфера жизни" (ТЗ §3.2) — link to the life-balance wheel (§4.2).
+    var lifeArea: LifeArea?
+
+    @Relationship(deleteRule: .nullify, inverse: \Idea.goal)
+    var ideas: [Idea] = []
+
     init(
         title: String,
         status: GoalStatus = .notStarted,

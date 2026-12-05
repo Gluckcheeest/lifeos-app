@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Phase 1 tab bar (ТЗ §6): Сегодня · Задачи · Цели · Привычки.
-/// The remaining tabs (Идеи, Библиотека, Сферы жизни, CRM, Путешествия,
-/// Файлы, Настройки) land in later phases per ТЗ §8.
+/// Tab bar (ТЗ §6): Сегодня · Задачи · Цели · Идеи · Ещё (Привычки,
+/// Библиотека, Сферы жизни, Настройки). CRM, Путешествия and Файлы are
+/// Phase 3 and will join "Ещё" once they're built.
 struct RootTabView: View {
     var body: some View {
         TabView {
@@ -15,8 +15,11 @@ struct RootTabView: View {
             GoalsListView()
                 .tabItem { Label("Цели", systemImage: "target") }
 
-            HabitsTodayView()
-                .tabItem { Label("Привычки", systemImage: "flame") }
+            IdeasBoardView()
+                .tabItem { Label("Идеи", systemImage: "lightbulb") }
+
+            MoreMenuView()
+                .tabItem { Label("Ещё", systemImage: "ellipsis") }
         }
     }
 }

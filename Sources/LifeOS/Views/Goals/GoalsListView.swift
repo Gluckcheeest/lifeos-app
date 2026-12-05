@@ -75,6 +75,7 @@ private struct GoalRow: View {
 struct GoalEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query private var lifeAreas: [LifeArea]
 
     private let existingGoal: Goal?
 
@@ -85,6 +86,7 @@ struct GoalEditView: View {
     @State private var complexity: TaskComplexity?
     @State private var deadline: Date
     @State private var hasDeadline: Bool
+    @State private var selectedLifeArea: LifeArea?
 
     init(goal: Goal?) {
         self.existingGoal = goal
@@ -95,6 +97,7 @@ struct GoalEditView: View {
         _complexity = State(initialValue: goal?.complexity)
         _deadline = State(initialValue: goal?.deadline ?? .now)
         _hasDeadline = State(initialValue: goal?.deadline != nil)
+        _selectedLifeArea = State(initialValue: goal?.lifeArea)
     }
 
     var body: some View {
@@ -119,6 +122,14 @@ struct GoalEditView: View {
                     DatePicker("Дедлайн", selection: $deadline, displayedComponents: .date)
                 }
             }
+            Section("Сфера жизни") {
+                Picker("Сфера жизни", selection: $selectedLifeArea) {
+                    Text("Нет").tag(LifeArea?.none)
+                    ForEach(lifeAreas) { area in
+                        Text(area.name).tag(LifeArea?.some(area))
+                    }
+                }
+            }
         }
         .navigationTitle(existingGoal == nil ? "Новая цель" : "Цель")
         .toolbar {
@@ -137,6 +148,7 @@ struct GoalEditView: View {
         goal.isFocus = isFocus
         goal.complexity = complexity
         goal.deadline = hasDeadline ? deadline : nil
+        goal.lifeArea = selectedLifeArea
 
         if existingGoal == nil {
             modelContext.insert(goal)
