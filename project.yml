@@ -1,0 +1,69 @@
+name: LifeOS
+options:
+  bundleIdPrefix: com.stanislav.lifeos
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ENABLE_PREVIEWS: true
+
+targets:
+  LifeOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources/LifeOS
+        excludes:
+          - "**/*.md"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stanislav.lifeos
+        PRODUCT_NAME: "Life OS"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Sources/LifeOS/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/LifeOS/LifeOS.entitlements
+        GENERATE_INFOPLIST_FILE: false
+        SUPPORTS_MACCATALYST: false
+    info:
+      path: Sources/LifeOS/Info.plist
+      generate: false
+    entitlements:
+      path: Sources/LifeOS/LifeOS.entitlements
+      generate: false
+    dependencies:
+      - target: LifeOSWidgetsExtension
+        embed: true
+
+  LifeOSWidgetsExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources/LifeOSWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stanislav.lifeos.widgets
+        PRODUCT_NAME: "Life OS Widgets"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Sources/LifeOSWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        SKIP_INSTALL: true
+
+schemes:
+  LifeOS:
+    build:
+      targets:
+        LifeOS: all
+        LifeOSWidgetsExtension: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    archive:
+      config: Release

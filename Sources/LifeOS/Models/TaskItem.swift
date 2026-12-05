@@ -1,0 +1,77 @@
+import Foundation
+import SwiftData
+
+/// "Задачи" (ТЗ §3.1) — the core unit of planning. Subtasks are modelled as
+/// a self-relation; task-to-task blocking dependencies are deferred to a
+/// later iteration (noted as an open item, not part of the Phase 1 scope).
+@Model
+final class TaskItem {
+    var id: UUID
+    var title: String
+    var notes: String
+    var statusRaw: String
+    var date: Date?
+    var complexityRaw: String?
+    var tags: [String]
+    var timeEstimateMinutes: Int?
+    var createdAt: Date
+
+    var goal: Goal?
+
+    @Relationship(deleteRule: .nullify)
+    var parentTask: TaskItem?
+
+    @Relationship(deleteRule: .cascade, inverse: \TaskItem.parentTask)
+    var subtasks: [TaskItem] = []
+
+    init(
+        title: String,
+        notes: String = "",
+        status: TaskStatus = .notStarted,
+        date: Date? = nil,
+        complexity: TaskComplexity? = nil,
+        tags: [String] = [],
+        timeEstimateMinutes: Int? = nil,
+        goal: Goal? = nil,
+        parentTask: TaskItem? = nil
+    ) {
+        self.id = UUID()
+        self.title = title
+        self.notes = notes
+        self.statusRaw = status.rawValue
+        self.date = date
+        self.complexityRaw = complexity?.rawValue
+        self.tags = tags
+        self.timeEstimateMinutes = timeEstimateMinutes
+        self.createdAt = .now
+        self.goal = goal
+        self.parentTask = parentTask
+    }
+
+    var status: TaskStatus {
+        get { TaskStatus(rawValue: statusRaw) ?? .notStarted }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    var complexity: TaskComplexity? {
+        get { complexityRaw.flatMap(TaskComplexity.init(rawValue:)) }
+        set { complexityRaw = newValue?.rawValue }
+    }
+
+    /// `true` when `date` falls on the current calendar day (ТЗ §3.1, "Сегодня (формула)").
+    var isToday: Bool {
+        guard let date else { return false }
+        return Calendar.current.isDateInToday(date)
+    }
+
+    /// Reproduces the Notion "Дедлайн (формула)" badge: today / tomorrow / overdue / on track.
+    var deadlineBadge: DeadlineBadge {
+        guard let date else { return .none }
+        let calendar = Calendar.current
+        if status.group == .complete { return .none }
+        if calendar.isDateInToday(date) { return .today }
+        if calendar.isDateInTomorrow(date) { return .tomorrow }
+        if date < calendar.startOfDay(for: .now) { return .overdue }
+        return .onTrack
+    }
+}

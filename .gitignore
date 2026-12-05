@@ -1,0 +1,21 @@
+## Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+*.hmap
+*.ipa
+*.xcarchive
+
+## XcodeGen output is regenerated, never committed
+*.xcodeproj/
+
+## Swift Package Manager
+.build/
+.swiftpm/
+
+## macOS
+.DS_Store
+
+## Misc
+*.log
