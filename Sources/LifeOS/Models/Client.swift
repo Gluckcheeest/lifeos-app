@@ -15,6 +15,7 @@ final class Client {
     var service: String
     var startDate: Date?
     var nextContactDate: Date?
+    var endDate: Date?
     var createdAt: Date
 
     @Relationship(deleteRule: .cascade, inverse: \Payment.client)

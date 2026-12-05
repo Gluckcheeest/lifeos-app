@@ -113,6 +113,7 @@ private struct ResourcesListView: View {
 private struct ResourceCard: View {
     @Bindable var resource: Resource
     @Environment(\.modelContext) private var modelContext
+    @State private var editing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s8) {
@@ -145,7 +146,11 @@ private struct ResourceCard: View {
             if let url = resource.url { Link(destination: url) { Label("Открыть", systemImage: "arrow.up.right") }.font(.footnote) }
         }
         .card()
+        .sheet(isPresented: $editing) {
+            if let c = resource.category { NavigationStack { ResourceEditView(category: c, resource: resource) } }
+        }
         .contextMenu {
+            Button("Изменить", systemImage: "pencil") { editing = true }
             Button("Удалить", systemImage: "trash", role: .destructive) {
                 modelContext.delete(resource); try? modelContext.save()
             }
@@ -156,32 +161,74 @@ private struct ResourceCard: View {
 private struct BooksSection: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Book.title) private var books: [Book]
+    @State private var editing: Book?
+
+    private var reading: [Book] { books.filter { $0.progress == .reading } }
+    private var wishlist: [Book] { books.filter { $0.progress == .wishlist } }
+    private var finished: [(String, [Book])] {
+        let done = books.filter { $0.progress == .finished }
+        let cal = Calendar.current
+        let g = Dictionary(grouping: done) { b -> Date in
+            let d = b.finishedDate ?? b.createdAt
+            return cal.date(from: cal.dateComponents([.year, .month], from: d)) ?? d
+        }
+        return g.keys.sorted(by: >).map { ($0.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized, g[$0] ?? []) }
+    }
 
     var body: some View {
-        if books.isEmpty {
-            EmptyHint(systemImage: "books.vertical", text: "Добавь книги, которые хочешь прочесть или уже читаешь.").card()
-        }
-        ForEach(books) { book in
-            VStack(alignment: .leading, spacing: DS.s8) {
-                Text(book.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
-                if !book.author.isEmpty { Text(book.author).font(.footnote).foregroundStyle(DS.inkSoft) }
-                FlowLayout(spacing: 6) {
-                    ForEach(BookProgress.allCases) { p in
-                        Button {
-                            withAnimation(DS.Motion.tap) { book.progress = p }
-                            try? modelContext.save()
-                        } label: {
-                            Chip(text: p.title, color: p.group.tint, filled: book.progress == p)
-                        }
-                        .buttonStyle(PressStyle())
-                    }
-                }
-                if let rating = book.rating { Text(String(repeating: "★", count: rating)).foregroundStyle(DS.yellow) }
+        Group {
+            if books.isEmpty {
+                EmptyHint(systemImage: "books.vertical", text: "Добавь книги, которые хочешь прочесть или уже читаешь.").card()
             }
-            .card()
-            .contextMenu {
-                Button("Удалить", systemImage: "trash", role: .destructive) {
-                    modelContext.delete(book); try? modelContext.save()
+            section("Читаю", reading)
+            section("Вишлист", wishlist)
+            ForEach(finished, id: \.0) { month, list in section("Прочитано · " + month, list) }
+        }
+        .sheet(item: $editing) { book in NavigationStack { BookEditView(book: book) } }
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ list: [Book]) -> some View {
+        if !list.isEmpty {
+            Text(title).font(DS.title(18)).foregroundStyle(DS.inkSoft).padding(.top, 4)
+            ForEach(list) { book in
+                Button { editing = book } label: {
+                    VStack(alignment: .leading, spacing: DS.s8) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(book.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                                if !book.author.isEmpty { Text(book.author).font(.footnote).foregroundStyle(DS.inkSoft) }
+                            }
+                            Spacer()
+                            if let r = book.rating { Text(String(repeating: "★", count: r)).font(.footnote).foregroundStyle(DS.yellow) }
+                        }
+                        if !book.genres.isEmpty || book.language != nil {
+                            FlowLayout(spacing: 6) {
+                                ForEach(book.genres, id: \.self) { Chip(text: $0.capitalized, color: DS.blue) }
+                                if let l = book.language { Chip(text: l.capitalized, color: DS.inkSoft) }
+                            }
+                        }
+                        HStack(spacing: 6) {
+                            ForEach(BookProgress.allCases) { p in
+                                Button {
+                                    withAnimation(DS.Motion.tap) {
+                                        book.progress = p
+                                        if p == .finished, book.finishedDate == nil { book.finishedDate = .now }
+                                    }
+                                    try? modelContext.save()
+                                } label: { Chip(text: p.title, color: p.group.tint, filled: book.progress == p) }
+                                .buttonStyle(PressStyle())
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                }
+                .buttonStyle(PressStyle())
+                .contextMenu {
+                    Button("Удалить", systemImage: "trash", role: .destructive) {
+                        modelContext.delete(book); try? modelContext.save()
+                    }
                 }
             }
         }
@@ -192,38 +239,99 @@ private struct ResourceEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     let category: Category
+    var resource: Resource?
 
     @State private var title = ""
     @State private var author = ""
     @State private var status: ResourceStatus = .toWatch
     @State private var rating: Int?
     @State private var isFavorite = false
+    @State private var link = ""
+    @State private var language: String?
+    @State private var minutes = ""
+
+    static let languages = ["Английский", "Украинский", "Португальский", "Испанский"]
+
+    init(category: Category, resource: Resource? = nil) {
+        self.category = category
+        self.resource = resource
+        _title = State(initialValue: resource?.title ?? "")
+        _author = State(initialValue: resource?.author ?? "")
+        _status = State(initialValue: resource?.status ?? .toWatch)
+        _rating = State(initialValue: resource?.rating)
+        _isFavorite = State(initialValue: resource?.isFavorite ?? false)
+        _link = State(initialValue: resource?.urlString ?? "")
+        _language = State(initialValue: resource?.language)
+        _minutes = State(initialValue: resource?.durationMinutes.map(String.init) ?? "")
+    }
 
     var body: some View {
-        Form {
-            TextField("Название", text: $title)
-            TextField("Автор / канал", text: $author)
-            Picker("Статус", selection: $status) {
-                ForEach(ResourceStatus.allCases) { Text($0.title).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    TextField("Название", text: $title).font(DS.title(24))
+                    Divider().overlay(DS.line)
+                    TextField("Автор / канал", text: $author)
+                    TextField("Ссылка", text: $link).keyboardType(.URL).textInputAutocapitalization(.never)
+                    TextField("Длительность, мин", text: $minutes).keyboardType(.numberPad)
+                }.card()
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    FlowLayout(spacing: 6) {
+                        ForEach(ResourceStatus.allCases) { st in
+                            Button { withAnimation(DS.Motion.tap) { status = st } } label: {
+                                Chip(text: st.title, color: st.group.tint, filled: status == st)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    Divider().overlay(DS.line)
+                    FlowLayout(spacing: 6) {
+                        ForEach(Self.languages, id: \.self) { l in
+                            Button { withAnimation(DS.Motion.tap) { language = language == l ? nil : l } } label: {
+                                Chip(text: l, color: DS.blue, filled: language == l)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    Divider().overlay(DS.line)
+                    HStack(spacing: 4) {
+                        ForEach(1...5, id: \.self) { n in
+                            Button { withAnimation(DS.Motion.tap) { rating = rating == n ? nil : n } } label: {
+                                Image(systemName: (rating ?? 0) >= n ? "star.fill" : "star").font(.title3)
+                                    .foregroundStyle((rating ?? 0) >= n ? DS.yellow : DS.inkSoft)
+                            }.buttonStyle(PressStyle())
+                        }
+                        Spacer()
+                        Toggle("Любимое", isOn: $isFavorite).labelsHidden().tint(DS.pink)
+                        Image(systemName: "heart.fill").foregroundStyle(isFavorite ? DS.pink : DS.inkSoft)
+                    }
+                }.card()
             }
-            Picker("Оценка", selection: $rating) {
-                Text("Нет").tag(Int?.none)
-                ForEach(1...5, id: \.self) { Text(String(repeating: "★", count: $0)).tag(Int?.some($0)) }
-            }
-            Toggle("Любимое", isOn: $isFavorite)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
-        .navigationTitle("Новый ресурс")
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
+        .navigationTitle(resource == nil ? "Новый ресурс" : "Ресурс")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово", action: save)
+                Button("Готово", action: save).fontWeight(.semibold)
                     .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 
     private func save() {
-        let resource = Resource(title: title, author: author, status: status, rating: rating, isFavorite: isFavorite, category: category)
-        modelContext.insert(resource)
+        let r = resource ?? Resource(title: title, category: category)
+        r.title = title.trimmingCharacters(in: .whitespaces)
+        r.author = author
+        r.status = status
+        r.rating = rating
+        r.isFavorite = isFavorite
+        r.urlString = link.isEmpty ? nil : link
+        r.language = language
+        r.durationMinutes = Int(minutes)
+        if resource == nil { modelContext.insert(r) }
         try? modelContext.save()
         dismiss()
     }
@@ -232,36 +340,121 @@ private struct ResourceEditView: View {
 private struct BookEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query private var lifeAreas: [LifeArea]
+    var book: Book?
 
     @State private var title = ""
     @State private var author = ""
     @State private var progress: BookProgress = .wishlist
     @State private var rating: Int?
+    @State private var genres: Set<String> = []
+    @State private var language: String?
+    @State private var area: LifeArea?
+    @State private var hasDate = false
+    @State private var finished = Date.now
+
+    static let genreOptions = ["ТРИЛЛЕР", "ХУДОЖЕСТВЕННЫЙ", "ИСТОРИЧЕСКИЙ", "НОН-ФИКШН", "ФАНТАСТИКА", "ФЭНТЕЗИ", "ДЕТЕКТИВ", "РОМАНТИКА", "БИОГРАФИЯ", "САМОРАЗВИТИЕ", "ПСИХОЛОГИЯ", "БИЗНЕС", "НАУКА", "КЛАССИКА"]
+    static let languages = ["УКРАИНСКИЙ", "АНГЛИЙСКИЙ", "ИСПАНСКИЙ", "ПОРТУГАЛЬСКИЙ", "НЕМЕЦКИЙ", "ФРАНЦУЗСКИЙ"]
+
+    init(book: Book? = nil) {
+        self.book = book
+        _title = State(initialValue: book?.title ?? "")
+        _author = State(initialValue: book?.author ?? "")
+        _progress = State(initialValue: book?.progress ?? .wishlist)
+        _rating = State(initialValue: book?.rating)
+        _genres = State(initialValue: Set(book?.genres ?? []))
+        _language = State(initialValue: book?.language)
+        _area = State(initialValue: book?.lifeArea)
+        _hasDate = State(initialValue: book?.finishedDate != nil)
+        _finished = State(initialValue: book?.finishedDate ?? .now)
+    }
 
     var body: some View {
-        Form {
-            TextField("Название", text: $title)
-            TextField("Автор", text: $author)
-            Picker("Прогресс", selection: $progress) {
-                ForEach(BookProgress.allCases) { Text($0.title).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    TextField("Название", text: $title, axis: .vertical).font(DS.title(24))
+                    Divider().overlay(DS.line)
+                    TextField("Автор", text: $author)
+                }.card()
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    FlowLayout(spacing: 6) {
+                        ForEach(BookProgress.allCases) { p in
+                            Button { withAnimation(DS.Motion.tap) { progress = p } } label: {
+                                Chip(text: p.title, color: p.group.tint, filled: progress == p)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    if progress == .finished {
+                        Toggle(isOn: $hasDate.animation(DS.Motion.tap)) { Text("Дата прочтения").font(.subheadline) }.tint(DS.accent)
+                        if hasDate { DatePicker("", selection: $finished, displayedComponents: .date).labelsHidden().tint(DS.accent) }
+                    }
+                    Divider().overlay(DS.line)
+                    HStack(spacing: 4) {
+                        ForEach(1...5, id: \.self) { n in
+                            Button { withAnimation(DS.Motion.tap) { rating = rating == n ? nil : n } } label: {
+                                Image(systemName: (rating ?? 0) >= n ? "star.fill" : "star").font(.title3)
+                                    .foregroundStyle((rating ?? 0) >= n ? DS.yellow : DS.inkSoft)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                }.card()
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    Text("ЖАНРЫ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                    FlowLayout(spacing: 6) {
+                        ForEach(Self.genreOptions, id: \.self) { g in
+                            Button { withAnimation(DS.Motion.tap) { if genres.contains(g) { genres.remove(g) } else { genres.insert(g) } } } label: {
+                                Chip(text: g.capitalized, color: DS.blue, filled: genres.contains(g))
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    Divider().overlay(DS.line)
+                    Text("ЯЗЫК").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                    FlowLayout(spacing: 6) {
+                        ForEach(Self.languages, id: \.self) { l in
+                            Button { withAnimation(DS.Motion.tap) { language = language == l ? nil : l } } label: {
+                                Chip(text: l.capitalized, color: DS.green, filled: language == l)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    Divider().overlay(DS.line)
+                    HStack {
+                        Text("СФЕРА ЖИЗНИ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                        Spacer()
+                        Picker("Сфера", selection: $area) {
+                            Text("Нет").tag(LifeArea?.none)
+                            ForEach(lifeAreas) { Text($0.name).tag(LifeArea?.some($0)) }
+                        }.labelsHidden().tint(DS.inkSoft)
+                    }
+                }.card()
             }
-            Picker("Оценка", selection: $rating) {
-                Text("Нет").tag(Int?.none)
-                ForEach(1...5, id: \.self) { Text(String(repeating: "★", count: $0)).tag(Int?.some($0)) }
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
-        .navigationTitle("Новая книга")
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
+        .navigationTitle(book == nil ? "Новая книга" : "Книга")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово", action: save)
+                Button("Готово", action: save).fontWeight(.semibold)
                     .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 
     private func save() {
-        let book = Book(title: title, author: author, progress: progress, rating: rating)
-        modelContext.insert(book)
+        let b = book ?? Book(title: title)
+        b.title = title.trimmingCharacters(in: .whitespaces)
+        b.author = author
+        b.progress = progress
+        b.rating = rating
+        b.genres = Self.genreOptions.filter(genres.contains)
+        b.language = language
+        b.lifeArea = area
+        b.finishedDate = progress == .finished ? (hasDate ? finished : (b.finishedDate ?? .now)) : nil
+        if book == nil { modelContext.insert(b) }
         try? modelContext.save()
         dismiss()
     }

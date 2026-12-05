@@ -85,6 +85,7 @@ private struct ClientDetailView: View {
     @Bindable var client: Client
     @Environment(\.modelContext) private var modelContext
     @State private var isPresentingNewPayment = false
+    @State private var isEditing = false
     @State private var newPaymentAmount = ""
 
     var body: some View {
@@ -104,11 +105,17 @@ private struct ClientDetailView: View {
                 }
                 .card()
 
-                if !client.request.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Запрос").font(.system(.headline, design: .serif))
-                        Text(client.request).font(.subheadline).foregroundStyle(DS.inkSoft)
+                if !client.request.isEmpty || !client.service.isEmpty || !client.source.isEmpty || client.nextContactDate != nil || client.startDate != nil {
+                    VStack(alignment: .leading, spacing: DS.s8) {
+                        info("Услуга", client.service)
+                        info("Откуда пришёл", client.source)
+                        info("Запрос", client.request)
+                        if let s = client.startDate {
+                            info("Сотрудничество", s.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) + (client.endDate.map { " — " + $0.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) } ?? ""))
+                        }
+                        if let n = client.nextContactDate { info("Следующий контакт", n.formatted(.dateTime.locale(DS.ru).day().month(.wide))) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .card()
                 }
 
@@ -142,10 +149,21 @@ private struct ClientDetailView: View {
         }
         .warmScreen()
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Изменить") { isEditing = true } } }
+        .sheet(isPresented: $isEditing) { NavigationStack { ClientEditView(client: client) } }
         .alert("Новая оплата", isPresented: $isPresentingNewPayment) {
             TextField("Сумма (EUR)", text: $newPaymentAmount).keyboardType(.decimalPad)
             Button("Отмена", role: .cancel) { newPaymentAmount = "" }
             Button("Добавить", action: addPayment)
+        }
+    }
+
+    @ViewBuilder private func info(_ t: String, _ v: String) -> some View {
+        if !v.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.uppercased()).font(.system(.caption2, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                Text(v).font(.subheadline)
+            }
         }
     }
 
@@ -167,6 +185,14 @@ private struct ClientEditView: View {
     @State private var telegram = ""
     @State private var status: ClientStatus = .newLead
     @State private var request = ""
+    @State private var service = ""
+    @State private var source = ""
+    @State private var hasStart = false
+    @State private var start = Date.now
+    @State private var hasEnd = false
+    @State private var end = Date.now
+    @State private var hasNext = false
+    @State private var next = Date.now
 
     init(client: Client?) {
         self.existingClient = client
@@ -175,38 +201,91 @@ private struct ClientEditView: View {
         _telegram = State(initialValue: client?.telegram ?? "")
         _status = State(initialValue: client?.status ?? .newLead)
         _request = State(initialValue: client?.request ?? "")
+        _service = State(initialValue: client?.service ?? "")
+        _source = State(initialValue: client?.source ?? "")
+        _hasStart = State(initialValue: client?.startDate != nil)
+        _start = State(initialValue: client?.startDate ?? .now)
+        _hasEnd = State(initialValue: client?.endDate != nil)
+        _end = State(initialValue: client?.endDate ?? .now)
+        _hasNext = State(initialValue: client?.nextContactDate != nil)
+        _next = State(initialValue: client?.nextContactDate ?? .now)
     }
 
     var body: some View {
-        Form {
-            TextField("Имя клиента", text: $name)
-            TextField("Email", text: $email)
-            TextField("Telegram", text: $telegram)
-            Picker("Статус", selection: $status) {
-                ForEach(ClientStatus.allCases) { Text($0.title).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    TextField("Имя клиента", text: $name).font(DS.title(24))
+                    Divider().overlay(DS.line)
+                    TextField("Telegram", text: $telegram).textInputAutocapitalization(.never)
+                    TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    label("Статус")
+                    FlowLayout(spacing: 6) {
+                        ForEach(ClientStatus.allCases) { st in
+                            Button { withAnimation(DS.Motion.tap) { status = st } } label: {
+                                Chip(text: st.title, color: st.group.tint, filled: status == st)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    label("Услуга"); TextField("Что делаем для клиента", text: $service)
+                    label("Откуда пришёл"); TextField("Источник", text: $source)
+                    label("Запрос"); TextField("Чего хочет клиент", text: $request, axis: .vertical).lineLimit(1...6)
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    dateToggle("Начало сотрудничества", $hasStart, $start)
+                    Divider().overlay(DS.line)
+                    dateToggle("Конец сотрудничества", $hasEnd, $end)
+                    Divider().overlay(DS.line)
+                    dateToggle("Следующий контакт", $hasNext, $next)
+                }.card()
             }
-            TextField("Запрос", text: $request, axis: .vertical)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
         .navigationTitle(existingClient == nil ? "Новый клиент" : "Клиент")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово", action: save)
+                Button("Готово", action: save).fontWeight(.semibold)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 
+    private func label(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+    }
+
+    private func dateToggle(_ t: String, _ on: Binding<Bool>, _ date: Binding<Date>) -> some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            Toggle(isOn: on.animation(DS.Motion.tap)) { label(t) }.tint(DS.accent)
+            if on.wrappedValue { DatePicker("", selection: date, displayedComponents: .date).labelsHidden().tint(DS.accent) }
+        }
+    }
+
     private func save() {
         let client = existingClient ?? Client(name: name)
-        client.name = name
+        client.name = name.trimmingCharacters(in: .whitespaces)
         client.email = email
         client.telegram = telegram
         client.status = status
         client.request = request
-
-        if existingClient == nil {
-            modelContext.insert(client)
-        }
+        client.service = service
+        client.source = source
+        client.startDate = hasStart ? start : nil
+        client.endDate = hasEnd ? end : nil
+        client.nextContactDate = hasNext ? next : nil
+        if existingClient == nil { modelContext.insert(client) }
         try? modelContext.save()
         dismiss()
     }
