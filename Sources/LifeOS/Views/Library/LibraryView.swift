@@ -1,8 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// "Библиотека" (ТЗ §3.6, §4.1, §6) — segmented between the resource
-/// library (Категории → Ресурсы) and Книги.
+/// «Библиотека»: ресурсы по категориям и книги.
 struct LibraryView: View {
     private enum Segment: String, CaseIterable, Identifiable {
         case resources = "Ресурсы"
@@ -11,75 +10,74 @@ struct LibraryView: View {
     }
 
     @State private var segment: Segment = .resources
+    @State private var isPresentingNewBook = false
+    @State private var isPresentingNewCategory = false
+    @State private var newCategoryName = ""
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
-        Group {
-            VStack {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Библиотека", subtitle: "Ресурсы и книги") {
+                    CircleIconButton(systemImage: "plus") {
+                        if segment == .books { isPresentingNewBook = true } else { isPresentingNewCategory = true }
+                    }
+                }
                 Picker("Раздел", selection: $segment) {
                     ForEach(Segment.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal)
 
                 switch segment {
-                case .resources: CategoriesListView()
-                case .books: BooksListView()
+                case .resources: CategoriesSection()
+                case .books: BooksSection()
                 }
             }
-            .navigationTitle("Библиотека")
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: Category.self) { ResourcesListView(category: $0) }
+        .sheet(isPresented: $isPresentingNewBook) { NavigationStack { BookEditView() } }
+        .alert("Новая категория", isPresented: $isPresentingNewCategory) {
+            TextField("Название", text: $newCategoryName)
+            Button("Отмена", role: .cancel) { newCategoryName = "" }
+            Button("Добавить") {
+                let name = newCategoryName.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { modelContext.insert(Category(name: name)); try? modelContext.save() }
+                newCategoryName = ""
+            }
         }
     }
 }
 
-private struct CategoriesListView: View {
+private struct CategoriesSection: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Category.name) private var categories: [Category]
-    @State private var isPresentingNewCategory = false
-    @State private var newCategoryName = ""
 
     var body: some View {
-        List {
+        if categories.isEmpty {
+            EmptyHint(systemImage: "square.stack.3d.up", text: "Создай категорию — например «Обучение» или «Подкасты».").card()
+        }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
             ForEach(categories) { category in
                 NavigationLink(value: category) {
-                    VStack(alignment: .leading) {
-                        Text(category.name).font(.headline)
-                        Text(category.infoText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: DS.s8) {
+                        Image(systemName: "folder.fill").foregroundStyle(DS.blue).font(.title3)
+                        Text(category.name).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                        Text(category.infoText).font(.footnote).foregroundStyle(DS.inkSoft).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
+                    .card()
+                }
+                .buttonStyle(PressStyle())
+                .contextMenu {
+                    Button("Удалить", systemImage: "trash", role: .destructive) {
+                        modelContext.delete(category); try? modelContext.save()
                     }
                 }
             }
-            .onDelete(perform: deleteCategories)
         }
-        .navigationDestination(for: Category.self) { category in
-            ResourcesListView(category: category)
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: { isPresentingNewCategory = true }) {
-                    Image(systemName: "plus")
-                }
-            }
-        }
-        .alert("Новая категория", isPresented: $isPresentingNewCategory) {
-            TextField("Название", text: $newCategoryName)
-            Button("Отмена", role: .cancel) { newCategoryName = "" }
-            Button("Добавить", action: addCategory)
-        }
-    }
-
-    private func addCategory() {
-        guard !newCategoryName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        modelContext.insert(Category(name: newCategoryName))
-        try? modelContext.save()
-        newCategoryName = ""
-    }
-
-    private func deleteCategories(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(categories[index])
-        }
-        try? modelContext.save()
     }
 }
 
@@ -89,46 +87,104 @@ private struct ResourcesListView: View {
     @State private var isPresentingNewResource = false
 
     var body: some View {
-        List {
-            ForEach(category.resources) { resource in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(resource.title).font(.headline)
-                        Spacer()
-                        if resource.isFavorite {
-                            Image(systemName: "heart.fill").foregroundStyle(.pink)
-                        }
-                    }
-                    if !resource.author.isEmpty {
-                        Text(resource.author).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text(resource.status.title)
-                        .font(.caption)
-                        .foregroundStyle(resource.status.group.color)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s12) {
+                ScreenHeader(title: category.name, subtitle: "\(category.resources.count) ресурсов") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewResource = true }
+                }
+                if category.resources.isEmpty {
+                    EmptyHint(systemImage: "play.rectangle", text: "Пока пусто. Добавь первый ресурс.").card()
+                }
+                ForEach(category.resources) { resource in
+                    ResourceCard(resource: resource)
                 }
             }
-            .onDelete(perform: deleteResources)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
-        .navigationTitle(category.name)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: { isPresentingNewResource = true }) {
-                    Image(systemName: "plus")
-                }
-            }
-        }
+        .warmScreen()
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isPresentingNewResource) {
-            NavigationStack {
-                ResourceEditView(category: category)
+            NavigationStack { ResourceEditView(category: category) }
+        }
+    }
+}
+
+private struct ResourceCard: View {
+    @Bindable var resource: Resource
+    @Environment(\.modelContext) private var modelContext
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(resource.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                Spacer()
+                Button {
+                    withAnimation(DS.Motion.tap) { resource.isFavorite.toggle() }
+                    try? modelContext.save()
+                } label: {
+                    Image(systemName: resource.isFavorite ? "heart.fill" : "heart")
+                        .foregroundStyle(resource.isFavorite ? DS.pink : DS.inkSoft)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(PressStyle())
+            }
+            if !resource.author.isEmpty { Text(resource.author).font(.footnote).foregroundStyle(DS.inkSoft) }
+            HStack(spacing: 6) {
+                ForEach(ResourceStatus.allCases.filter { $0 != .notRelevant }) { st in
+                    Button {
+                        withAnimation(DS.Motion.tap) { resource.status = st }
+                        try? modelContext.save()
+                    } label: {
+                        Chip(text: st.title, color: st.group.tint, filled: resource.status == st)
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                if let minutes = resource.durationMinutes { Chip(text: "\(minutes) мин", color: DS.inkSoft) }
+            }
+            if let url = resource.url { Link(destination: url) { Label("Открыть", systemImage: "arrow.up.right") }.font(.footnote) }
+        }
+        .card()
+        .contextMenu {
+            Button("Удалить", systemImage: "trash", role: .destructive) {
+                modelContext.delete(resource); try? modelContext.save()
             }
         }
     }
+}
 
-    private func deleteResources(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(category.resources[index])
+private struct BooksSection: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Book.title) private var books: [Book]
+
+    var body: some View {
+        if books.isEmpty {
+            EmptyHint(systemImage: "books.vertical", text: "Добавь книги, которые хочешь прочесть или уже читаешь.").card()
         }
-        try? modelContext.save()
+        ForEach(books) { book in
+            VStack(alignment: .leading, spacing: DS.s8) {
+                Text(book.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                if !book.author.isEmpty { Text(book.author).font(.footnote).foregroundStyle(DS.inkSoft) }
+                FlowLayout(spacing: 6) {
+                    ForEach(BookProgress.allCases) { p in
+                        Button {
+                            withAnimation(DS.Motion.tap) { book.progress = p }
+                            try? modelContext.save()
+                        } label: {
+                            Chip(text: p.title, color: p.group.tint, filled: book.progress == p)
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+                if let rating = book.rating { Text(String(repeating: "★", count: rating)).foregroundStyle(DS.yellow) }
+            }
+            .card()
+            .contextMenu {
+                Button("Удалить", systemImage: "trash", role: .destructive) {
+                    modelContext.delete(book); try? modelContext.save()
+                }
+            }
+        }
     }
 }
 
@@ -170,54 +226,6 @@ private struct ResourceEditView: View {
         modelContext.insert(resource)
         try? modelContext.save()
         dismiss()
-    }
-}
-
-private struct BooksListView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Book.title) private var books: [Book]
-    @State private var isPresentingNewBook = false
-
-    var body: some View {
-        List {
-            ForEach(books) { book in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(book.title).font(.headline)
-                    if !book.author.isEmpty {
-                        Text(book.author).font(.caption).foregroundStyle(.secondary)
-                    }
-                    HStack {
-                        Text(book.progress.title)
-                            .font(.caption)
-                            .foregroundStyle(book.progress.group.color)
-                        if let rating = book.rating {
-                            Text(String(repeating: "★", count: rating))
-                                .font(.caption)
-                        }
-                    }
-                }
-            }
-            .onDelete(perform: deleteBooks)
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: { isPresentingNewBook = true }) {
-                    Image(systemName: "plus")
-                }
-            }
-        }
-        .sheet(isPresented: $isPresentingNewBook) {
-            NavigationStack {
-                BookEditView()
-            }
-        }
-    }
-
-    private func deleteBooks(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(books[index])
-        }
-        try? modelContext.save()
     }
 }
 

@@ -37,24 +37,36 @@ private struct FileFolderView: View {
     }
 
     var body: some View {
-        List {
-            ForEach(items) { item in
-                if item.isFolder {
-                    NavigationLink(value: item) {
-                        Label(item.name, systemImage: "folder")
+        ScrollView {
+            VStack(spacing: DS.s8) {
+                if items.isEmpty {
+                    EmptyHint(systemImage: "folder", text: "Здесь пусто. Нажми «+», чтобы создать папку или добавить файл.").card()
+                }
+                ForEach(items) { item in
+                    Group {
+                        if item.isFolder {
+                            NavigationLink(value: item) { row(item, icon: "folder.fill", tint: DS.blue, chevron: true) }
+                                .buttonStyle(PressStyle())
+                        } else {
+                            row(item, icon: iconName(for: item), tint: DS.brown, chevron: false)
+                        }
                     }
-                } else {
-                    HStack {
-                        Label(item.name, systemImage: iconName(for: item))
-                        Spacer()
-                        if item.isFavorite {
-                            Image(systemName: "star.fill").foregroundStyle(.yellow)
+                    .contextMenu {
+                        if !item.isFolder {
+                            Button(item.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") {
+                                item.isFavorite.toggle(); try? modelContext.save()
+                            }
+                        }
+                        Button("Удалить", systemImage: "trash", role: .destructive) {
+                            modelContext.delete(item); try? modelContext.save()
                         }
                     }
                 }
             }
-            .onDelete(perform: deleteItems)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
         }
+        .warmScreen()
         .navigationTitle(folder?.name ?? "Файлы")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -80,6 +92,18 @@ private struct FileFolderView: View {
                 importFile(at: url)
             }
         }
+    }
+
+    private func row(_ item: FileItem, icon: String, tint: Color, chevron: Bool) -> some View {
+        HStack(spacing: DS.s12) {
+            Image(systemName: icon).foregroundStyle(tint).frame(width: 36, height: 36)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+            Text(item.name).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(1)
+            Spacer()
+            if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(DS.yellow) }
+            if chevron { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft) }
+        }
+        .card(padding: 12)
     }
 
     private func addFolder() {
