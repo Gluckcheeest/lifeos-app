@@ -69,7 +69,9 @@ struct TasksListView: View {
 
     private func deleteTasks(at offsets: IndexSet) {
         for index in offsets {
-            modelContext.delete(filteredTasks[index])
+            let task = filteredTasks[index]
+            NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: nil)
+            modelContext.delete(task)
         }
         try? modelContext.save()
     }

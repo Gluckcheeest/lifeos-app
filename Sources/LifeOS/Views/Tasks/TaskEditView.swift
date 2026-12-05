@@ -101,6 +101,7 @@ struct TaskEditView: View {
             modelContext.insert(task)
         }
         try? modelContext.save()
+        NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: task.date)
         dismiss()
     }
 

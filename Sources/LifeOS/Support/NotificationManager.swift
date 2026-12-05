@@ -1,0 +1,71 @@
+import Foundation
+import UserNotifications
+
+/// Local notifications for task deadlines (ТЗ §5 "Автоматизации" —
+/// напоминания о дедлайнах) and the daily "Сегодня" review nudge.
+/// No push/server component: everything is scheduled on-device with
+/// `UNUserNotificationCenter`, so it needs no backend and works offline.
+@MainActor
+final class NotificationManager {
+    static let shared = NotificationManager()
+
+    private let center = UNUserNotificationCenter.current()
+
+    private init() {}
+
+    /// Ask for permission once; safe to call repeatedly (no-op if already decided).
+    func requestAuthorizationIfNeeded() {
+        center.getNotificationSettings { settings in
+            guard settings.authorizationStatus == .notDetermined else { return }
+            self.center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        }
+    }
+
+    /// Schedules (or cancels) a reminder for a task's deadline.
+    /// Fires at 9:00 on the task's date. Pass `date: nil` to cancel.
+    func scheduleTaskReminder(taskID: UUID, title: String, date: Date?) {
+        let identifier = "task-\(taskID.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        guard let date else { return }
+
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        components.hour = 9
+        components.minute = 0
+
+        guard let fireDate = Calendar.current.date(from: components), fireDate > .now else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Дедлайн сегодня"
+        content.body = title
+        content.sound = .default
+
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate),
+            repeats: false
+        )
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        center.add(request)
+    }
+
+    /// Daily morning nudge to open "Сегодня" (ТЗ §6). Repeats every day at the given time.
+    func scheduleDailyReview(hour: Int = 8, minute: Int = 30) {
+        let identifier = "daily-review"
+        let content = UNMutableNotificationContent()
+        content.title = "Доброе утро"
+        content.body = "Посмотри, что запланировано на сегодня"
+        content.sound = .default
+
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        center.add(request)
+    }
+
+    func cancelDailyReview() {
+        center.removePendingNotificationRequests(withIdentifiers: ["daily-review"])
+    }
+}

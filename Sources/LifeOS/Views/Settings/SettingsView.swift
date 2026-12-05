@@ -6,6 +6,7 @@ import SwiftData
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var assistants: [PersonalAssistant]
+    @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
 
     private var assistant: PersonalAssistant {
         assistants.first ?? PersonalAssistant()
@@ -24,6 +25,25 @@ struct SettingsView: View {
                     Text("Синхронизация между устройствами через приватную базу CloudKit. Для работы на реальном устройстве нужен Apple Developer аккаунт и настроенный контейнер (ТЗ §7).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                Section("Уведомления") {
+                    Toggle("Напоминание о дедлайнах", isOn: .constant(true))
+                        .disabled(true)
+                    Text("Включается автоматически для задач с датой.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Toggle("Утренний обзор дня", isOn: Binding(
+                        get: { dailyReviewEnabled },
+                        set: { newValue in
+                            dailyReviewEnabled = newValue
+                            if newValue {
+                                NotificationManager.shared.scheduleDailyReview()
+                            } else {
+                                NotificationManager.shared.cancelDailyReview()
+                            }
+                        }
+                    ))
                 }
 
                 Section("Скоро (Phase 3)") {

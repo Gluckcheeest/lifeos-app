@@ -3,32 +3,53 @@ import SwiftData
 
 @main
 struct LifeOSApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            TaskItem.self,
-            Goal.self,
-            HabitDay.self,
-            PersonalAssistant.self,
-            Idea.self,
-            Category.self,
-            Resource.self,
-            Book.self,
-            LifeArea.self,
-        ])
+    var sharedModelContainer: ModelContainer = AppModelContainer.shared
 
+    var body: some Scene {
+        WindowGroup {
+            RootTabView()
+                .onAppear {
+                    NotificationManager.shared.requestAuthorizationIfNeeded()
+                }
+        }
+        .modelContainer(sharedModelContainer)
+    }
+}
+
+/// Builds the app's SwiftData schema/container. Shared by the app itself and
+/// by App Intents (ТЗ §5 "Автоматизации" — Shortcuts/Siri), which run outside
+/// the view hierarchy and need their own handle onto the same store.
+enum AppModelContainer {
+    static let schema = Schema([
+        TaskItem.self,
+        Goal.self,
+        HabitDay.self,
+        PersonalAssistant.self,
+        Idea.self,
+        Category.self,
+        Resource.self,
+        Book.self,
+        LifeArea.self,
+    ])
+
+    /// Memoized so App Intents and the app's own `WindowGroup` share a single
+    /// store instead of racing to open it twice.
+    static let shared: ModelContainer = make()
+
+    static func make() -> ModelContainer {
         // Phase 1 (ТЗ §7 "Синхронизация"): CloudKit sync across the user's own
         // devices via a private database. CloudKit requires a paid Apple
         // Developer account + a provisioned container; until that's set up,
         // ModelConfiguration falls back to a local-only store automatically
         // when no container is reachable, so this still runs in Simulator/CI.
-        let modelConfiguration = ModelConfiguration(
+        let cloudConfiguration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
             cloudKitDatabase: .private("iCloud.com.stanislav.lifeos")
         )
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer(for: schema, configurations: [cloudConfiguration])
         } catch {
             // CloudKit container not provisioned yet (e.g. in CI, or before the
             // Apple Developer account is set up) — fall back to a local store
@@ -36,12 +57,5 @@ struct LifeOSApp: App {
             let localConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
             return try! ModelContainer(for: schema, configurations: [localConfiguration])
         }
-    }()
-
-    var body: some Scene {
-        WindowGroup {
-            RootTabView()
-        }
-        .modelContainer(sharedModelContainer)
     }
 }
