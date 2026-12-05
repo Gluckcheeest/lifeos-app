@@ -33,8 +33,10 @@ jobs:
 
       - name: Package simulator app
         run: |
-          cd build/Build/Products/Debug-iphonesimulator
-          zip -r "$GITHUB_WORKSPACE/LifeOS.zip" LifeOS.app
+          find build -name "*.app" -maxdepth 6
+          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          cd "$(dirname "$APP")"
+          zip -r "$GITHUB_WORKSPACE/LifeOS.zip" "$(basename "$APP")"
 
       - uses: actions/upload-artifact@v4
         with:
