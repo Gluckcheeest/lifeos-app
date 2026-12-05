@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var assistants: [PersonalAssistant]
     @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
+    @AppStorage("crmEnabled") private var crmEnabled = false
 
     private var assistant: PersonalAssistant {
         assistants.first ?? PersonalAssistant()
@@ -46,12 +47,12 @@ struct SettingsView: View {
                     ))
                 }
 
-                Section("Скоро (Phase 3)") {
-                    Label("CRM / Клиенты", systemImage: "person.2")
-                    Label("Путешествия", systemImage: "airplane")
-                    Label("Файлы", systemImage: "folder")
+                Section("Модули") {
+                    Toggle("Показывать CRM", isOn: $crmEnabled)
+                    Text("CRM — опциональный модуль для клиентской работы (ТЗ §4.4). Скрыт по умолчанию.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(.secondary)
             }
             .navigationTitle("Настройки")
             .onAppear(perform: ensureAssistantExists)

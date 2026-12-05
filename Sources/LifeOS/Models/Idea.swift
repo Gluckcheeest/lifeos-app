@@ -37,6 +37,9 @@ final class Idea {
     @Relationship(deleteRule: .nullify, inverse: \Resource.idea)
     var resources: [Resource] = []
 
+    @Relationship(deleteRule: .nullify, inverse: \FileItem.idea)
+    var files: [FileItem] = []
+
     init(
         title: String,
         status: IdeaStatus = .notStarted,

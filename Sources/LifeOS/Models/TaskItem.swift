@@ -21,6 +21,9 @@ final class TaskItem {
     /// "Идея / проект" (ТЗ §3.1) — link back to the Idea Bank (§3.3).
     var idea: Idea?
 
+    /// "Сборы/подготовка к поездке" (ТЗ §4.5) — link back to a Trip.
+    var trip: Trip?
+
     @Relationship(deleteRule: .nullify)
     var parentTask: TaskItem?
 
@@ -37,6 +40,7 @@ final class TaskItem {
         timeEstimateMinutes: Int? = nil,
         goal: Goal? = nil,
         idea: Idea? = nil,
+        trip: Trip? = nil,
         parentTask: TaskItem? = nil
     ) {
         self.id = UUID()
@@ -50,6 +54,7 @@ final class TaskItem {
         self.createdAt = .now
         self.goal = goal
         self.idea = idea
+        self.trip = trip
         self.parentTask = parentTask
     }
 

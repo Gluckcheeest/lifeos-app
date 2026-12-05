@@ -7,7 +7,7 @@ struct LifeOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
+            AdaptiveRootView()
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
                 }
@@ -30,6 +30,10 @@ enum AppModelContainer {
         Resource.self,
         Book.self,
         LifeArea.self,
+        FileItem.self,
+        Client.self,
+        Payment.self,
+        Trip.self,
     ])
 
     /// Memoized so App Intents and the app's own `WindowGroup` share a single

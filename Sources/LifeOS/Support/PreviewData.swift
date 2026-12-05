@@ -15,6 +15,10 @@ enum PreviewData {
             Resource.self,
             Book.self,
             LifeArea.self,
+            FileItem.self,
+            Client.self,
+            Payment.self,
+            Trip.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [configuration])
