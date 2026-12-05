@@ -86,7 +86,7 @@ struct DashboardView: View {
                     .font(.system(.callout, design: .serif).italic())
                     .foregroundStyle(DS.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
+                FlowLayout(spacing: 6) {
                     Chip(text: "Энергия \(EnergyLevel.emoji(habitToday?.energyLevel))", color: DS.accent)
                     Chip(text: "\(todayTasks.count) задач", color: DS.blue)
                 }
@@ -99,11 +99,10 @@ struct DashboardView: View {
 
     private var overdueCard: some View {
         VStack(alignment: .leading, spacing: DS.s12) {
-            HStack {
+            VStack(alignment: .leading, spacing: DS.s8) {
                 Label("Просрочено: \(overdueTasks.count)", systemImage: "exclamationmark.circle.fill")
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(DS.red)
-                Spacer()
                 PillButton(title: "Перенести на сегодня", systemImage: "arrow.uturn.forward") {
                     withAnimation(DS.Motion.move) {
                         for task in overdueTasks { task.date = .now }

@@ -10,6 +10,7 @@ struct LifeOSApp: App {
         WindowGroup {
             AdaptiveRootView()
                 .tint(DS.accent)
+                .environment(\.locale, Locale(identifier: "ru_RU"))
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
                     DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)

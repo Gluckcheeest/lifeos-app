@@ -124,6 +124,8 @@ struct PillButton: View {
                 Text(title)
             }
             .font(.system(.subheadline, weight: .semibold))
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .foregroundStyle(prominent ? DS.bg : DS.ink)
@@ -171,6 +173,8 @@ struct Chip: View {
     var body: some View {
         Text(text)
             .font(.system(.footnote, weight: .medium))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .foregroundStyle(filled ? DS.bg : color)
