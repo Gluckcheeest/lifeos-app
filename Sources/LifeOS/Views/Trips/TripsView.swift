@@ -1,106 +1,145 @@
 import SwiftUI
 import SwiftData
 
-/// "Путешествия" (ТЗ §4.5) — trip cards with a countdown to departure and
-/// trip-prep tasks.
+/// «Путешествия»: карточки поездок с обратным отсчётом и сборами.
 struct TripsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Trip.startDate) private var trips: [Trip]
     @State private var isPresentingNewTrip = false
 
     var body: some View {
-        Group {
-            List {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Путешествия", subtitle: "\(trips.count) поездок") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewTrip = true }
+                }
+                if trips.isEmpty {
+                    EmptyHint(systemImage: "airplane", text: "Поездок пока нет. Добавь первую — появится отсчёт и список сборов.").card()
+                }
                 ForEach(trips) { trip in
-                    NavigationLink(value: trip) {
-                        TripRow(trip: trip)
-                    }
-                }
-                .onDelete(perform: deleteTrips)
-            }
-            .navigationTitle("Путешествия")
-            .navigationDestination(for: Trip.self) { trip in
-                TripDetailView(trip: trip)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: { isPresentingNewTrip = true }) {
-                        Image(systemName: "plus")
-                    }
+                    NavigationLink(value: trip) { TripCard(trip: trip) }
+                        .buttonStyle(PressStyle())
+                        .contextMenu {
+                            Button("Удалить", systemImage: "trash", role: .destructive) {
+                                modelContext.delete(trip); try? modelContext.save()
+                            }
+                        }
                 }
             }
-            .sheet(isPresented: $isPresentingNewTrip) {
-                NavigationStack {
-                    TripEditView(trip: nil)
-                }
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
         }
-    }
-
-    private func deleteTrips(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(trips[index])
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
+        .sheet(isPresented: $isPresentingNewTrip) {
+            NavigationStack { TripEditView(trip: nil) }
         }
-        try? modelContext.save()
     }
 }
 
-private struct TripRow: View {
+private struct TripCard: View {
     let trip: Trip
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(trip.title).font(.headline)
-            if !trip.countries.isEmpty {
-                Text(trip.countries).font(.caption).foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: DS.s16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(trip.title).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                if !trip.countries.isEmpty {
+                    Label(trip.countries, systemImage: "mappin.and.ellipse").font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+                HStack(spacing: 6) {
+                    Chip(text: trip.status.title, color: trip.status.group.tint)
+                    if let budget = trip.budget { Chip(text: budget.formatted(.currency(code: "EUR").precision(.fractionLength(0))), color: DS.brown) }
+                    if !trip.tasks.isEmpty {
+                        let done = trip.tasks.filter { $0.status.group == .complete }.count
+                        Chip(text: "Сборы \(done)/\(trip.tasks.count)", color: DS.blue)
+                    }
+                }
             }
-            HStack {
-                Text(trip.status.title)
-                    .font(.caption)
-                    .foregroundStyle(trip.status.group.color)
-                if let days = trip.daysUntilStart, days >= 0 {
-                    Text("· через \(days) дн.")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.orange)
+            Spacer(minLength: 0)
+            if let days = trip.daysUntilStart, days >= 0 {
+                VStack(spacing: 0) {
+                    Text("\(days)").font(DS.number(34)).foregroundStyle(DS.accent)
+                    Text("дн.").font(.caption).foregroundStyle(DS.inkSoft)
                 }
             }
         }
-        .padding(.vertical, 4)
+        .card()
     }
 }
 
 private struct TripDetailView: View {
     @Bindable var trip: Trip
     @Environment(\.modelContext) private var modelContext
+    @State private var newTask = ""
 
     var body: some View {
-        Form {
-            Section("Поездка") {
-                Text(trip.countries)
-                Picker("Статус", selection: $trip.status) {
-                    ForEach(TripStatus.allCases) { Text($0.title).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    Text(trip.title).font(DS.title(28))
+                    if !trip.countries.isEmpty { Text(trip.countries).foregroundStyle(DS.inkSoft) }
+                    if let start = trip.startDate {
+                        Label(start.formatted(.dateTime.day().month(.wide).year()) + (trip.endDate.map { " — " + $0.formatted(.dateTime.day().month(.wide)) } ?? ""), systemImage: "calendar")
+                            .font(.subheadline).foregroundStyle(DS.inkSoft)
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(TripStatus.allCases) { s in
+                            Button { withAnimation(DS.Motion.tap) { trip.status = s; try? modelContext.save() } } label: {
+                                Chip(text: s.title, color: s.group.tint, filled: trip.status == s)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    if let url = trip.bookingURL { Link(destination: url) { Label("Бронирование", systemImage: "link") }.font(.subheadline) }
                 }
-                if let budget = trip.budget {
-                    Text("Бюджет: \(budget.formatted(.currency(code: "EUR")))")
+                .card()
+
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    Text("Сборы и задачи").font(.system(.headline, design: .serif))
+                    ForEach(trip.tasks.sorted { $0.createdAt < $1.createdAt }) { task in
+                        TripTaskRow(task: task)
+                    }
+                    HStack {
+                        Image(systemName: "plus").foregroundStyle(DS.inkSoft)
+                        TextField("Добавить в сборы", text: $newTask).submitLabel(.done).onSubmit(addTask)
+                    }
                 }
-                if let url = trip.bookingURL {
-                    Link("Бронирование", destination: url)
-                }
+                .card()
             }
-            Section("Задачи / сборы") {
-                ForEach(trip.tasks) { task in
-                    Text(task.title)
-                }
-                Button("Добавить задачу", action: addTask)
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
-        .navigationTitle(trip.title)
+        .warmScreen()
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func addTask() {
-        let task = TaskItem(title: "Новая задача", trip: trip)
-        modelContext.insert(task)
+        let text = newTask.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        modelContext.insert(TaskItem(title: text, trip: trip))
         try? modelContext.save()
+        newTask = ""
+    }
+}
+
+private struct TripTaskRow: View {
+    @Bindable var task: TaskItem
+    @Environment(\.modelContext) private var modelContext
+    var body: some View {
+        Button {
+            withAnimation(DS.Motion.tap) { task.status = task.status.group == .complete ? .notStarted : .complete }
+            try? modelContext.save()
+        } label: {
+            HStack(spacing: DS.s12) {
+                Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(task.status.group == .complete ? DS.green : DS.inkSoft)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(task.title).foregroundStyle(DS.ink).strikethrough(task.status.group == .complete)
+                Spacer()
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
     }
 }
 

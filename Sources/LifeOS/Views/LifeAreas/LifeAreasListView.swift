@@ -1,107 +1,190 @@
 import SwiftUI
 import SwiftData
 
-/// "Сферы жизни" (ТЗ §4.2, §6) — the life-balance wheel overview.
+/// «Сферы жизни»: колесо баланса (радар) и карточки сфер с оценкой 0–10.
 struct LifeAreasListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<LifeArea> { !$0.isArchived }, sort: \LifeArea.name)
     private var areas: [LifeArea]
     @State private var isPresentingNewArea = false
 
-    var body: some View {
-        Group {
-            List {
-                ForEach(areas) { area in
-                    NavigationLink(value: area) {
-                        LifeAreaRow(area: area)
-                    }
-                }
-                .onDelete(perform: deleteAreas)
-            }
-            .navigationTitle("Сферы жизни")
-            .navigationDestination(for: LifeArea.self) { area in
-                LifeAreaDetailView(area: area)
-            }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(action: { isPresentingNewArea = true }) {
-                        Image(systemName: "plus")
-                    }
-                }
-            }
-            .sheet(isPresented: $isPresentingNewArea) {
-                NavigationStack {
-                    LifeAreaEditView(area: nil)
-                }
-            }
-        }
+    private var average: Double {
+        areas.isEmpty ? 0 : Double(areas.map(\.score).reduce(0, +)) / Double(areas.count)
     }
 
-    private func deleteAreas(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(areas[index])
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                ScreenHeader(title: "Сферы жизни", subtitle: "Колесо баланса") {
+                    CircleIconButton(systemImage: "plus") { isPresentingNewArea = true }
+                }
+
+                if areas.count >= 3 {
+                    VStack(spacing: DS.s8) {
+                        BalanceWheel(areas: areas).frame(height: 280)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(average.formatted(.number.precision(.fractionLength(1))))
+                                .font(DS.number(34))
+                                .contentTransition(.numericText(value: average))
+                            Text("средний баланс из 10").font(.footnote).foregroundStyle(DS.inkSoft)
+                        }
+                    }
+                    .card()
+                }
+
+                if areas.isEmpty {
+                    EmptyHint(systemImage: "chart.pie", text: "Добавь сферы жизни — здоровье, финансы, отношения.").card()
+                }
+
+                ForEach(areas) { area in
+                    NavigationLink(value: area) { LifeAreaCard(area: area) }
+                        .buttonStyle(PressStyle())
+                        .contextMenu {
+                            Button("Удалить", systemImage: "trash", role: .destructive) {
+                                modelContext.delete(area); try? modelContext.save()
+                            }
+                        }
+                }
+            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, 130)
         }
-        try? modelContext.save()
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: LifeArea.self) { LifeAreaDetailView(area: $0) }
+        .sheet(isPresented: $isPresentingNewArea) {
+            NavigationStack { LifeAreaEditView(area: nil) }
+        }
     }
 }
 
-private struct LifeAreaRow: View {
-    let area: LifeArea
+private struct BalanceWheel: View {
+    let areas: [LifeArea]
+
+    private func point(_ index: Int, value: Double, in size: CGSize) -> CGPoint {
+        let n = Double(areas.count)
+        let angle = (Double(index) / n) * 2 * .pi - .pi / 2
+        let radius = min(size.width, size.height) / 2 - 36
+        let r = radius * value
+        return CGPoint(x: size.width / 2 + CGFloat(cos(angle)) * r, y: size.height / 2 + CGFloat(sin(angle)) * r)
+    }
 
     var body: some View {
-        HStack {
-            Gauge(value: Double(area.score), in: 0...10) {
-                Text(area.name)
-            } currentValueLabel: {
-                Text("\(area.score)")
-            }
-            .gaugeStyle(.accessoryCircular)
-            .frame(width: 44)
+        GeometryReader { geo in
+            let size = geo.size
+            ZStack {
+                ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { level in
+                    Path { p in
+                        for i in areas.indices {
+                            let pt = point(i, value: level, in: size)
+                            i == 0 ? p.move(to: pt) : p.addLine(to: pt)
+                        }
+                        p.closeSubpath()
+                    }
+                    .stroke(DS.line, lineWidth: 0.7)
+                }
+                Path { p in
+                    for i in areas.indices {
+                        let pt = point(i, value: Double(areas[i].score) / 10, in: size)
+                        i == 0 ? p.move(to: pt) : p.addLine(to: pt)
+                    }
+                    p.closeSubpath()
+                }
+                .fill(DS.accent.opacity(0.22))
+                .overlay(
+                    Path { p in
+                        for i in areas.indices {
+                            let pt = point(i, value: Double(areas[i].score) / 10, in: size)
+                            i == 0 ? p.move(to: pt) : p.addLine(to: pt)
+                        }
+                        p.closeSubpath()
+                    }
+                    .stroke(DS.accent, style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+                )
+                .animation(DS.Motion.move, value: areas.map(\.score))
 
-            VStack(alignment: .leading) {
-                Text(area.name).font(.headline)
-                if !area.goals.isEmpty {
-                    Text("Цели: \(Int(area.progress * 100))%")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                ForEach(Array(areas.enumerated()), id: \.offset) { i, area in
+                    let pt = point(i, value: 1.18, in: size)
+                    Text(area.name)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(DS.inkSoft)
+                        .frame(width: 70)
+                        .position(pt)
                 }
             }
         }
-        .padding(.vertical, 4)
+    }
+}
+
+private struct LifeAreaCard: View {
+    let area: LifeArea
+
+    var body: some View {
+        HStack(spacing: DS.s16) {
+            ZStack {
+                ProgressRing(value: Double(area.score) / 10, lineWidth: 6, color: scoreColor)
+                Text("\(area.score)").font(DS.number(16))
+            }
+            .frame(width: 48, height: 48)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(area.name).font(.system(.headline, design: .serif)).foregroundStyle(DS.ink)
+                Text("\(area.goals.count) целей · \(area.ideas.count) проектов · \(area.books.count) книг")
+                    .font(.footnote).foregroundStyle(DS.inkSoft)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
+        }
+        .card()
+    }
+
+    private var scoreColor: Color {
+        area.score >= 7 ? DS.green : (area.score >= 5 ? DS.yellow : DS.red)
     }
 }
 
 private struct LifeAreaDetailView: View {
     @Bindable var area: LifeArea
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
-        Form {
-            Section("Оценка") {
-                Stepper("Оценка сферы: \(area.score)/10", value: $area.score, in: 0...10)
-            }
-            if !area.goals.isEmpty {
-                Section("Цели") {
-                    ForEach(area.goals) { goal in
-                        Text(goal.title)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    Text("ОЦЕНКА СФЕРЫ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                    HStack {
+                        Text("\(area.score)")
+                            .font(DS.number(48))
+                            .contentTransition(.numericText(value: Double(area.score)))
+                        Text("/ 10").foregroundStyle(DS.inkSoft)
+                        Spacer()
+                        Stepper("", value: $area.score.animation(DS.Motion.tap), in: 0...10).labelsHidden()
                     }
                 }
+                .card()
+                .sensoryFeedback(.selection, trigger: area.score)
+
+                group("Цели", icon: "target", items: area.goals.map(\.title))
+                group("Проекты и идеи", icon: "lightbulb", items: area.ideas.map(\.title))
+                group("Книги", icon: "book", items: area.books.map(\.title))
             }
-            if !area.books.isEmpty {
-                Section("Книги") {
-                    ForEach(area.books) { book in
-                        Text(book.title)
-                    }
-                }
-            }
-            if !area.ideas.isEmpty {
-                Section("Проекты") {
-                    ForEach(area.ideas) { idea in
-                        Text(idea.title)
-                    }
-                }
-            }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
+        .warmScreen()
         .navigationTitle(area.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { try? modelContext.save() }
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, icon: String, items: [String]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: DS.s8) {
+                Label(title, systemImage: icon).font(.system(.headline, design: .serif))
+                ForEach(items, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(DS.ink) }
+            }
+            .card()
+        }
     }
 }
 

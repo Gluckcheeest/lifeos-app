@@ -23,7 +23,7 @@ struct SettingsView: View {
 
                 Section("Синхронизация") {
                     Label("CloudKit (личная база)", systemImage: "icloud")
-                    Text("Синхронизация между устройствами через приватную базу CloudKit. Для работы на реальном устройстве нужен Apple Developer аккаунт и настроенный контейнер (ТЗ §7).")
+                    Text("Синхронизация между устройствами через приватную базу CloudKit. На реальном устройстве нужен Apple Developer аккаунт и настроенный контейнер iCloud.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -54,7 +54,7 @@ struct SettingsView: View {
                 }
                 Section("Модули") {
                     Toggle("Показывать CRM", isOn: $crmEnabled)
-                    Text("CRM — опциональный модуль для клиентской работы (ТЗ §4.4). Скрыт по умолчанию.")
+                    Text("CRM — опциональный модуль для клиентов и оплат. Скрыт по умолчанию.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
