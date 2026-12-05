@@ -38,6 +38,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
 
+      - name: Inspect built app
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          plutil -p "$APP/Info.plist" | grep -i "launch\|MinimumOS\|DTSDK\|DTXcode" || true
+          ls "$APP" | grep -i "launch\|storyboard" || true
+
       - name: Package simulator app
         run: |
           find build -name "*.app" -maxdepth 6

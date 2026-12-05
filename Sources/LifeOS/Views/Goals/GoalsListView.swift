@@ -16,6 +16,18 @@ struct GoalsListView: View {
         .sorted { ($0.isFocus ? 0 : 1, $0.deadline ?? .distantFuture) < ($1.isFocus ? 0 : 1, $1.deadline ?? .distantFuture) }
     }
 
+    private var groups: [(title: String, goals: [Goal])] {
+        guard showDone else { return [("", visible)] }
+        let cal = Calendar.current
+        let grouped = Dictionary(grouping: visible) { goal -> Date in
+            let d = goal.deadline ?? goal.createdAt
+            return cal.date(from: cal.dateComponents([.year, .month], from: d)) ?? d
+        }
+        return grouped.keys.sorted(by: >).map { key in
+            (key.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized, grouped[key] ?? [])
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
@@ -40,7 +52,11 @@ struct GoalsListView: View {
                 if visible.isEmpty {
                     EmptyHint(systemImage: "target", text: "Целей здесь пока нет. Нажми «+», чтобы поставить первую.").card()
                 } else {
-                    ForEach(visible) { goal in
+                    ForEach(groups, id: \.title) { group in
+                        if showDone {
+                            Text(group.title).font(DS.title(18)).foregroundStyle(DS.inkSoft).padding(.horizontal, 4).padding(.top, 4)
+                        }
+                        ForEach(group.goals) { goal in
                         NavigationLink(value: goal) { GoalCard(goal: goal) }
                             .buttonStyle(PressStyle())
                             .contextMenu {
@@ -51,6 +67,7 @@ struct GoalsListView: View {
                                     modelContext.delete(goal); try? modelContext.save()
                                 }
                             }
+                        }
                     }
                 }
             }
@@ -102,7 +119,7 @@ private struct GoalCard: View {
                     if let area = goal.lifeArea { Chip(text: area.name, color: DS.purple) }
                 }
                 if let deadline = goal.deadline {
-                    Label(deadline.formatted(.dateTime.day().month(.abbreviated).year()), systemImage: "calendar")
+                    Label(deadline.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated).year()), systemImage: "calendar")
                         .font(.caption).foregroundStyle(DS.inkSoft)
                 }
             }
@@ -112,7 +129,7 @@ private struct GoalCard: View {
     }
 }
 
-/// Add/edit form for a single goal.
+/// Карточка цели: свойства, прогресс по задачам, связанные задачи и проекты.
 struct GoalEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -128,6 +145,7 @@ struct GoalEditView: View {
     @State private var deadline: Date
     @State private var hasDeadline: Bool
     @State private var selectedLifeArea: LifeArea?
+    @State private var newTask = ""
 
     init(goal: Goal?) {
         self.existingGoal = goal
@@ -142,64 +160,203 @@ struct GoalEditView: View {
     }
 
     var body: some View {
-        Form {
-            Section("Цель") {
-                TextField("Название цели", text: $title)
-                Picker("Промежуток", selection: $scope) {
-                    ForEach(GoalScope.allCases) { Text($0.title).tag($0) }
-                }
-                Toggle("Фокус", isOn: $isFocus)
-            }
-            Section("Статус") {
-                Picker("Статус", selection: $status) {
-                    ForEach(GoalStatus.allCases) { Text($0.title).tag($0) }
-                }
-                Picker("Сложность", selection: $complexity) {
-                    Text("Не указана").tag(TaskComplexity?.none)
-                    ForEach(TaskComplexity.allCases) { Text($0.title).tag(TaskComplexity?.some($0)) }
-                }
-                Toggle("Есть дедлайн", isOn: $hasDeadline)
-                if hasDeadline {
-                    DatePicker("Дедлайн", selection: $deadline, displayedComponents: .date)
-                }
-            }
-            Section("Сфера жизни") {
-                Picker("Сфера жизни", selection: $selectedLifeArea) {
-                    Text("Нет").tag(LifeArea?.none)
-                    ForEach(lifeAreas) { area in
-                        Text(area.name).tag(LifeArea?.some(area))
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                header
+                statusCard
+                propertiesCard
+                if let existingGoal {
+                    tasksCard(existingGoal)
+                    if !existingGoal.ideas.isEmpty { ideasCard(existingGoal) }
+                    Button(role: .destructive) {
+                        modelContext.delete(existingGoal); try? modelContext.save(); dismiss()
+                    } label: {
+                        Label("Удалить цель", systemImage: "trash").font(.system(.subheadline, weight: .semibold))
+                            .foregroundStyle(DS.red).frame(maxWidth: .infinity).padding(.vertical, 14)
                     }
+                    .buttonStyle(PressStyle())
                 }
             }
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
         .navigationTitle(existingGoal == nil ? "Новая цель" : "Цель")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if existingGoal == nil { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово", action: save)
+                Button("Готово", action: save).fontWeight(.semibold)
                     .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 
+    private var header: some View {
+        HStack(alignment: .top, spacing: DS.s16) {
+            if let existingGoal {
+                ZStack {
+                    ProgressRing(value: existingGoal.progress, lineWidth: 8, color: DS.green)
+                    Text("\(Int(existingGoal.progress * 100))%").font(DS.number(16))
+                }
+                .frame(width: 64, height: 64)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                TextField("Название цели", text: $title, axis: .vertical).font(DS.title(24))
+                Button {
+                    withAnimation(DS.Motion.tap) { isFocus.toggle() }
+                } label: {
+                    Chip(text: isFocus ? "❤️‍🔥 ФОКУС" : "Не в фокусе", color: DS.accent, filled: isFocus)
+                }
+                .buttonStyle(PressStyle())
+                .sensoryFeedback(.selection, trigger: isFocus)
+            }
+        }
+        .card()
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            label("Статус")
+            FlowLayout(spacing: 6) {
+                ForEach(GoalStatus.allCases) { st in
+                    Button { withAnimation(DS.Motion.tap) { status = st } } label: {
+                        Chip(text: st.title, color: st.group.tint, filled: status == st)
+                    }.buttonStyle(PressStyle())
+                }
+            }
+        }
+        .card()
+    }
+
+    private var propertiesCard: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            label("Промежуток")
+            HStack(spacing: 6) {
+                ForEach(GoalScope.allCases) { sc in
+                    Button { withAnimation(DS.Motion.tap) { scope = sc } } label: {
+                        Text(sc.title).font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 9)
+                            .foregroundStyle(scope == sc ? DS.bg : DS.ink)
+                            .background(scope == sc ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }.buttonStyle(PressStyle())
+                }
+            }
+            Divider().overlay(DS.line)
+            label("Сложность")
+            HStack(spacing: 6) {
+                ForEach(TaskComplexity.allCases.filter { $0 != .stage }) { c in
+                    Button { withAnimation(DS.Motion.tap) { complexity = complexity == c ? nil : c } } label: {
+                        Text(c.title).font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 9)
+                            .foregroundStyle(complexity == c ? DS.bg : DS.ink)
+                            .background(complexity == c ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }.buttonStyle(PressStyle())
+                }
+            }
+            Divider().overlay(DS.line)
+            Toggle(isOn: $hasDeadline.animation(DS.Motion.tap)) { label("Дедлайн") }.tint(DS.accent)
+            if hasDeadline {
+                DatePicker("Дедлайн", selection: $deadline, displayedComponents: .date)
+                    .datePickerStyle(.graphical).tint(DS.accent)
+            }
+            Divider().overlay(DS.line)
+            HStack {
+                label("Сфера жизни")
+                Spacer()
+                Picker("Сфера", selection: $selectedLifeArea) {
+                    Text("Нет").tag(LifeArea?.none)
+                    ForEach(lifeAreas) { Text($0.name).tag(LifeArea?.some($0)) }
+                }
+                .labelsHidden().tint(DS.inkSoft)
+            }
+        }
+        .card()
+    }
+
+    private func tasksCard(_ goal: Goal) -> some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            HStack {
+                label("Задачи цели")
+                Spacer()
+                Text("\(goal.tasks.filter { $0.status.group == .complete }.count)/\(goal.tasks.count)")
+                    .font(DS.number(13)).foregroundStyle(DS.inkSoft)
+            }
+            ForEach(goal.tasks.sorted { $0.createdAt < $1.createdAt }) { task in
+                GoalTaskRow(task: task)
+            }
+            HStack {
+                Image(systemName: "plus").foregroundStyle(DS.inkSoft)
+                TextField("Добавить задачу", text: $newTask).submitLabel(.done).onSubmit { addTask(goal) }
+            }
+            .padding(.top, 4)
+        }
+        .card()
+    }
+
+    private func ideasCard(_ goal: Goal) -> some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            label("Проекты и идеи")
+            ForEach(goal.ideas) { idea in
+                HStack {
+                    Image(systemName: "lightbulb.fill").foregroundStyle(DS.yellow)
+                    Text(idea.title).font(.subheadline)
+                    Spacer()
+                    Chip(text: idea.status.title, color: idea.status.group.tint)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+    }
+
+    private func addTask(_ goal: Goal) {
+        let text = newTask.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        modelContext.insert(TaskItem(title: text, goal: goal))
+        try? modelContext.save()
+        newTask = ""
+    }
+
     private func save() {
         let goal = existingGoal ?? Goal(title: title)
-        goal.title = title
+        goal.title = title.trimmingCharacters(in: .whitespaces)
         goal.status = status
         goal.scope = scope
         goal.isFocus = isFocus
         goal.complexity = complexity
         goal.deadline = hasDeadline ? deadline : nil
         goal.lifeArea = selectedLifeArea
-
-        if existingGoal == nil {
-            modelContext.insert(goal)
-        }
+        if existingGoal == nil { modelContext.insert(goal) }
         try? modelContext.save()
         dismiss()
     }
 }
 
+private struct GoalTaskRow: View {
+    @Bindable var task: TaskItem
+    @Environment(\.modelContext) private var modelContext
+    var body: some View {
+        Button {
+            withAnimation(DS.Motion.tap) { task.status = task.status.group == .complete ? .notStarted : .complete }
+            try? modelContext.save()
+        } label: {
+            HStack(spacing: DS.s12) {
+                Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(task.status.group == .complete ? DS.green : DS.inkSoft)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(task.title).foregroundStyle(DS.ink).strikethrough(task.status.group == .complete)
+                Spacer()
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 #Preview {
-    GoalsListView()
+    NavigationStack { GoalsListView() }
         .modelContainer(PreviewData.container)
 }

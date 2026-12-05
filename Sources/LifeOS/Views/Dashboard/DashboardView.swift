@@ -49,7 +49,7 @@ struct DashboardView: View {
     // MARK: Header
 
     private var header: some View {
-        ScreenHeader(title: greeting, subtitle: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+        ScreenHeader(title: greeting, subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
     }
 
     private var greeting: String {
@@ -118,7 +118,7 @@ struct DashboardView: View {
                         Text(task.title).font(.subheadline).foregroundStyle(DS.ink).lineLimit(1)
                         Spacer()
                         if let date = task.date {
-                            Text(date.formatted(.dateTime.day().month(.abbreviated)))
+                            Text(date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))
                                 .font(.caption).foregroundStyle(DS.inkSoft)
                         }
                     }

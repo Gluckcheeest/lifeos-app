@@ -19,7 +19,7 @@ struct HabitsTodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
 
                 Picker("Период", selection: $tab) {
                     ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }

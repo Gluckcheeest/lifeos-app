@@ -5,6 +5,7 @@ import UIKit
 /// нейтральные кнопки, спокойное движение. Все экраны берут цвета,
 /// отступы и анимации только отсюда.
 enum DS {
+    static let ru = Locale(identifier: "ru_RU")
     // MARK: Цвета
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {

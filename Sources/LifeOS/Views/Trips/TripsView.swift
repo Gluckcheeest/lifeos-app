@@ -80,7 +80,7 @@ private struct TripDetailView: View {
                     Text(trip.title).font(DS.title(28))
                     if !trip.countries.isEmpty { Text(trip.countries).foregroundStyle(DS.inkSoft) }
                     if let start = trip.startDate {
-                        Label(start.formatted(.dateTime.day().month(.wide).year()) + (trip.endDate.map { " — " + $0.formatted(.dateTime.day().month(.wide)) } ?? ""), systemImage: "calendar")
+                        Label(start.formatted(.dateTime.locale(DS.ru).day().month(.wide).year()) + (trip.endDate.map { " — " + $0.formatted(.dateTime.locale(DS.ru).day().month(.wide)) } ?? ""), systemImage: "calendar")
                             .font(.subheadline).foregroundStyle(DS.inkSoft)
                     }
                     HStack(spacing: 6) {

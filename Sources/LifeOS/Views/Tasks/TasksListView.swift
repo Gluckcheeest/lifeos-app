@@ -165,7 +165,7 @@ struct TasksListView: View {
     private func dayTitle(_ date: Date) -> String {
         if Calendar.current.isDateInToday(date) { return "Сегодня" }
         if Calendar.current.isDateInTomorrow(date) { return "Завтра" }
-        return date.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized
+        return date.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).capitalized
     }
 
     private var filterBar: some View {
@@ -209,7 +209,7 @@ struct TasksListView: View {
     private var weekStrip: some View {
         VStack(spacing: DS.s8) {
             HStack {
-                Text(weekDays.first.map { $0.formatted(.dateTime.day().month(.wide)) } ?? "")
+                Text(weekDays.first.map { $0.formatted(.dateTime.locale(DS.ru).day().month(.wide)) } ?? "")
                     .font(DS.title(18))
                 Spacer()
                 Button { withAnimation(DS.Motion.move) { weekOffset -= 1 } } label: { Image(systemName: "chevron.left") }
@@ -229,7 +229,7 @@ struct TasksListView: View {
                         withAnimation(DS.Motion.tap) { selectedDay = day }
                     } label: {
                         VStack(spacing: 4) {
-                            Text(day.formatted(.dateTime.weekday(.abbreviated)).uppercased())
+                            Text(day.formatted(.dateTime.locale(DS.ru).weekday(.abbreviated)).uppercased())
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(isSel ? DS.bg.opacity(0.8) : DS.inkSoft)
                             Text("\(Calendar.current.component(.day, from: day))")
@@ -340,7 +340,7 @@ private struct TaskBoard: View {
                             ForEach(task.tags.prefix(2), id: \.self) { Chip(text: $0.capitalized, color: TaskTag.color($0)) }
                         }
                         if let date = task.date {
-                            Label(date.formatted(.dateTime.day().month(.abbreviated)), systemImage: "calendar")
+                            Label(date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)), systemImage: "calendar")
                                 .font(.caption).foregroundStyle(task.deadlineBadge == .overdue ? DS.red : DS.inkSoft)
                         }
                     }

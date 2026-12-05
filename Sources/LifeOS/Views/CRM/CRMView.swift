@@ -122,7 +122,7 @@ private struct ClientDetailView: View {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(payment.note.isEmpty ? "Оплата" : payment.note).font(.subheadline)
-                                Text(payment.date.formatted(.dateTime.day().month(.abbreviated).year())).font(.caption).foregroundStyle(DS.inkSoft)
+                                Text(payment.date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated).year())).font(.caption).foregroundStyle(DS.inkSoft)
                             }
                             Spacer()
                             Text(payment.amount.formatted(.currency(code: "EUR"))).font(DS.number(15))
