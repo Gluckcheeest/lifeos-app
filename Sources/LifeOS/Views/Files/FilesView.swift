@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import QuickLook
 
 /// "Файлы" (ТЗ §4.3) — personal file/folder hierarchy. Browsing starts at
 /// the root (items with no parent) and drills into subfolders; adding a
@@ -26,6 +27,13 @@ private struct FileFolderView: View {
     @State private var isPresentingNewFolder = false
     @State private var newFolderName = ""
     @State private var isPresentingImporter = false
+    @State private var isPresentingLink = false
+    @State private var linkName = ""
+    @State private var linkURL = ""
+    @State private var renaming: FileItem?
+    @State private var renameText = ""
+    @State private var search = ""
+    @State private var preview: URL?
 
     init(folder: FileItem?) {
         self.folder = folder
@@ -33,7 +41,10 @@ private struct FileFolderView: View {
     }
 
     private var items: [FileItem] {
-        allItems.filter { $0.parent?.id == folder?.id }
+        let q = search.trimmingCharacters(in: .whitespaces)
+        if !q.isEmpty { return allItems.filter { !$0.isFolder && $0.name.localizedCaseInsensitiveContains(q) } }
+        let list = allItems.filter { $0.parent?.id == folder?.id }
+        return list.filter { $0.isFolder } + list.filter { !$0.isFolder && $0.isFavorite } + list.filter { !$0.isFolder && !$0.isFavorite }
     }
 
     var body: some View {
@@ -48,10 +59,12 @@ private struct FileFolderView: View {
                             NavigationLink(value: item) { row(item, icon: "folder.fill", tint: DS.blue, chevron: true) }
                                 .buttonStyle(PressStyle())
                         } else {
-                            row(item, icon: iconName(for: item), tint: DS.brown, chevron: false)
+                            Button { open(item) } label: { row(item, icon: iconName(for: item), tint: DS.brown, chevron: false) }
+                                .buttonStyle(PressStyle())
                         }
                     }
                     .contextMenu {
+                        Button("Переименовать", systemImage: "pencil") { renameText = item.name; renaming = item }
                         if !item.isFolder {
                             Button(item.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") {
                                 item.isFavorite.toggle(); try? modelContext.save()
@@ -68,12 +81,29 @@ private struct FileFolderView: View {
         }
         .warmScreen()
         .navigationTitle(folder?.name ?? "Файлы")
+        .searchable(text: $search, prompt: "Поиск по файлам")
+        .quickLookPreview($preview)
+        .alert("Переименовать", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Название", text: $renameText)
+            Button("Отмена", role: .cancel) { renaming = nil }
+            Button("Сохранить") {
+                if !renameText.trimmingCharacters(in: .whitespaces).isEmpty { renaming?.name = renameText; renaming?.updatedAt = .now; try? modelContext.save() }
+                renaming = nil
+            }
+        }
+        .alert("Новая ссылка", isPresented: $isPresentingLink) {
+            TextField("Название", text: $linkName)
+            TextField("https://", text: $linkURL).keyboardType(.URL).textInputAutocapitalization(.never)
+            Button("Отмена", role: .cancel) { linkName = ""; linkURL = "" }
+            Button("Добавить", action: addLink)
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button("Новая папка", systemImage: "folder.badge.plus") {
                         isPresentingNewFolder = true
                     }
+                    Button("Добавить ссылку", systemImage: "link.badge.plus") { isPresentingLink = true }
                     Button("Импортировать файл", systemImage: "doc.badge.plus") {
                         isPresentingImporter = true
                     }
@@ -104,6 +134,28 @@ private struct FileFolderView: View {
             if chevron { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft) }
         }
         .card(padding: 12)
+    }
+
+    private func addLink() {
+        let url = linkURL.trimmingCharacters(in: .whitespaces)
+        guard !url.isEmpty else { return }
+        let name = linkName.trimmingCharacters(in: .whitespaces)
+        let item = FileItem(name: name.isEmpty ? url : name, urlString: url.hasPrefix("http") ? url : "https://" + url, parent: folder)
+        modelContext.insert(item)
+        try? modelContext.save()
+        linkName = ""; linkURL = ""
+    }
+
+    private func open(_ item: FileItem) {
+        if let url = item.url {
+            UIApplication.shared.open(url)
+        } else if let data = item.bookmarkData {
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale) {
+                _ = url.startAccessingSecurityScopedResource()
+                preview = url
+            }
+        }
     }
 
     private func addFolder() {

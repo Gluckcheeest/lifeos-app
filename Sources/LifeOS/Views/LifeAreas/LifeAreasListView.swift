@@ -4,9 +4,11 @@ import SwiftData
 /// «Сферы жизни»: колесо баланса (радар) и карточки сфер с оценкой 0–10.
 struct LifeAreasListView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<LifeArea> { !$0.isArchived }, sort: \LifeArea.name)
-    private var areas: [LifeArea]
+    @Query(sort: \LifeArea.name) private var allAreas: [LifeArea]
     @State private var isPresentingNewArea = false
+    @State private var showArchive = false
+
+    private var areas: [LifeArea] { allAreas.filter { $0.isArchived == showArchive } }
 
     private var average: Double {
         areas.isEmpty ? 0 : Double(areas.map(\.score).reduce(0, +)) / Double(areas.count)
@@ -19,7 +21,15 @@ struct LifeAreasListView: View {
                     CircleIconButton(systemImage: "plus") { isPresentingNewArea = true }
                 }
 
-                if areas.count >= 3 {
+                HStack(spacing: 8) {
+                    ForEach([(false, "В фокусе"), (true, "Архив")], id: \.0) { flag, title in
+                        Button { withAnimation(DS.Motion.tap) { showArchive = flag } } label: {
+                            Chip(text: title, color: DS.ink, filled: showArchive == flag)
+                        }.buttonStyle(PressStyle())
+                    }
+                }
+
+                if areas.count >= 3 && !showArchive {
                     VStack(spacing: DS.s8) {
                         BalanceWheel(areas: areas).frame(height: 280)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -33,13 +43,16 @@ struct LifeAreasListView: View {
                 }
 
                 if areas.isEmpty {
-                    EmptyHint(systemImage: "chart.pie", text: "Добавь сферы жизни — здоровье, финансы, отношения.").card()
+                    EmptyHint(systemImage: "chart.pie", text: showArchive ? "Архив пуст." : "Добавь сферы жизни — здоровье, финансы, отношения.").card()
                 }
 
                 ForEach(areas) { area in
                     NavigationLink(value: area) { LifeAreaCard(area: area) }
                         .buttonStyle(PressStyle())
                         .contextMenu {
+                            Button(area.isArchived ? "Вернуть из архива" : "В архив", systemImage: "archivebox") {
+                                withAnimation { area.isArchived.toggle() }; try? modelContext.save()
+                            }
                             Button("Удалить", systemImage: "trash", role: .destructive) {
                                 modelContext.delete(area); try? modelContext.save()
                             }
@@ -149,6 +162,18 @@ private struct LifeAreaDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                HStack(spacing: DS.s16) {
+                    ZStack {
+                        ProgressRing(value: area.progress, lineWidth: 8, color: DS.green)
+                        Text("\(Int(area.progress * 100))%").font(DS.number(15))
+                    }.frame(width: 64, height: 64)
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField("Название", text: $area.name).font(DS.title(24))
+                        Text("Прогресс по целям сферы").font(.footnote).foregroundStyle(DS.inkSoft)
+                    }
+                }
+                .card()
+
                 VStack(alignment: .leading, spacing: DS.s12) {
                     Text("ОЦЕНКА СФЕРЫ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
                     HStack {
@@ -166,6 +191,14 @@ private struct LifeAreaDetailView: View {
                 group("Цели", icon: "target", items: area.goals.map(\.title))
                 group("Проекты и идеи", icon: "lightbulb", items: area.ideas.map(\.title))
                 group("Книги", icon: "book", items: area.books.map(\.title))
+
+                Button {
+                    withAnimation { area.isArchived.toggle() }; try? modelContext.save()
+                } label: {
+                    Label(area.isArchived ? "Вернуть из архива" : "Отправить в архив", systemImage: "archivebox")
+                        .font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.inkSoft)
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                }.buttonStyle(PressStyle())
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)

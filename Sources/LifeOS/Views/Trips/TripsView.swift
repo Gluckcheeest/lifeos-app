@@ -72,6 +72,7 @@ private struct TripDetailView: View {
     @Bindable var trip: Trip
     @Environment(\.modelContext) private var modelContext
     @State private var newTask = ""
+    @State private var isEditing = false
 
     var body: some View {
         ScrollView {
@@ -90,6 +91,7 @@ private struct TripDetailView: View {
                             }.buttonStyle(PressStyle())
                         }
                     }
+                    if let b = trip.budget { Label(b.formatted(.currency(code: "EUR").precision(.fractionLength(0))), systemImage: "eurosign.circle").font(.subheadline).foregroundStyle(DS.inkSoft) }
                     if let url = trip.bookingURL { Link(destination: url) { Label("Бронирование", systemImage: "link") }.font(.subheadline) }
                 }
                 .card()
@@ -111,6 +113,8 @@ private struct TripDetailView: View {
         }
         .warmScreen()
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button("Изменить") { isEditing = true } } }
+        .sheet(isPresented: $isEditing) { NavigationStack { TripEditView(trip: trip) } }
     }
 
     private func addTask() {
@@ -152,7 +156,10 @@ private struct TripEditView: View {
     @State private var status: TripStatus = .upcoming
     @State private var startDate = Date.now
     @State private var hasStartDate = false
+    @State private var endDate = Date.now
+    @State private var hasEndDate = false
     @State private var budgetText = ""
+    @State private var booking = ""
 
     init(trip: Trip?) {
         self.existingTrip = trip
@@ -161,43 +168,75 @@ private struct TripEditView: View {
         _status = State(initialValue: trip?.status ?? .upcoming)
         _startDate = State(initialValue: trip?.startDate ?? .now)
         _hasStartDate = State(initialValue: trip?.startDate != nil)
-        _budgetText = State(initialValue: trip?.budget.map { String($0) } ?? "")
+        _endDate = State(initialValue: trip?.endDate ?? trip?.startDate ?? .now)
+        _hasEndDate = State(initialValue: trip?.endDate != nil)
+        _budgetText = State(initialValue: trip?.budget.map { String(Int($0)) } ?? "")
+        _booking = State(initialValue: trip?.bookingURLString ?? "")
     }
 
     var body: some View {
-        Form {
-            TextField("Название", text: $title)
-            TextField("Страны", text: $countries)
-            Picker("Статус", selection: $status) {
-                ForEach(TripStatus.allCases) { Text($0.title).tag($0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    TextField("Название поездки", text: $title).font(DS.title(24))
+                    Divider().overlay(DS.line)
+                    TextField("Страны и города", text: $countries)
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s8) {
+                    FlowLayout(spacing: 6) {
+                        ForEach(TripStatus.allCases) { st in
+                            Button { withAnimation(DS.Motion.tap) { status = st } } label: {
+                                Chip(text: st.title, color: st.group.tint, filled: status == st)
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    Toggle(isOn: $hasStartDate.animation(DS.Motion.tap)) { label("Начало") }.tint(DS.accent)
+                    if hasStartDate { DatePicker("", selection: $startDate, displayedComponents: .date).labelsHidden().tint(DS.accent) }
+                    Divider().overlay(DS.line)
+                    Toggle(isOn: $hasEndDate.animation(DS.Motion.tap)) { label("Конец") }.tint(DS.accent)
+                    if hasEndDate { DatePicker("", selection: $endDate, in: startDate..., displayedComponents: .date).labelsHidden().tint(DS.accent) }
+                }.card()
+
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    label("Бюджет, EUR"); TextField("0", text: $budgetText).keyboardType(.numberPad).font(DS.number(20))
+                    Divider().overlay(DS.line)
+                    label("Ссылка на бронь"); TextField("https://", text: $booking).keyboardType(.URL).textInputAutocapitalization(.never)
+                }.card()
             }
-            Toggle("Есть дата начала", isOn: $hasStartDate)
-            if hasStartDate {
-                DatePicker("Дата начала", selection: $startDate, displayedComponents: .date)
-            }
-            TextField("Бюджет (EUR)", text: $budgetText)
-                .keyboardType(.decimalPad)
+            .padding(.horizontal, DS.s16)
+            .padding(.bottom, DS.s32)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .warmScreen()
         .navigationTitle(existingTrip == nil ? "Новая поездка" : "Поездка")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Готово", action: save)
+                Button("Готово", action: save).fontWeight(.semibold)
                     .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
     }
 
+    private func label(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+    }
+
     private func save() {
         let trip = existingTrip ?? Trip(title: title)
-        trip.title = title
+        trip.title = title.trimmingCharacters(in: .whitespaces)
         trip.countries = countries
         trip.status = status
         trip.startDate = hasStartDate ? startDate : nil
+        trip.endDate = hasEndDate ? endDate : nil
         trip.budget = Double(budgetText.replacingOccurrences(of: ",", with: "."))
-
-        if existingTrip == nil {
-            modelContext.insert(trip)
-        }
+        trip.bookingURLString = booking.isEmpty ? nil : booking
+        if existingTrip == nil { modelContext.insert(trip) }
         try? modelContext.save()
         dismiss()
     }
