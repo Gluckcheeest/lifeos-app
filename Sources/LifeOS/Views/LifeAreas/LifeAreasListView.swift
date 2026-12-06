@@ -131,50 +131,74 @@ private struct BalanceWheel: View {
 private struct LifeAreaCard: View {
     let area: LifeArea
 
-    var body: some View {
-        HStack(spacing: DS.s16) {
-            ZStack {
-                ProgressRing(value: Double(area.score) / 10, lineWidth: 6, color: .white)
-                Text("\(area.score)").font(DS.number(16)).foregroundStyle(.white)
-            }
-            .frame(width: 48, height: 48)
+    private var active: Int { area.goals.filter { $0.status == .inProgress }.count }
+    private var done: Int { area.goals.filter { $0.status == .complete }.count }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(area.name).font(.system(.headline, weight: .semibold)).foregroundStyle(.white)
-                Text("\(area.goals.count) целей · \(area.ideas.count) проектов · \(area.books.count) книг")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.85))
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.85))
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            info
         }
-        .padding(DS.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(Gamma.forName(area.name), tl: 26, tr: 40, br: 26, bl: 26)
+        .background(DS.surface)
+        .clipShape(RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
     }
 
-    private var scoreColor: Color {
-        area.score >= 7 ? DS.green : (area.score >= 5 ? DS.yellow : DS.red)
+    @ViewBuilder
+    private var header: some View {
+        if let data = area.coverData {
+            CoverImage(data: data, height: 150)
+        } else {
+            let gamma = Gamma.forName(area.name)
+            LinearGradient(colors: gamma.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                .frame(height: 110)
+                .overlay(alignment: .bottomTrailing) {
+                    Text(area.emoji.isEmpty ? "" : area.emoji)
+                        .font(.system(size: 54)).opacity(0.35).padding(DS.s12)
+                }
+        }
+    }
+
+    private var info: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            HStack(spacing: DS.s8) {
+                if !area.emoji.isEmpty { Text(area.emoji).font(.title2) }
+                Text(area.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
+                Spacer()
+                ZStack {
+                    ProgressRing(value: Double(area.score) / 10, lineWidth: 4, color: DS.green)
+                    Text("\(area.score)").font(DS.number(12)).foregroundStyle(DS.ink)
+                }
+                .frame(width: 34, height: 34)
+            }
+            Text("ПРОЕКТЫ: \(area.goals.count)")
+                .font(.system(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+            HStack(spacing: DS.s16) {
+                Label("В работе: \(active)", systemImage: "headphones")
+                Label("Завершено: \(done)", systemImage: "checkmark")
+            }
+            .font(.footnote).foregroundStyle(DS.inkSoft)
+            HStack(spacing: DS.s8) {
+                Text(String(format: "%.0f%%", area.progress * 100))
+                    .font(DS.number(12)).foregroundStyle(DS.ink)
+                ProgressView(value: area.progress).tint(DS.green)
+            }
+        }
+        .padding(DS.s16)
     }
 }
 
 private struct LifeAreaDetailView: View {
     @Bindable var area: LifeArea
     @Environment(\.modelContext) private var modelContext
+    @State private var showQuestions = false
+
+    private var answers: Binding<[String]> { $area.answers }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                HStack(spacing: DS.s16) {
-                    ZStack {
-                        ProgressRing(value: area.progress, lineWidth: 8, color: DS.green)
-                        Text("\(Int(area.progress * 100))%").font(DS.number(15))
-                    }.frame(width: 64, height: 64)
-                    VStack(alignment: .leading, spacing: 4) {
-                        TextField("Название", text: $area.name).font(DS.title(24))
-                        Text("Прогресс по целям сферы").font(.footnote).foregroundStyle(DS.inkSoft)
-                    }
-                }
-                .card()
+                heroBlock
 
                 VStack(alignment: .leading, spacing: DS.s12) {
                     Text("ОЦЕНКА СФЕРЫ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
@@ -190,8 +214,14 @@ private struct LifeAreaDetailView: View {
                 .card()
                 .sensoryFeedback(.selection, trigger: area.score)
 
-                group("Цели", icon: "target", items: area.goals.map(\.title))
-                group("Проекты и идеи", icon: "lightbulb", items: area.ideas.map(\.title))
+                TextArea(title: "Фокус по сфере", text: $area.focus, minHeight: 70).card()
+                TextArea(title: "Быстрые заметки", text: $area.quickNotes, minHeight: 90).card()
+
+                questionsBlock
+
+                group("Проекты и цели", icon: "target", items: area.goals.map { "\($0.title) · \($0.status.rawValue == "complete" ? "готово" : (Int($0.progress * 100).description + "%"))" })
+                group("Достижения", icon: "star", items: area.achievements.map(\.title))
+                group("Идеи", icon: "lightbulb", items: area.ideas.map(\.title))
                 group("Книги", icon: "book", items: area.books.map(\.title))
 
                 Button {
@@ -209,6 +239,52 @@ private struct LifeAreaDetailView: View {
         .navigationTitle(area.name)
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { try? modelContext.save() }
+    }
+
+    private var heroBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let data = area.coverData {
+                CoverImage(data: data, height: 190)
+            }
+            HStack(spacing: DS.s12) {
+                TextField("🙂", text: $area.emoji).font(.system(size: 34)).frame(width: 52).multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField("Название", text: $area.name).font(DS.title(24))
+                    Text("Прогресс по проектам: \(Int(area.progress * 100))%").font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+                Spacer()
+                CoverPicker(data: $area.coverData) {
+                    Image(systemName: "photo").font(.headline).foregroundStyle(DS.ink)
+                        .frame(width: 40, height: 40).background(DS.surfaceHigh, in: Circle())
+                }
+            }
+            .padding(DS.s16)
+        }
+        .background(DS.surface)
+        .clipShape(RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+    }
+
+    private var questionsBlock: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            Button {
+                withAnimation(DS.Motion.tap) { showQuestions.toggle() }
+            } label: {
+                HStack {
+                    Label("Рефлексивные вопросы по сфере", systemImage: "questionmark.bubble").font(.system(.headline, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.down").rotationEffect(.degrees(showQuestions ? 180 : 0))
+                }
+                .foregroundStyle(DS.ink)
+            }
+            .buttonStyle(.plain)
+            if showQuestions {
+                ForEach(Array(LifeArea.reflectionQuestions.enumerated()), id: \.offset) { index, question in
+                    TextArea(title: question, text: answerBinding(answers, index, count: LifeArea.reflectionQuestions.count), minHeight: 70, caps: false)
+                }
+            }
+        }
+        .card()
     }
 
     @ViewBuilder
@@ -230,18 +306,27 @@ struct LifeAreaEditView: View {
 
     private let existingArea: LifeArea?
     @State private var name: String
+    @State private var emoji: String
     @State private var score: Double
+    @State private var cover: Data?
 
     init(area: LifeArea?) {
         self.existingArea = area
         _name = State(initialValue: area?.name ?? "")
+        _emoji = State(initialValue: area?.emoji ?? "")
         _score = State(initialValue: Double(area?.score ?? 5))
+        _cover = State(initialValue: area?.coverData)
     }
 
     var body: some View {
         Form {
             TextField("Название сферы", text: $name)
+            TextField("Эмодзи", text: $emoji)
             Stepper("Оценка: \(Int(score))/10", value: $score, in: 0...10)
+            Section("Обложка") {
+                if let cover { CoverImage(data: cover, height: 120).listRowInsets(EdgeInsets()) }
+                CoverPicker(data: $cover) { Label(cover == nil ? "Выбрать фото" : "Заменить фото", systemImage: "photo") }
+            }
         }
         .navigationTitle(existingArea == nil ? "Новая сфера" : "Сфера")
         .toolbar {
@@ -255,7 +340,9 @@ struct LifeAreaEditView: View {
     private func save() {
         let area = existingArea ?? LifeArea(name: name)
         area.name = name
+        area.emoji = emoji
         area.score = Int(score)
+        area.coverData = cover
 
         if existingArea == nil {
             modelContext.insert(area)

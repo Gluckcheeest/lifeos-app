@@ -58,6 +58,9 @@ struct MoreMenuView: View {
             case .payments: PaymentsView().warmScreen()
             case .reviews: ReviewsView().warmScreen()
             case .achievements: AchievementsView().warmScreen()
+            case .reflections: ReflectionsView().warmScreen()
+            case .notes: NotesView().warmScreen()
+            case .wishlist: WishlistView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
         }
@@ -65,7 +68,7 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, settings
+    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, settings
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -85,6 +88,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .calendar: return "Календарь"
         case .focus: return "Фокус"
         case .review: return "Обзор недели"
+        case .reflections: return "Рефлексии"
+        case .notes: return "Заметки"
+        case .wishlist: return "Wishlist"
         case .settings: return "Настройки"
         }
     }
@@ -104,6 +110,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .calendar: return "Задачи по месяцам"
         case .focus: return "Таймер помодоро"
         case .review: return "Итоги и перенос"
+        case .reflections: return "Неделя и месяц"
+        case .notes: return "Мысли и благодарность"
+        case .wishlist: return "Желания и подарки"
         case .settings: return "Профиль и уведомления"
         }
     }
@@ -123,6 +132,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .focus: return "timer"
         case .review: return "chart.bar.doc.horizontal"
+        case .reflections: return "square.and.pencil"
+        case .notes: return "note.text"
+        case .wishlist: return "gift"
         case .settings: return "gearshape"
         }
     }
@@ -142,6 +154,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .calendar: return DS.red
         case .focus: return DS.accent
         case .review: return DS.green
+        case .reflections: return DS.purple
+        case .notes: return DS.blue
+        case .wishlist: return DS.pink
         case .settings: return DS.gray
         }
     }

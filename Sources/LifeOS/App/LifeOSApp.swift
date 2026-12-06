@@ -45,6 +45,10 @@ enum AppModelContainer {
         Payment.self,
         ClientReview.self,
         Achievement.self,
+        WeeklyReflection.self,
+        MonthlyReflection.self,
+        Note.self,
+        WishItem.self,
         Trip.self,
     ])
 

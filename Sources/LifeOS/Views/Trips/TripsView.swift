@@ -98,6 +98,8 @@ private struct TripDetailView: View {
                 }
                 .card()
 
+                TripPlanSection(trip: trip)
+
                 VStack(alignment: .leading, spacing: DS.s8) {
                     Text("Сборы и задачи").font(.system(.headline, weight: .semibold))
                     ForEach(trip.tasks.sorted { $0.createdAt < $1.createdAt }) { task in

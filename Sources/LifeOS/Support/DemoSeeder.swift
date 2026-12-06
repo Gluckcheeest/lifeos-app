@@ -25,8 +25,13 @@ enum DemoSeeder {
         }
 
         // Сферы жизни
-        let areas = [("Здоровье", 7), ("Финансы", 6), ("Отношения", 8), ("Работа и карьера", 7), ("Саморазвитие", 8), ("Отдых", 5)]
-            .map { LifeArea(name: $0.0, score: $0.1) }
+        let areas = [("Саморазвитие", 10, "🪴"), ("Здоровье", 9, "🫀"), ("Блог", 8, "☕️"), ("Творчество", 7, "🍇"),
+                     ("Спорт", 6, "🚴‍♀️"), ("Путешествия", 5, "🛫"), ("Работа / карьера", 5, "🖥️"), ("Духовность", 2, "🪬")]
+            .map { item -> LifeArea in
+                let a = LifeArea(name: item.0, score: item.1)
+                a.emoji = item.2
+                return a
+            }
         areas.forEach(context.insert)
 
         // Цели
@@ -34,7 +39,7 @@ enum DemoSeeder {
         let g2 = Goal(title: "Выйти на 10 000 € в месяц", status: .inProgress, scope: .year, isFocus: true, deadline: day(240))
         let g3 = Goal(title: "Выучить английский до B2", status: .notStarted, scope: .year, deadline: day(300))
         let g4 = Goal(title: "Открыть второй магазин", status: .complete, scope: .month, deadline: day(-20))
-        g1.lifeArea = areas[3]; g2.lifeArea = areas[1]; g3.lifeArea = areas[4]
+        g1.lifeArea = areas[6]; g2.lifeArea = areas[6]; g3.lifeArea = areas[0]
         [g1, g2, g3, g4].forEach(context.insert)
 
         // Задачи

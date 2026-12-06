@@ -13,6 +13,17 @@ final class Trip {
     var budget: Double?
     var bookingURLString: String?
     var createdAt: Date
+    @Attribute(.externalStorage) var coverData: Data?
+    var ticketsURLString: String = ""
+    /// Бюджет по статьям: «Название|сумма».
+    var budgetLines: [String] = []
+    /// Чек-листы: «1|текст» (взято) или «0|текст».
+    var packThings: [String] = []
+    var packDocs: [String] = []
+    var placesText: String = ""
+    var venuesText: String = ""
+    /// Маршрут: [0] — дорога, далее дни.
+    var itinerary: [String] = []
 
     @Relationship(deleteRule: .nullify, inverse: \TaskItem.trip)
     var tasks: [TaskItem] = []
