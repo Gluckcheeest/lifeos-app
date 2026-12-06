@@ -52,7 +52,7 @@ struct WeeklyReviewView: View {
                     Text("ПРИВЫЧКИ ПО ДНЯМ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
                     Chart(weekDays, id: \.self) { d in
                         BarMark(x: .value("День", d, unit: .day), y: .value("Привычки", habitScore(d)))
-                            .foregroundStyle(DS.accent).cornerRadius(5)
+                            .foregroundStyle(DS.accentGradient).cornerRadius(5)
                     }
                     .chartYScale(domain: 0...7)
                     .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.locale(DS.ru).weekday(.narrow)) } }
@@ -113,9 +113,11 @@ struct WeeklyReviewView: View {
 
     private func stat(_ v: String, _ t: String, _ c: Color) -> some View {
         VStack(spacing: 2) {
-            Text(v).font(DS.number(28)).foregroundStyle(c).contentTransition(.numericText())
-            Text(t).font(.caption).foregroundStyle(DS.inkSoft)
+            Text(v).font(DS.number(30)).foregroundStyle(.white).contentTransition(.numericText())
+            Text(t).font(.caption).foregroundStyle(.white.opacity(0.88))
         }
-        .frame(maxWidth: .infinity).card()
+        .padding(.vertical, DS.s16)
+        .frame(maxWidth: .infinity)
+        .glowTile(c == DS.green ? .money : (c == DS.blue ? .goals : .tasks), tl: 24, tr: 24, br: 24, bl: 24)
     }
 }

@@ -227,6 +227,7 @@ private struct ClientEditView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraBanner(gamma: .money, icon: "person.fill", caption: "Клиент", title: name.isEmpty ? "Новый клиент" : name)
                 VStack(alignment: .leading, spacing: DS.s12) {
                     TextField("Имя клиента", text: $name).font(DS.title(24))
                     Divider().overlay(DS.line)

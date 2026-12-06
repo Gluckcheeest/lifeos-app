@@ -53,6 +53,7 @@ struct TaskEditView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraBanner(gamma: .tasks, icon: "checklist", caption: "Задача", title: title.isEmpty ? "Новая задача" : title)
                 titleCard
                 statusCard
                 dateCard

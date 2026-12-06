@@ -22,22 +22,26 @@ struct FocusTimerView: View {
         ScrollView {
             VStack(spacing: DS.s24) {
                 ZStack {
-                    ProgressRing(value: total == 0 ? 0 : 1 - Double(remaining) / Double(total), lineWidth: 14, color: DS.accent)
+                    ProgressRing(value: total == 0 ? 0 : 1 - Double(remaining) / Double(total), lineWidth: 14, color: .white)
                     VStack(spacing: 4) {
                         Text(String(format: "%02d:%02d", remaining / 60, remaining % 60))
                             .font(DS.number(54)).contentTransition(.numericText(countsDown: true))
                         Text(finished ? "Готово!" : (running ? "В фокусе" : "Готов начать")).font(.subheadline).foregroundStyle(DS.inkSoft)
                     }
                 }
-                .frame(width: 260, height: 260).padding(.top, DS.s16)
+                .frame(width: 260, height: 260)
+                .padding(DS.s24)
+                .frame(maxWidth: .infinity)
+                .glowTile(.habits, tl: 48, tr: 48, br: 48, bl: 20)
+                .environment(\.colorScheme, .dark)
 
                 if !running {
                     HStack(spacing: 8) {
                         ForEach([15, 25, 45, 60], id: \.self) { m in
                             Button { minutes = m; remaining = m * 60; finished = false } label: {
                                 Text("\(m) мин").font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                    .foregroundStyle(minutes == m ? DS.bg : DS.ink)
-                                    .background(minutes == m ? DS.ink : DS.surfaceHigh, in: Capsule())
+                                    .foregroundStyle(minutes == m ? .white : DS.ink)
+                                    .background(minutes == m ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
                             }.buttonStyle(PressStyle())
                         }
                     }
@@ -46,7 +50,8 @@ struct FocusTimerView: View {
                 Button(action: toggle) {
                     Label(running ? "Остановить" : "Начать фокус", systemImage: running ? "stop.fill" : "play.fill")
                         .font(.system(.headline, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .foregroundStyle(DS.bg).background(DS.ink, in: Capsule())
+                        .foregroundStyle(.white).background(DS.accentGradient, in: Capsule())
+                        .shadow(color: DS.accent.opacity(0.4), radius: 14, y: 6)
                 }
                 .buttonStyle(PressStyle())
                 .sensoryFeedback(.impact, trigger: running)

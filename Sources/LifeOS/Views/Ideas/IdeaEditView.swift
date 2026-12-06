@@ -55,6 +55,7 @@ struct IdeaEditView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraBanner(gamma: .ideas, icon: "lightbulb.fill", caption: "Идея", title: title.isEmpty ? "Новая идея" : title)
                 headerCard
                 statusCard
                 propertiesCard

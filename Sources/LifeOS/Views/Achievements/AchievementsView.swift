@@ -48,45 +48,27 @@ struct AchievementsView: View {
 
     private var hero: some View {
         let thisYear = items.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .year) }.count
-        return HStack(spacing: DS.s16) {
-            VStack(alignment: .leading, spacing: 2) {
-                DotNumber(text: "\(items.count)", dot: 8, color: .white)
-                Text("всего").font(.subheadline).foregroundStyle(.white.opacity(0.85))
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(thisYear)").font(DS.number(28)).foregroundStyle(.white)
-                Text("в этом году").font(.caption).foregroundStyle(.white.opacity(0.85))
-            }
-        }
-        .padding(DS.s24)
-        .frame(maxWidth: .infinity)
-        .background(DS.accentGradient, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .shadow(color: DS.accent.opacity(0.35), radius: 20, y: 10)
+        return AuroraHero(gamma: .energy, caption: "Достижения", value: "\(items.count)", subtitle: "в этом году: \(thisYear)", icon: "star.fill")
+            .appear(0)
     }
 
     private func row(_ item: Achievement) -> some View {
-        HStack(spacing: DS.s12) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(DS.accentGradient, in: Circle())
-                .shadow(color: DS.accent.opacity(0.4), radius: 8, y: 3)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
-                if !item.details.isEmpty {
-                    Text(item.details).font(.caption).foregroundStyle(DS.inkSoft).lineLimit(2).multilineTextAlignment(.leading)
+        AuroraRow(gamma: item.lifeArea.map { Gamma.forName($0.name) } ?? .energy, index: abs(item.title.hashValue) % 4) {
+            HStack(spacing: DS.s12) {
+                Image(systemName: "star.fill").font(.system(size: 18, weight: .semibold))
+                    .frame(width: 44, height: 44).background(.white.opacity(0.22), in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title).font(.system(.subheadline, weight: .semibold)).multilineTextAlignment(.leading)
+                    if !item.details.isEmpty { Text(item.details).font(.caption).opacity(0.88).lineLimit(2).multilineTextAlignment(.leading) }
+                    FlowLayout(spacing: 6) {
+                        if !item.typeRaw.isEmpty { Chip(text: item.typeRaw, color: .white, onGlow: true) }
+                        if let area = item.lifeArea { Chip(text: area.name, color: .white, onGlow: true) }
+                        Chip(text: item.date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)), color: .white, onGlow: true)
+                    }
                 }
-                FlowLayout(spacing: 6) {
-                    if !item.typeRaw.isEmpty { Chip(text: item.typeRaw, color: DS.accent) }
-                    if let area = item.lifeArea { Chip(text: area.name, color: DS.green) }
-                    Chip(text: item.date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)), color: DS.gray)
-                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
-        .card()
     }
 }
 

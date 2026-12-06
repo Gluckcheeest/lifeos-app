@@ -111,3 +111,29 @@ struct AuroraChip: View {
             .animation(DS.Motion.tap, value: active)
     }
 }
+
+/// Компактный градиентный баннер для редакторов: иконка, подпись и крупный заголовок.
+struct AuroraBanner: View {
+    let gamma: Gamma
+    let icon: String
+    let caption: String
+    let title: String
+
+    var body: some View {
+        HStack(spacing: DS.s12) {
+            Image(systemName: icon).font(.system(size: 22, weight: .semibold))
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(caption.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
+                Text(title).font(.system(.title3, weight: .bold)).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(gamma, tl: 28, tr: 14, br: 28, bl: 28)
+        .appear(0)
+    }
+}

@@ -20,6 +20,21 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                HStack(spacing: DS.s16) {
+                    Text(String((assistants.first?.name ?? "L").prefix(1)).uppercased())
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .frame(width: 64, height: 64).background(.white.opacity(0.22), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("LIFE OS").font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
+                        Text(assistants.first?.name.isEmpty == false ? assistants.first!.name : "Профиль").font(.system(.title2, weight: .bold))
+                    }
+                    Spacer()
+                }
+                .foregroundStyle(.white)
+                .padding(DS.s16)
+                .glowTile(.habits, tl: 32, tr: 32, br: 32, bl: 14)
+                .appear(0)
+
                 card("Профиль") {
                     TextField("Имя", text: nameBinding).font(.system(.title3, weight: .semibold))
                     Divider().overlay(DS.line)

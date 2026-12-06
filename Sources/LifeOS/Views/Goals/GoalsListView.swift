@@ -171,6 +171,7 @@ struct GoalEditView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraBanner(gamma: .goals, icon: "target", caption: "Цель", title: title.isEmpty ? "Новая цель" : title)
                 header
                 statusCard
                 propertiesCard

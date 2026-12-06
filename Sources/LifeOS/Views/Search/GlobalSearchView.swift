@@ -91,7 +91,9 @@ struct GlobalSearchView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: DS.s8) {
                 Label(title.uppercased(), systemImage: icon)
-                    .font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(tint)
+                    .font(.system(.caption, weight: .bold)).tracking(0.8).foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(tint.gradient, in: Capsule())
                 ForEach(items) { item in
                     row(item)
                     if item.persistentModelID != items.last?.persistentModelID { Divider().overlay(DS.line) }
