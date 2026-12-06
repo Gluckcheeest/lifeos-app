@@ -5,5 +5,7 @@ import SwiftUI
 struct LifeOSWidgetsBundle: WidgetBundle {
     var body: some Widget {
         DashboardWidget()
+        ReflectionWidget()
+        NextPostWidget()
     }
 }

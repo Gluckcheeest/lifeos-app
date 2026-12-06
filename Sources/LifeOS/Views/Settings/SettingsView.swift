@@ -6,9 +6,11 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var assistants: [PersonalAssistant]
     @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
+    @AppStorage("weeklyReflectionEnabled") private var weeklyReflectionEnabled = false
     @AppStorage("crmEnabled") private var crmEnabled = false
     @AppStorage("appearance") private var appearance = "dark"
     @State private var confirmSeed = false
+    @State private var exportURL: URL?
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
 
@@ -49,6 +51,22 @@ struct SettingsView: View {
                         }
                     }.tint(DS.accent)
                     Divider().overlay(DS.line)
+                    Toggle(isOn: Binding(
+                        get: { weeklyReflectionEnabled },
+                        set: { v in
+                            weeklyReflectionEnabled = v
+                            if v { NotificationManager.shared.scheduleWeeklyReflection() } else { NotificationManager.shared.cancelWeeklyReflection() }
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Рефлексия недели")
+                            Text("По воскресеньям в 19:00").font(.caption).foregroundStyle(DS.inkSoft)
+                        }
+                    }.tint(DS.accent)
+                    Divider().overlay(DS.line)
+                    Label("Дата «следующий контакт» у клиента напомнит в 10:00", systemImage: "person.crop.circle.badge.clock")
+                        .font(.footnote).foregroundStyle(DS.inkSoft)
+                    Divider().overlay(DS.line)
                     Label("Напоминания о задачах с датой включены", systemImage: "bell.badge")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
                 }
@@ -65,6 +83,17 @@ struct SettingsView: View {
                 card("Синхронизация") {
                     Label("iCloud (личная база)", systemImage: "icloud").foregroundStyle(DS.ink)
                     Text("Данные синхронизируются между устройствами через iCloud на реальном устройстве. В симуляторе всё хранится локально.")
+                        .font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+
+                card("Резервная копия") {
+                    if let url = exportURL {
+                        ShareLink(item: url) { Label("Поделиться файлом копии", systemImage: "square.and.arrow.up").foregroundStyle(DS.accent) }
+                    }
+                    Button { exportURL = DataExporter.export(modelContext) } label: {
+                        Label(exportURL == nil ? "Создать копию данных (JSON)" : "Обновить копию", systemImage: "externaldrive").foregroundStyle(DS.ink)
+                    }
+                    Text("В копию входят задачи, цели, идеи, привычки, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент. Пароли из «Доступов» в копию не попадают.")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
                 }
 

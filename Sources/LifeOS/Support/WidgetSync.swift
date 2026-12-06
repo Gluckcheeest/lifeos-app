@@ -10,6 +10,12 @@ enum WidgetSync {
         let days = (try? context.fetch(FetchDescriptor<HabitDay>())) ?? []
         let assistants = (try? context.fetch(FetchDescriptor<PersonalAssistant>())) ?? []
 
+        let startOfToday = Calendar.current.startOfDay(for: .now)
+        let contents = (try? context.fetch(FetchDescriptor<ContentItem>())) ?? []
+        let nextPost = contents
+            .filter { $0.status != "Опубликовано" && ($0.publishDate ?? .distantPast) >= startOfToday }
+            .sorted { ($0.publishDate ?? .distantFuture) < ($1.publishDate ?? .distantFuture) }
+            .first
         let today = tasks.filter { $0.isToday && $0.parentTask == nil }
         let open = today.filter { $0.status.group != .complete }
         let snapshot = WidgetSnapshot(
@@ -19,9 +25,20 @@ enum WidgetSync {
             overdueCount: tasks.filter { $0.deadlineBadge == .overdue }.count,
             habitProgress: days.first(where: \.isToday)?.progress ?? 0,
             quote: assistants.first?.quote ?? "",
-            updatedAt: .now
+            updatedAt: .now,
+            reflectionFilled: reflectionFilled(context),
+            nextPostTopic: nextPost?.topic,
+            nextPostPlatform: nextPost?.platform,
+            nextPostDate: nextPost?.publishDate
         )
         snapshot.save()
+        NotificationManager.shared.rescheduleClientContacts((try? context.fetch(FetchDescriptor<Client>())) ?? [])
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private static func reflectionFilled(_ context: ModelContext) -> Int? {
+        let monday = WeeklyReflection.monday(of: .now)
+        let all = (try? context.fetch(FetchDescriptor<WeeklyReflection>())) ?? []
+        return all.first(where: { $0.weekStart == monday })?.filledCount
     }
 }

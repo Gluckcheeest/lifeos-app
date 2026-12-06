@@ -10,6 +10,11 @@ struct WidgetSnapshot: Codable {
     var habitProgress: Double
     var quote: String
     var updatedAt: Date
+    /// Рефлексия недели: сколько полей заполнено из 11 (nil — недели ещё нет).
+    var reflectionFilled: Int? = nil
+    var nextPostTopic: String? = nil
+    var nextPostPlatform: String? = nil
+    var nextPostDate: Date? = nil
 
     static let groupID = "group.com.stanislav.lifeos"
     private static let key = "widgetSnapshot"

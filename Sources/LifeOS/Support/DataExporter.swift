@@ -1,0 +1,41 @@
+import Foundation
+import SwiftData
+
+/// Резервная копия данных в JSON. Пароли из «Доступов» намеренно не выгружаются.
+@MainActor
+enum DataExporter {
+    static func export(_ context: ModelContext) -> URL? {
+        func all<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
+        let iso = ISO8601DateFormatter()
+        func d(_ date: Date?) -> String { date.map { iso.string(from: $0) } ?? "" }
+
+        var root: [String: Any] = [
+            "exportedAt": iso.string(from: .now),
+            "app": "Life OS"
+        ]
+        root["tasks"] = all(TaskItem.self).map { ["title": $0.title, "notes": $0.notes, "status": $0.statusRaw, "date": d($0.date), "tags": $0.tags, "stage": $0.stage, "estimateMinutes": $0.timeEstimateMinutes ?? 0] as [String: Any] }
+        root["goals"] = all(Goal.self).map { ["title": $0.title, "status": $0.statusRaw, "scope": $0.scopeRaw, "deadline": d($0.deadline), "milestones": $0.milestones, "area": $0.lifeArea?.name ?? ""] as [String: Any] }
+        root["ideas"] = all(Idea.self).map { ["title": $0.title, "status": $0.statusRaw, "description": $0.ideaDescription, "hypothesis": $0.hypothesis] as [String: Any] }
+        root["habitDays"] = all(HabitDay.self).map { ["date": d($0.date), "sport": $0.sport, "water": $0.waterWithLemon, "journal": $0.journal, "english": $0.english, "finance": $0.financeTracking, "meditation": $0.meditation, "reading": $0.reading, "energy": $0.energyLevel ?? 0, "moods": $0.moods] as [String: Any] }
+        root["lifeAreas"] = all(LifeArea.self).map { ["name": $0.name, "emoji": $0.emoji, "score": $0.score, "focus": $0.focus, "notes": $0.quickNotes, "answers": $0.answers] as [String: Any] }
+        root["notes"] = all(Note.self).map { ["title": $0.title, "body": $0.body, "category": $0.category, "favorite": $0.isFavorite, "date": d($0.createdAt)] as [String: Any] }
+        root["wishlist"] = all(WishItem.self).map { ["title": $0.title, "category": $0.category, "price": $0.price ?? 0, "link": $0.link, "priority": $0.priority, "store": $0.store, "saved": $0.savedAmount, "archived": $0.isArchived, "reason": $0.archiveReason] as [String: Any] }
+        root["weeklyReflections"] = all(WeeklyReflection.self).map { ["weekStart": d($0.weekStart), "plus": $0.plus, "minus": $0.minus, "next": $0.next, "brainDump": $0.brainDump, "weekPlan": $0.weekPlan, "answers": $0.answers, "freeWriting": $0.freeWriting, "wishes": $0.wishes] as [String: Any] }
+        root["monthlyReflections"] = all(MonthlyReflection.self).map { ["monthStart": d($0.monthStart), "score": $0.score, "focus": $0.focus, "answers": $0.answers] as [String: Any] }
+        root["clients"] = all(Client.self).map { c -> [String: Any] in
+            ["name": c.name, "status": c.statusRaw, "service": c.service, "source": c.source, "request": c.request, "nextContact": d(c.nextContactDate),
+             "payments": c.payments.map { ["title": $0.title, "amount": $0.amount, "date": d($0.date), "status": $0.statusRaw, "archived": $0.isArchived] as [String: Any] }]
+        }
+        root["trips"] = all(Trip.self).map { ["title": $0.title, "countries": $0.countries, "status": $0.statusRaw, "start": d($0.startDate), "end": d($0.endDate), "budgetLines": $0.budgetLines, "tickets": $0.ticketItems, "bookings": $0.bookingItems, "itinerary": $0.itinerary] as [String: Any] }
+        root["courses"] = all(Course.self).map { ["title": $0.title, "status": $0.statusRaw, "lessons": $0.lessons, "materials": $0.materials] as [String: Any] }
+        root["content"] = all(ContentItem.self).map { ["topic": $0.topic, "platform": $0.platform, "status": $0.status, "date": d($0.publishDate), "reach": $0.reach, "followers": $0.followers, "text": $0.postText] as [String: Any] }
+        root["books"] = all(Book.self).map { ["title": $0.title, "author": $0.author, "progress": $0.progressRaw] as [String: Any] }
+        root["accessServices"] = all(AccessItem.self).map { ["service": $0.service, "login": $0.login, "website": $0.website] as [String: Any] }
+
+        guard JSONSerialization.isValidJSONObject(root),
+              let data = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys]) else { return nil }
+        let name = "LifeOS-backup-\(Int(Date().timeIntervalSince1970)).json"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do { try data.write(to: url); return url } catch { return nil }
+    }
+}

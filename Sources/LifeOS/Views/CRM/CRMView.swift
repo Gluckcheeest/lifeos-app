@@ -303,6 +303,7 @@ private struct ClientEditView: View {
         client.nextContactDate = hasNext ? next : nil
         if existingClient == nil { modelContext.insert(client) }
         try? modelContext.save()
+        NotificationManager.shared.scheduleClientContact(id: client.id, name: client.name, date: client.nextContactDate)
         dismiss()
     }
 }

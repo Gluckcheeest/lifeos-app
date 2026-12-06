@@ -68,4 +68,45 @@ final class NotificationManager {
     func cancelDailyReview() {
         center.removePendingNotificationRequests(withIdentifiers: ["daily-review"])
     }
+
+    // MARK: Рефлексия недели и клиенты
+
+    /// Каждое воскресенье напоминает заполнить рефлексию недели.
+    func scheduleWeeklyReflection(hour: Int = 19, minute: Int = 0) {
+        let content = UNMutableNotificationContent()
+        content.title = "Рефлексия недели"
+        content.body = "Заполни плюсы, минусы и план на следующую неделю"
+        content.sound = .default
+        var components = DateComponents()
+        components.weekday = 1 // воскресенье
+        components.hour = hour
+        components.minute = minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        center.add(UNNotificationRequest(identifier: "weekly-reflection", content: content, trigger: trigger))
+    }
+
+    func cancelWeeklyReflection() {
+        center.removePendingNotificationRequests(withIdentifiers: ["weekly-reflection"])
+    }
+
+    /// Напоминание «следующий контакт» в 10:00 в день контакта.
+    func scheduleClientContact(id: UUID, name: String, date: Date?) {
+        let identifier = "client-\(id.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard let date else { return }
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        components.hour = 10
+        components.minute = 0
+        guard let fire = Calendar.current.date(from: components), fire > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Следующий контакт"
+        content.body = name
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    func rescheduleClientContacts(_ clients: [Client]) {
+        for client in clients { scheduleClientContact(id: client.id, name: client.name, date: client.nextContactDate) }
+    }
 }

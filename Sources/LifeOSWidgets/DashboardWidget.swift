@@ -125,3 +125,89 @@ struct DashboardWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
+
+// MARK: - Рефлексия недели
+
+struct ReflectionWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    private var filled: Int { entry.snapshot.reflectionFilled ?? 0 }
+    private var progress: Double { min(Double(filled) / 11, 1) }
+
+    var body: some View {
+        if family == .accessoryCircular {
+            Gauge(value: progress) { Text("") } currentValueLabel: { Text("\(filled)") }
+                .gaugeStyle(.accessoryCircularCapacity)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("РЕФЛЕКСИЯ НЕДЕЛИ").font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft)
+                HStack(spacing: 10) {
+                    Ring(value: progress).frame(width: 40, height: 40)
+                    Text("\(filled)/11").font(.system(size: 28, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(W.ink)
+                }
+                Spacer(minLength: 0)
+                Text(entry.snapshot.reflectionFilled == nil ? "Неделя ещё не начата" : (filled >= 11 ? "Всё заполнено" : "Заполни до воскресенья"))
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(W.soft)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+struct ReflectionWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ReflectionWidget", provider: DashboardProvider()) { entry in
+            ReflectionWidgetView(entry: entry).containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Рефлексия недели")
+        .description("Сколько полей рефлексии заполнено на этой неделе.")
+        .supportedFamilies([.systemSmall, .accessoryCircular])
+    }
+}
+
+// MARK: - Ближайшая публикация
+
+struct NextPostWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    var body: some View {
+        if family == .accessoryRectangular {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Публикация").font(.headline)
+                Text(entry.snapshot.nextPostTopic ?? "Ничего не запланировано").font(.caption).lineLimit(2)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("БЛИЖАЙШАЯ ПУБЛИКАЦИЯ").font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft)
+                if let topic = entry.snapshot.nextPostTopic {
+                    Text(topic.isEmpty ? "Без темы" : topic).font(.system(size: 17, weight: .semibold)).foregroundStyle(W.ink).lineLimit(3)
+                    Spacer(minLength: 0)
+                    if let platform = entry.snapshot.nextPostPlatform, !platform.isEmpty {
+                        Text(platform).font(.system(size: 12, weight: .medium)).foregroundStyle(W.soft)
+                    }
+                    if let date = entry.snapshot.nextPostDate {
+                        Text(date.formatted(.dateTime.locale(Locale(identifier: "ru_RU")).day().month(.wide)))
+                            .font(.system(size: 12)).foregroundStyle(W.soft)
+                    }
+                } else {
+                    Text("Ничего не запланировано").font(.system(size: 14)).foregroundStyle(W.soft)
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+struct NextPostWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NextPostWidget", provider: DashboardProvider()) { entry in
+            NextPostWidgetView(entry: entry).containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Ближайшая публикация")
+        .description("Тема, платформа и дата следующей публикации из контент-плана.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
