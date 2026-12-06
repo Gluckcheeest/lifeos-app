@@ -1,0 +1,165 @@
+import Foundation
+import SwiftData
+
+/// Восстановление из JSON-копии (см. DataExporter). Режим слияния: то, что уже есть
+/// (по названию и дате), не дублируется. Пароли из «Доступов» в копии нет, их вводят заново.
+@MainActor
+enum DataImporter {
+    struct Result { var added = 0; var skipped = 0 }
+
+    static func importBackup(from url: URL, into context: ModelContext) -> Result? {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url),
+              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+
+        let iso = ISO8601DateFormatter()
+        func date(_ v: Any?) -> Date? { (v as? String).flatMap { $0.isEmpty ? nil : iso.date(from: $0) } }
+        func str(_ v: Any?) -> String { v as? String ?? "" }
+        func int(_ v: Any?) -> Int { (v as? Int) ?? Int((v as? Double) ?? 0) }
+        func dbl(_ v: Any?) -> Double { (v as? Double) ?? Double((v as? Int) ?? 0) }
+        func strs(_ v: Any?) -> [String] { v as? [String] ?? [] }
+        func rows(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+        func existing<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
+
+        var r = Result()
+        func add<T: PersistentModel>(_ model: T) { context.insert(model); r.added += 1 }
+
+        // Цели (до задач — не связываем, только создаём)
+        let goalTitles = Set(existing(Goal.self).map(\.title))
+        for g in rows("goals") where !goalTitles.contains(str(g["title"])) {
+            let goal = Goal(title: str(g["title"]))
+            goal.statusRaw = str(g["status"]).isEmpty ? goal.statusRaw : str(g["status"])
+            goal.scopeRaw = str(g["scope"]).isEmpty ? goal.scopeRaw : str(g["scope"])
+            goal.deadline = date(g["deadline"])
+            goal.milestones = strs(g["milestones"])
+            add(goal)
+        }
+        let taskKeys = Set(existing(TaskItem.self).map { $0.title + "|" + ($0.date.map { iso.string(from: $0) } ?? "") })
+        for t in rows("tasks") {
+            let key = str(t["title"]) + "|" + str(t["date"])
+            if taskKeys.contains(key) { r.skipped += 1; continue }
+            let task = TaskItem(title: str(t["title"]), notes: str(t["notes"]), date: date(t["date"]), tags: strs(t["tags"]))
+            if !str(t["status"]).isEmpty { task.statusRaw = str(t["status"]) }
+            task.stage = str(t["stage"])
+            let m = int(t["estimateMinutes"]); task.timeEstimateMinutes = m == 0 ? nil : m
+            add(task)
+        }
+        let ideaTitles = Set(existing(Idea.self).map(\.title))
+        for i in rows("ideas") where !ideaTitles.contains(str(i["title"])) {
+            let idea = Idea(title: str(i["title"]))
+            if !str(i["status"]).isEmpty { idea.statusRaw = str(i["status"]) }
+            idea.ideaDescription = str(i["description"]); idea.hypothesis = str(i["hypothesis"])
+            add(idea)
+        }
+        let dayKeys = Set(existing(HabitDay.self).map(\.dayKey))
+        for h in rows("habitDays") {
+            guard let dt = date(h["date"]) else { continue }
+            let day = HabitDay(date: dt)
+            if dayKeys.contains(day.dayKey) { r.skipped += 1; continue }
+            day.sport = h["sport"] as? Bool ?? false; day.waterWithLemon = h["water"] as? Bool ?? false
+            day.journal = h["journal"] as? Bool ?? false; day.english = h["english"] as? Bool ?? false
+            day.financeTracking = h["finance"] as? Bool ?? false; day.meditation = h["meditation"] as? Bool ?? false
+            day.reading = h["reading"] as? Bool ?? false
+            let e = int(h["energy"]); day.energyLevel = e == 0 ? nil : e
+            day.moods = strs(h["moods"])
+            add(day)
+        }
+        // Сферы: обновляем существующие по имени, новые создаём
+        let areas = existing(LifeArea.self)
+        for a in rows("lifeAreas") {
+            let name = str(a["name"])
+            if let area = areas.first(where: { $0.name == name }) {
+                if area.focus.isEmpty { area.focus = str(a["focus"]) }
+                if area.quickNotes.isEmpty { area.quickNotes = str(a["notes"]) }
+                if area.answers.isEmpty { area.answers = strs(a["answers"]) }
+                r.skipped += 1
+            } else {
+                let area = LifeArea(name: name, score: int(a["score"]))
+                area.emoji = str(a["emoji"]); area.focus = str(a["focus"]); area.quickNotes = str(a["notes"]); area.answers = strs(a["answers"])
+                add(area)
+            }
+        }
+        let noteKeys = Set(existing(Note.self).map { $0.title + "|" + iso.string(from: $0.createdAt) })
+        for n in rows("notes") where !noteKeys.contains(str(n["title"]) + "|" + str(n["date"])) {
+            let note = Note(title: str(n["title"]), body: str(n["body"]), category: str(n["category"]))
+            note.isFavorite = n["favorite"] as? Bool ?? false
+            if let d = date(n["date"]) { note.createdAt = d }
+            add(note)
+        }
+        let wishTitles = Set(existing(WishItem.self).map(\.title))
+        for w in rows("wishlist") where !wishTitles.contains(str(w["title"])) {
+            let item = WishItem(title: str(w["title"]), category: str(w["category"]))
+            let p = dbl(w["price"]); item.price = p == 0 ? nil : p
+            item.link = str(w["link"]); item.priority = str(w["priority"]); item.store = str(w["store"])
+            item.savedAmount = dbl(w["saved"]); item.isArchived = w["archived"] as? Bool ?? false; item.archiveReason = str(w["reason"])
+            add(item)
+        }
+        let weekStarts = Set(existing(WeeklyReflection.self).map(\.weekStart))
+        for w in rows("weeklyReflections") {
+            guard let ws = date(w["weekStart"]), !weekStarts.contains(ws) else { r.skipped += 1; continue }
+            let ref = WeeklyReflection(weekStart: ws)
+            ref.plus = str(w["plus"]); ref.minus = str(w["minus"]); ref.next = str(w["next"])
+            ref.brainDump = str(w["brainDump"]); ref.weekPlan = str(w["weekPlan"]); ref.answers = strs(w["answers"])
+            ref.freeWriting = str(w["freeWriting"]); ref.wishes = str(w["wishes"])
+            add(ref)
+        }
+        let monthStarts = Set(existing(MonthlyReflection.self).map(\.monthStart))
+        for m in rows("monthlyReflections") {
+            guard let ms = date(m["monthStart"]), !monthStarts.contains(ms) else { r.skipped += 1; continue }
+            let ref = MonthlyReflection(monthStart: ms)
+            ref.score = int(m["score"]); ref.focus = str(m["focus"]); ref.answers = strs(m["answers"])
+            add(ref)
+        }
+        let clientNames = Set(existing(Client.self).map(\.name))
+        for c in rows("clients") where !clientNames.contains(str(c["name"])) {
+            let client = Client(name: str(c["name"]), source: str(c["source"]), request: str(c["request"]), service: str(c["service"]))
+            if !str(c["status"]).isEmpty { client.statusRaw = str(c["status"]) }
+            client.nextContactDate = date(c["nextContact"])
+            add(client)
+            for p in c["payments"] as? [[String: Any]] ?? [] {
+                let pay = Payment(amount: dbl(p["amount"]), date: date(p["date"]) ?? .now, client: client)
+                pay.title = str(p["title"])
+                if !str(p["status"]).isEmpty { pay.statusRaw = str(p["status"]) }
+                pay.isArchived = p["archived"] as? Bool ?? false
+                context.insert(pay)
+            }
+        }
+        let tripTitles = Set(existing(Trip.self).map(\.title))
+        for t in rows("trips") where !tripTitles.contains(str(t["title"])) {
+            let trip = Trip(title: str(t["title"]), countries: str(t["countries"]), startDate: date(t["start"]), endDate: date(t["end"]))
+            if !str(t["status"]).isEmpty { trip.statusRaw = str(t["status"]) }
+            trip.budgetLines = strs(t["budgetLines"]); trip.ticketItems = strs(t["tickets"])
+            trip.bookingItems = strs(t["bookings"]); trip.itinerary = strs(t["itinerary"])
+            add(trip)
+        }
+        let courseTitles = Set(existing(Course.self).map(\.title))
+        for c in rows("courses") where !courseTitles.contains(str(c["title"])) {
+            let course = Course(title: str(c["title"]))
+            if !str(c["status"]).isEmpty { course.statusRaw = str(c["status"]) }
+            course.lessons = strs(c["lessons"]); course.materials = strs(c["materials"])
+            add(course)
+        }
+        let contentKeys = Set(existing(ContentItem.self).map { $0.topic + "|" + ($0.publishDate.map { iso.string(from: $0) } ?? "") })
+        for c in rows("content") where !contentKeys.contains(str(c["topic"]) + "|" + str(c["date"])) {
+            let item = ContentItem(topic: str(c["topic"]))
+            item.platform = str(c["platform"]); if !str(c["status"]).isEmpty { item.status = str(c["status"]) }
+            item.publishDate = date(c["date"]); item.reach = int(c["reach"]); item.followers = int(c["followers"]); item.postText = str(c["text"])
+            add(item)
+        }
+        let bookTitles = Set(existing(Book.self).map(\.title))
+        for b in rows("books") where !bookTitles.contains(str(b["title"])) {
+            let book = Book(title: str(b["title"]), author: str(b["author"]))
+            if !str(b["progress"]).isEmpty { book.progressRaw = str(b["progress"]) }
+            add(book)
+        }
+        let accessNames = Set(existing(AccessItem.self).map(\.service))
+        for a in rows("accessServices") where !accessNames.contains(str(a["service"])) {
+            let item = AccessItem(service: str(a["service"]))
+            item.login = str(a["login"]); item.website = str(a["website"])
+            add(item)
+        }
+        try? context.save()
+        return r
+    }
+}

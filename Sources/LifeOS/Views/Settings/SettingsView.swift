@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// Настройки: профиль, оформление, уведомления, данные.
 struct SettingsView: View {
@@ -11,6 +12,8 @@ struct SettingsView: View {
     @AppStorage("appearance") private var appearance = "dark"
     @State private var confirmSeed = false
     @State private var exportURL: URL?
+    @State private var importing = false
+    @State private var importMessage: String?
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
 
@@ -93,6 +96,10 @@ struct SettingsView: View {
                     Button { exportURL = DataExporter.export(modelContext) } label: {
                         Label(exportURL == nil ? "Создать копию данных (JSON)" : "Обновить копию", systemImage: "externaldrive").foregroundStyle(DS.ink)
                     }
+                    Button { importing = true } label: {
+                        Label("Восстановить из файла копии", systemImage: "arrow.down.doc").foregroundStyle(DS.ink)
+                    }
+                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(DS.green) }
                     Text("В копию входят задачи, цели, идеи, привычки, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент. Пароли из «Доступов» в копию не попадают.")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
                 }
@@ -111,6 +118,15 @@ struct SettingsView: View {
         .confirmationDialog("Добавить демо-данные к текущим?", isPresented: $confirmSeed, titleVisibility: .visible) {
             Button("Добавить") { DemoSeeder.seed(modelContext) }
             Button("Отмена", role: .cancel) {}
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            if let r = DataImporter.importBackup(from: url, into: modelContext) {
+                importMessage = "Добавлено: \(r.added), уже было: \(r.skipped)"
+                WidgetSync.refresh(modelContext)
+            } else {
+                importMessage = "Не удалось прочитать файл копии"
+            }
         }
         .onAppear(perform: ensureAssistantExists)
     }
