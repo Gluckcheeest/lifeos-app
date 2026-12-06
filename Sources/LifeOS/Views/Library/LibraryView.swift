@@ -62,21 +62,7 @@ private struct CategoriesSection: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
             ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
                 NavigationLink(value: category) {
-                    VStack(alignment: .leading, spacing: DS.s8) {
-                        Image(systemName: "folder.fill").foregroundStyle(.white.opacity(0.9)).font(.title3)
-                        Text(category.name).font(.system(.headline, weight: .semibold)).foregroundStyle(.white)
-                        Text(category.infoText).font(.footnote).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
-                    }
-                    .padding(DS.s16)
-                    .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-                    .glowTile(Gamma.forName(category.name), tl: index % 2 == 0 ? 30 : 18, tr: index % 2 == 0 ? 18 : 30, br: 30, bl: 30)
-                    .background {
-                        if let data = category.coverData {
-                            CoverImage(data: data, height: 130)
-                                .overlay(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
-                                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                        }
-                    }
+                    CategoryTile(category: category, index: index)
                 }
                 .buttonStyle(PressStyle())
                 .contextMenu {
@@ -474,4 +460,39 @@ private struct BookEditView: View {
 #Preview {
     LibraryView()
         .modelContainer(PreviewData.container)
+}
+
+/// Плитка категории: с обложкой — фото на всю плитку, подпись и счётчики на стекле; без — градиент.
+private struct CategoryTile: View {
+    let category: Category
+    let index: Int
+
+    private var viewed: Int { category.resources.filter { $0.status.group == .complete }.count }
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            if let data = category.coverData {
+                CoverImage(data: data, height: 170)
+                    .overlay(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom))
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                if category.coverData == nil {
+                    Image(systemName: "folder.fill").foregroundStyle(.white.opacity(0.9)).font(.title3)
+                    Spacer(minLength: 0)
+                }
+                Text(category.name).font(.system(.headline, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                HStack(spacing: 6) {
+                    Text("Всего: \(category.resources.count)")
+                    Text("·")
+                    Text("Просмотрено: \(viewed)").foregroundStyle(Color(red: 0.55, green: 0.85, blue: 0.6))
+                }
+                .font(.caption).foregroundStyle(.white.opacity(0.9))
+            }
+            .padding(DS.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, minHeight: 170, maxHeight: 170)
+        .glowTile(Gamma.forName(category.name), tl: index % 2 == 0 ? 30 : 18, tr: index % 2 == 0 ? 18 : 30, br: 30, bl: 30)
+        .clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: index % 2 == 0 ? 30 : 18, bottomLeading: 30, bottomTrailing: 30, topTrailing: index % 2 == 0 ? 18 : 30), style: .continuous))
+    }
 }

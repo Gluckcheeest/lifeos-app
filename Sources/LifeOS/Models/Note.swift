@@ -36,6 +36,19 @@ final class WishItem {
     @Attribute(.externalStorage) var photoData: Data?
     var isArchived: Bool = false
     var archiveReason: String = ""
+    var priority: String = ""
+    var store: String = ""
+    var targetDate: Date?
+    var savedAmount: Double = 0
+    /// «Насколько хочу», 1...5.
+    var wantLevel: Int = 3
+
+    var savedProgress: Double {
+        guard let price, price > 0 else { return 0 }
+        return min(savedAmount / price, 1)
+    }
+
+    static let priorities = ["Мечта", "Высокий", "Средний", "Низкий"]
 
     init(title: String, category: String = "") {
         self.id = UUID()

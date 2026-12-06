@@ -215,19 +215,21 @@ struct TaskEditView: View {
             }
             Divider().overlay(DS.line)
             label("Этап")
+            ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(["Планирование", "В работе", "Проверка", "Готово"], id: \.self) { s in
+                ForEach(TaskItem.stages, id: \.self) { s in
                     Button {
                         withAnimation(DS.Motion.tap) { stage = stage == s ? "" : s }
                     } label: {
                         Text(s)
                             .font(.system(.caption, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity).padding(.vertical, 9)
+                            .padding(.horizontal, 14).padding(.vertical, 9)
                             .foregroundStyle(stage == s ? DS.bg : DS.ink)
                             .background(stage == s ? DS.ink : DS.surfaceHigh, in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }
+            }
             }
             Divider().overlay(DS.line)
             HStack {

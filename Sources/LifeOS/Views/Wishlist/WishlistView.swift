@@ -61,6 +61,8 @@ struct WishlistView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title.isEmpty ? "Без названия" : item.title).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink).lineLimit(2)
                 if let p = item.price { Text(p.formatted(.number.precision(.fractionLength(0)))).font(DS.number(13)).foregroundStyle(DS.inkSoft) }
+                if !item.priority.isEmpty { Text(item.priority).font(.caption2).foregroundStyle(DS.pink) }
+                if item.price != nil && item.savedAmount > 0 { ProgressView(value: item.savedProgress).tint(DS.green) }
                 if item.isArchived && !item.archiveReason.isEmpty { Text(item.archiveReason).font(.caption2).foregroundStyle(DS.inkSoft) }
             }
             .padding(10)
@@ -86,6 +88,14 @@ struct WishEditView: View {
                 ForEach(WishItem.categories, id: \.self) { Text($0).tag($0) }
             }
             TextField("Цена", text: $priceText).keyboardType(.decimalPad)
+            Picker("Приоритет", selection: $item.priority) {
+                Text("—").tag("")
+                ForEach(WishItem.priorities, id: \.self) { Text($0).tag($0) }
+            }
+            Stepper("Насколько хочу: \(item.wantLevel)/5", value: $item.wantLevel, in: 1...5)
+            TextField("Где купить", text: $item.store)
+            DatePicker("Хочу к дате", selection: Binding(get: { item.targetDate ?? .now }, set: { item.targetDate = $0 }), displayedComponents: .date)
+            Stepper("Накоплено: \(Int(item.savedAmount))", value: $item.savedAmount, in: 0...1_000_000, step: 10)
             TextField("Ссылка", text: $item.link).textInputAutocapitalization(.never).keyboardType(.URL)
             DatePicker("Дата", selection: $item.date, displayedComponents: .date)
             TextField("Заметки", text: $item.notes, axis: .vertical)
