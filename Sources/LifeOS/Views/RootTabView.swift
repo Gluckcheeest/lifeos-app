@@ -54,6 +54,7 @@ struct RootTabView: View {
 
             quickAddButton
             TabBar(selection: $selection)
+            FlightOverlay()
         }
         .sheet(item: $quickAdd) { kind in
             NavigationStack {

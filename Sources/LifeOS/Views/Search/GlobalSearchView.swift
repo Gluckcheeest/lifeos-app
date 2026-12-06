@@ -104,21 +104,19 @@ struct GlobalSearchView: View {
                     .font(.system(.caption, weight: .bold)).tracking(0.8).foregroundStyle(.white)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(tint.gradient, in: Capsule())
-                ForEach(items) { item in
-                    row(item)
-                    if item.persistentModelID != items.last?.persistentModelID { Divider().overlay(DS.line) }
+                ForEach(Array(items.enumerated()), id: \.element.persistentModelID) { index, item in
+                    AuroraRow(gamma: Gamma.forName(title), index: index) { row(item) }
                 }
             }
-            .card()
             .appear(abs(title.hashValue) % 8)
         }
     }
 
     private func line(_ title: String, _ sub: String?) -> some View {
         HStack {
-            Text(title).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+            Text(title).foregroundStyle(.white).multilineTextAlignment(.leading)
             Spacer()
-            if let sub { Text(sub).font(.footnote).foregroundStyle(DS.inkSoft) }
+            if let sub { Text(sub).font(.footnote).foregroundStyle(.white.opacity(0.85)) }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())

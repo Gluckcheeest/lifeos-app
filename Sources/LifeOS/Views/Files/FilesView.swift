@@ -165,15 +165,16 @@ private struct FileFolderView: View {
                 }
             }
         } else {
-            HStack(spacing: DS.s12) {
-                Image(systemName: icon).foregroundStyle(.white).frame(width: 36, height: 36)
-                    .background(DS.accentGradient, in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
-                Text(item.name).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(1)
-                Spacer()
-                if let tag = item.tag, !tag.isEmpty { Chip(text: tag, color: DS.purple) }
-                if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(DS.yellow) }
+            AuroraRow(gamma: item.isFavorite ? .energy : (item.isDocument ? .ideas : .goals), index: abs(item.name.hashValue) % 4) {
+                HStack(spacing: DS.s12) {
+                    Image(systemName: icon).frame(width: 36, height: 36)
+                        .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                    Text(item.name).font(.system(.body, weight: .medium)).lineLimit(1)
+                    Spacer()
+                    if let tag = item.tag, !tag.isEmpty { Chip(text: tag, color: .white, onGlow: true) }
+                    if item.isFavorite { Image(systemName: "star.fill") }
+                }
             }
-            .card(padding: 12)
         }
     }
 

@@ -20,8 +20,8 @@ struct TripPlanSection: View {
             budget
             checklist("Что взять: вещи", $trip.packThings)
             checklist("Что взять: документы", $trip.packDocs)
-            TextArea(title: "Список мест", text: $trip.placesText, minHeight: 70).card().appear(1)
-            TextArea(title: "Список заведений", text: $trip.venuesText, minHeight: 70).card().appear(2)
+            TextArea(title: "Список мест", text: $trip.placesText, minHeight: 70).auroraPanel(.trips, index: 1).appear(1)
+            TextArea(title: "Список заведений", text: $trip.venuesText, minHeight: 70).auroraPanel(.goals, index: 2).appear(2)
             itinerary
         }
         .onDisappear { try? modelContext.save() }
@@ -38,7 +38,7 @@ struct TripPlanSection: View {
             TextField("Ссылка на билеты", text: $trip.ticketsURLString)
                 .textInputAutocapitalization(.never).keyboardType(.URL).font(.subheadline)
         }
-        .card().appear(3)
+        .auroraPanel(.trips, index: 3).appear(3)
     }
 
     private func lineParts(_ line: String) -> (String, String) {
@@ -73,7 +73,7 @@ struct TripPlanSection: View {
                 }
             }
         }
-        .card().appear(4)
+        .auroraPanel(.goals, index: 4).appear(4)
     }
 
     private func amountBinding(_ i: Int) -> Binding<String> {
@@ -116,7 +116,7 @@ struct TripPlanSection: View {
             }
             AddLineField(placeholder: "Добавить") { text in list.wrappedValue.append("0|" + text) }
         }
-        .card().appear(5)
+        .auroraPanel(.trips, index: 5).appear(5)
     }
 
     private var itinerary: some View {
@@ -127,7 +127,7 @@ struct TripPlanSection: View {
             }
             Button("Добавить день") { trip.itinerary = padded() + [""] }.font(.subheadline)
         }
-        .card().appear(6)
+        .auroraPanel(.goals, index: 6).appear(6)
     }
 
     private var dayCount: Int { max(trip.itinerary.count, 4) }
@@ -196,6 +196,6 @@ struct LinkList: View {
             }
             .font(.subheadline)
         }
-        .card()
+        .auroraPanel(.trips, index: 3)
     }
 }

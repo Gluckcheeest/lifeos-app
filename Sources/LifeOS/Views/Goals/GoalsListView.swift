@@ -343,6 +343,7 @@ struct GoalEditView: View {
         if existingGoal == nil { modelContext.insert(goal) }
         try? modelContext.save()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Цель сохранена", icon: "target")
         dismiss()
     }
 }

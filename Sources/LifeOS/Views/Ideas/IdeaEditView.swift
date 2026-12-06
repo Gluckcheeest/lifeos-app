@@ -315,6 +315,7 @@ struct IdeaEditView: View {
         if existingIdea == nil { modelContext.insert(idea) }
         try? modelContext.save()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Идея сохранена", icon: "lightbulb.fill")
         dismiss()
     }
 }

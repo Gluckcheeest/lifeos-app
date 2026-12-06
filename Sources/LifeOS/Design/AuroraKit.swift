@@ -137,3 +137,67 @@ struct AuroraBanner: View {
         .appear(0)
     }
 }
+
+extension View {
+    /// Панель в стиле Авроры для блоков с полями ввода: градиентная плитка, внутри тёмная схема для читаемости.
+    func auroraPanel(_ gamma: Gamma, index: Int = 0) -> some View {
+        let even = index % 2 == 0
+        return self
+            .environment(\.colorScheme, .dark)
+            .padding(DS.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glowTile(gamma, tl: even ? 26 : 14, tr: even ? 14 : 26, br: 26, bl: 26)
+    }
+}
+
+/// Центр «полёта» записи: после сохранения плашка вылетает к кнопке «+».
+@Observable
+final class FlightCenter {
+    static let shared = FlightCenter()
+    var token = 0
+    var title = ""
+    var icon = "checkmark"
+
+    func fire(_ title: String, icon: String = "checkmark") {
+        self.title = title
+        self.icon = icon
+        token += 1
+    }
+}
+
+struct FlightOverlay: View {
+    private let center = FlightCenter.shared
+    @State private var visible = false
+    @State private var flying = false
+
+    var body: some View {
+        ZStack {
+            if visible {
+                HStack(spacing: 8) {
+                    Image(systemName: center.icon).font(.system(size: 15, weight: .bold))
+                    Text(center.title).font(.system(.subheadline, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(DS.accentGradient, in: Capsule())
+                .shadow(color: DS.accent.opacity(0.5), radius: 18, y: 8)
+                .scaleEffect(flying ? 0.18 : 1)
+                .offset(x: flying ? 150 : 0, y: flying ? 290 : 0)
+                .opacity(flying ? 0 : 1)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: center.token) { _, _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                flying = false
+                withAnimation(.spring(duration: 0.35, bounce: 0.25)) { visible = true }
+                try? await Task.sleep(nanoseconds: 650_000_000)
+                withAnimation(.easeIn(duration: 0.55)) { flying = true }
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                visible = false
+            }
+        }
+    }
+}

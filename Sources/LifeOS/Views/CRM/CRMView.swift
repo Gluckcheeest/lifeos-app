@@ -303,6 +303,7 @@ private struct ClientEditView: View {
         try? modelContext.save()
         NotificationManager.shared.scheduleClientContact(id: client.id, name: client.name, date: client.nextContactDate)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Клиент сохранён", icon: "person.fill")
         dismiss()
     }
 }

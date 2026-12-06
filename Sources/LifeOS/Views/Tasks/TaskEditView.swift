@@ -361,6 +361,7 @@ struct TaskEditView: View {
             date: task.status.group == .complete ? nil : task.date
         )
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Задача добавлена", icon: "checkmark")
         dismiss()
     }
 
