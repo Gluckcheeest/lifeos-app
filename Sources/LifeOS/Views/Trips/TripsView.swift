@@ -67,6 +67,13 @@ private struct TripCard: View {
         .padding(DS.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glowTile(.trips, tl: 30, tr: 30, br: 30, bl: 14)
+        .background {
+            if let data = trip.coverData {
+                CoverImage(data: data, height: 140)
+                    .overlay(LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom))
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            }
+        }
     }
 }
 

@@ -238,6 +238,21 @@ private struct MoodPickerSheet: View {
                 .padding(DS.s16)
             }
             .warmScreen()
+            .safeAreaInset(edge: .bottom) {
+                DisclosureGroup("Пояснение цветов / категорий") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(MoodGroup.allCases) { g in
+                            HStack(spacing: 8) {
+                                Circle().fill(g.color).frame(width: 10, height: 10)
+                                Text(g.title).font(.footnote).foregroundStyle(DS.ink)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                }
+                .padding(DS.s12)
+                .background(.ultraThinMaterial)
+            }
             .navigationTitle("Настроение")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

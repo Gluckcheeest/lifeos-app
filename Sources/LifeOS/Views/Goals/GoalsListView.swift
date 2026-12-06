@@ -128,6 +128,13 @@ private struct GoalCard: View {
         .padding(DS.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glowTile(goal.status.group == .complete ? .money : .goals, tl: 28, tr: 28, br: 40, bl: 28)
+        .background {
+            if let data = goal.coverData {
+                CoverImage(data: data, height: 140)
+                    .overlay(LinearGradient(colors: [.black.opacity(0.15), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom))
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            }
+        }
     }
 }
 

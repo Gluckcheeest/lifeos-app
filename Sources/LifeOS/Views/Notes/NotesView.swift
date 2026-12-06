@@ -26,7 +26,12 @@ struct NotesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Заметки", subtitle: "\(notes.count) записей") {
-                    CircleIconButton(systemImage: "plus") { newNote(Note.categories[0]) }
+                    Menu {
+                        ForEach(Note.categories, id: \.self) { c in Button(c) { newNote(c) } }
+                    } label: {
+                        Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(DS.ink)
+                            .frame(width: 40, height: 40).background(.ultraThinMaterial, in: Circle())
+                    }
                 }
                 chips
                 if shown.isEmpty { EmptyHint(systemImage: "note.text", text: "Заметок пока нет.").card() }

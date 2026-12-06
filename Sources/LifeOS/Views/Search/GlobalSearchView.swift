@@ -9,6 +9,11 @@ struct GlobalSearchView: View {
     @Query private var resources: [Resource]
     @Query private var trips: [Trip]
     @Query private var clients: [Client]
+    @Query private var notes: [Note]
+    @Query private var wishes: [WishItem]
+    @Query private var courses: [Course]
+    @Query private var contents: [ContentItem]
+    @Query private var areas: [LifeArea]
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -22,8 +27,14 @@ struct GlobalSearchView: View {
     private var foundTrips: [Trip] { trips.filter { hit($0.title) } }
     private var foundClients: [Client] { clients.filter { hit($0.name) } }
 
+    private var foundNotes: [Note] { notes.filter { hit($0.title, $0.body) } }
+    private var foundWishes: [WishItem] { wishes.filter { hit($0.title, $0.notes) } }
+    private var foundCourses: [Course] { courses.filter { hit($0.title) } }
+    private var foundContents: [ContentItem] { contents.filter { hit($0.topic, $0.postText) } }
+    private var foundAreas: [LifeArea] { areas.filter { hit($0.name) } }
+
     private var isEmpty: Bool {
-        foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
+        foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
     }
 
     var body: some View {
@@ -40,7 +51,7 @@ struct GlobalSearchView: View {
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
 
                 if q.isEmpty {
-                    EmptyHint(systemImage: "magnifyingglass", text: "Поиск по задачам, целям, идеям, ресурсам, поездкам и клиентам")
+                    EmptyHint(systemImage: "magnifyingglass", text: "Поиск по задачам, целям, идеям, ресурсам, поездкам, клиентам, заметкам и желаниям")
                 } else if isEmpty {
                     EmptyHint(systemImage: "questionmark.circle", text: "Ничего не найдено")
                 } else {
@@ -56,6 +67,11 @@ struct GlobalSearchView: View {
                     group("Ресурсы", "books.vertical", DS.blue, foundResources) { r in line(r.title, nil) }
                     group("Поездки", "airplane", DS.purple, foundTrips) { t in line(t.title, nil) }
                     group("Клиенты", "person.2", DS.pink, foundClients) { c in line(c.name, nil) }
+                    group("Заметки", "note.text", DS.blue, foundNotes) { n in line(n.title.isEmpty ? "Без названия" : n.title, n.category) }
+                    group("Wishlist", "gift", DS.pink, foundWishes) { w in line(w.title, w.category) }
+                    group("Курсы", "graduationcap", DS.blue, foundCourses) { c in line(c.title, c.statusRaw) }
+                    group("Контент", "mic", DS.pink, foundContents) { c in line(c.topic, c.status) }
+                    group("Сферы жизни", "chart.pie", DS.green, foundAreas) { a in line(a.name, nil) }
                 }
             }
             .padding(.horizontal, DS.s16)
