@@ -83,6 +83,18 @@ enum DemoSeeder {
         let client = Client(name: "Студия «Север»", telegram: "@sever", status: .newLead, source: "Telegram", request: "Нужен сайт школы", service: "Сайт")
         context.insert(client)
 
+        let paid = Payment(amount: 300, date: day(-10), client: client)
+        paid.title = "Предоплата за сайт"; paid.kind = .prepay; paid.status = .paid; paid.tag = "Консультация"
+        context.insert(paid)
+        let due = Payment(amount: 450, date: day(-2), client: client)
+        due.title = "Вторая часть"; due.kind = .second; due.status = .unpaid; due.dueDate = day(-1)
+        context.insert(due)
+        let review = ClientReview(title: "Отзыв по сайту", client: client)
+        review.q1 = "Всё прошло быстро и по делу."; review.sources = ["INSTAGRAM"]
+        context.insert(review)
+        context.insert(Achievement(title: "Запустил первую версию курса", type: "Работа", date: day(-5), details: "Первые студенты зашли на платформу"))
+        context.insert(Achievement(title: "30 дней без пропусков зала", type: "Спорт", date: day(-20)))
+
         // Привычки и настроение за 14 дней
         let moodPool = ["СПОКОЙСТВИЕ", "ПРОДУКТИВНОСТЬ", "РАДОСТЬ", "УСТАЛОСТЬ", "СОСРЕДОТОЧЕННОСТЬ", "ТРЕВОЖНОСТЬ", "ВДОХНОВЕНИЕ", "РАЗДРАЖЕНИЕ", "МОТИВАЦИЯ"]
         for offset in -13...0 {

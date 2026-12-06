@@ -21,6 +21,9 @@ final class Client {
     @Relationship(deleteRule: .cascade, inverse: \Payment.client)
     var payments: [Payment] = []
 
+    @Relationship(deleteRule: .nullify, inverse: \ClientReview.client)
+    var reviews: [ClientReview] = []
+
     init(
         name: String,
         email: String = "",
@@ -48,17 +51,22 @@ final class Client {
 
     /// "Деньги" (ТЗ §4.4) — rollup sum of linked payments.
     var totalPaid: Double {
-        payments.reduce(0) { $0 + $1.amount }
+        payments.filter { $0.status == .paid }.reduce(0) { $0 + $1.amount }
     }
 }
 
-/// A single payment linked to a client, backing the "Деньги" rollup.
+/// Оплата клиента: вид, статус, тег, срок (Notion «Оплаты»).
 @Model
 final class Payment {
     var id: UUID
+    var title: String = ""
     var amount: Double
     var date: Date
     var note: String
+    var kindRaw: String = PaymentKind.full.rawValue
+    var statusRaw: String = PaymentStatus.paid.rawValue
+    var tag: String = ""
+    var dueDate: Date?
     var client: Client?
 
     init(amount: Double, date: Date = .now, note: String = "", client: Client? = nil) {
@@ -67,6 +75,103 @@ final class Payment {
         self.date = date
         self.note = note
         self.client = client
+    }
+
+    var kind: PaymentKind {
+        get { PaymentKind(rawValue: kindRaw) ?? .full }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    var status: PaymentStatus {
+        get { PaymentStatus(rawValue: statusRaw) ?? .paid }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    var isOverdue: Bool {
+        guard status != .paid, let dueDate else { return false }
+        return dueDate < Calendar.current.startOfDay(for: .now)
+    }
+
+    var displayTitle: String {
+        if !title.isEmpty { return title }
+        if !note.isEmpty { return note }
+        return kind.title
+    }
+}
+
+enum PaymentKind: String, CaseIterable, Identifiable {
+    case wayforpay, prepay, full, second, extra
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .wayforpay: return "Wayforpay"
+        case .prepay: return "Предоплата"
+        case .full: return "Полная"
+        case .second: return "Вторая"
+        case .extra: return "Доплата"
+        }
+    }
+}
+
+enum PaymentStatus: String, CaseIterable, Identifiable {
+    case unpaid, planned, inProgress, paid
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .unpaid: return "Не оплачено"
+        case .planned: return "Запланировано"
+        case .inProgress: return "В процессе"
+        case .paid: return "Оплачено"
+        }
+    }
+}
+
+/// Отзыв клиента: 5 вопросов, источник, статус (Notion «Отзывы»).
+@Model
+final class ClientReview {
+    var id: UUID
+    var title: String = ""
+    var q1: String = ""
+    var q2: String = ""
+    var q3: String = ""
+    var q4: String = ""
+    var q5: String = ""
+    var sourcesRaw: String = ""
+    var statusRaw: String = ReviewStatus.new.rawValue
+    var createdAt: Date
+    var client: Client?
+
+    init(title: String = "", client: Client? = nil) {
+        self.id = UUID()
+        self.title = title
+        self.client = client
+        self.createdAt = .now
+    }
+
+    var status: ReviewStatus {
+        get { ReviewStatus(rawValue: statusRaw) ?? .new }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    var sources: [String] {
+        get { sourcesRaw.split(separator: ",").map(String.init) }
+        set { sourcesRaw = newValue.joined(separator: ",") }
+    }
+
+    var answers: [String] { [q1, q2, q3, q4, q5] }
+
+    var preview: String { answers.first(where: { !$0.isEmpty }) ?? "" }
+}
+
+enum ReviewStatus: String, CaseIterable, Identifiable {
+    case new, published, archive
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .new: return "Новый"
+        case .published: return "Опубликовано"
+        case .archive: return "Архив"
+        }
     }
 }
 

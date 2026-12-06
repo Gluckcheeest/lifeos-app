@@ -86,7 +86,7 @@ private struct ClientDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var isPresentingNewPayment = false
     @State private var isEditing = false
-    @State private var newPaymentAmount = ""
+    @State private var editingPayment: Payment?
 
     var body: some View {
         ScrollView {
@@ -126,14 +126,20 @@ private struct ClientDetailView: View {
                         PillButton(title: "Добавить", systemImage: "plus") { isPresentingNewPayment = true }
                     }
                     ForEach(client.payments.sorted(by: { $0.date > $1.date })) { payment in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(payment.note.isEmpty ? "Оплата" : payment.note).font(.subheadline)
-                                Text(payment.date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated).year())).font(.caption).foregroundStyle(DS.inkSoft)
+                        Button { editingPayment = payment } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(payment.displayTitle).font(.subheadline).foregroundStyle(DS.ink)
+                                    HStack(spacing: 6) {
+                                        Chip(text: payment.status.title, color: PaymentsView.tint(payment.status))
+                                        if payment.isOverdue { Chip(text: "Просрочено", color: DS.red, filled: true) }
+                                    }
+                                }
+                                Spacer()
+                                Text(payment.amount.formatted(.currency(code: "EUR"))).font(DS.number(15)).foregroundStyle(DS.ink)
                             }
-                            Spacer()
-                            Text(payment.amount.formatted(.currency(code: "EUR"))).font(DS.number(15))
                         }
+                        .buttonStyle(.plain)
                     }
                     Divider().overlay(DS.line)
                     HStack {
@@ -151,11 +157,8 @@ private struct ClientDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Изменить") { isEditing = true } } }
         .sheet(isPresented: $isEditing) { NavigationStack { ClientEditView(client: client) } }
-        .alert("Новая оплата", isPresented: $isPresentingNewPayment) {
-            TextField("Сумма (EUR)", text: $newPaymentAmount).keyboardType(.decimalPad)
-            Button("Отмена", role: .cancel) { newPaymentAmount = "" }
-            Button("Добавить", action: addPayment)
-        }
+        .sheet(isPresented: $isPresentingNewPayment) { NavigationStack { PaymentEditView(payment: nil, client: client) } }
+        .sheet(item: $editingPayment) { payment in NavigationStack { PaymentEditView(payment: payment, client: client) } }
     }
 
     @ViewBuilder private func info(_ t: String, _ v: String) -> some View {
@@ -165,13 +168,6 @@ private struct ClientDetailView: View {
                 Text(v).font(.subheadline)
             }
         }
-    }
-
-    private func addPayment() {
-        guard let amount = Double(newPaymentAmount.replacingOccurrences(of: ",", with: ".")) else { return }
-        modelContext.insert(Payment(amount: amount, client: client))
-        try? modelContext.save()
-        newPaymentAmount = ""
     }
 }
 

@@ -20,6 +20,9 @@ final class LifeArea {
     @Relationship(deleteRule: .nullify, inverse: \Idea.lifeArea)
     var ideas: [Idea] = []
 
+    @Relationship(deleteRule: .nullify, inverse: \Achievement.lifeArea)
+    var achievements: [Achievement] = []
+
     init(name: String, score: Int = 5, isArchived: Bool = false) {
         self.id = UUID()
         self.name = name

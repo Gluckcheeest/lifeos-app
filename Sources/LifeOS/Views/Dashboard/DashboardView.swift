@@ -90,45 +90,50 @@ struct DashboardView: View {
         return VStack(spacing: DS.s12) {
             HStack(spacing: DS.s12) {
                 NavigationLink { HabitsTodayView().warmScreen() } label: {
-                    tile(title: "Привычки", value: Int((habitToday?.progress ?? 0) * 100), unit: "%", progress: habitToday?.progress ?? 0, color: DS.accent, icon: "flame.fill")
+                    tile(title: "Привычки", value: Int((habitToday?.progress ?? 0) * 100), unit: "%", progress: habitToday?.progress ?? 0, gamma: .habits, icon: "flame.fill", tl: 30, tr: 30, br: 30, bl: 14)
                 }.buttonStyle(PressStyle())
-                tile(title: "Задачи", value: doneToday.count, unit: "/\(total)", progress: taskProgress, color: DS.green, icon: "checkmark.seal.fill")
+                tile(title: "Задачи", value: doneToday.count, unit: "/\(total)", progress: taskProgress, gamma: .tasks, icon: "checkmark.seal.fill", tl: 30, tr: 14, br: 44, bl: 30)
             }
             HStack(spacing: DS.s12) {
-                miniStat(icon: "bolt.fill", title: "Энергия", value: EnergyLevel.emoji(habitToday?.energyLevel), tint: DS.yellow)
-                miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", tint: DS.blue)
-                miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", tint: DS.purple)
+                miniStat(icon: "bolt.fill", title: "Энергия", value: EnergyLevel.emoji(habitToday?.energyLevel), gamma: .energy, tl: 22, tr: 22, br: 22, bl: 36)
+                miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", gamma: .goals, tl: 22, tr: 36, br: 22, bl: 22)
+                miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", gamma: .ideas, tl: 36, tr: 22, br: 22, bl: 22)
             }
         }
     }
 
-    private func tile(title: String, value: Int, unit: String, progress: Double, color: Color, icon: String) -> some View {
+    private func tile(title: String, value: Int, unit: String, progress: Double, gamma: Gamma, icon: String, tl: CGFloat, tr: CGFloat, br: CGFloat, bl: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: DS.s12) {
-            HStack {
-                Image(systemName: icon).foregroundStyle(color).symbolEffect(.bounce, value: value)
-                Text(title.uppercased()).font(.system(.caption2, weight: .bold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+            HStack(spacing: 6) {
+                Image(systemName: icon).symbolEffect(.bounce, value: value)
+                Text(title).font(.system(.footnote, weight: .semibold))
             }
+            .foregroundStyle(.white.opacity(0.9))
             ZStack {
-                ProgressRing(value: progress, lineWidth: 9, color: color)
+                ProgressRing(value: progress, lineWidth: 9, color: .white)
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
                     Text("\(value)").font(DS.number(30)).contentTransition(.numericText(value: Double(value)))
-                    Text(unit).font(.system(.caption, weight: .semibold)).foregroundStyle(DS.inkSoft)
+                    Text(unit).font(.system(.caption, weight: .semibold)).opacity(0.8)
                 }
-                .foregroundStyle(DS.ink)
+                .foregroundStyle(.white)
             }
             .frame(height: 104)
             .frame(maxWidth: .infinity)
         }
-        .card()
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(gamma, tl: tl, tr: tr, br: br, bl: bl)
     }
 
-    private func miniStat(icon: String, title: String, value: String, tint: Color) -> some View {
+    private func miniStat(icon: String, title: String, value: String, gamma: Gamma, tl: CGFloat, tr: CGFloat, br: CGFloat, bl: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint)
-            Text(value).font(DS.number(22)).foregroundStyle(DS.ink).lineLimit(1)
-            Text(title).font(.caption).foregroundStyle(DS.inkSoft)
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+            Text(value).font(DS.number(24)).foregroundStyle(.white).lineLimit(1)
+            Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
         }
-        .card(padding: DS.s12)
+        .padding(DS.s12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(gamma, tl: tl, tr: tr, br: br, bl: bl)
     }
 
     // MARK: Просроченные

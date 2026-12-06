@@ -18,6 +18,8 @@ enum PreviewData {
             FileItem.self,
             Client.self,
             Payment.self,
+        ClientReview.self,
+        Achievement.self,
             Trip.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)

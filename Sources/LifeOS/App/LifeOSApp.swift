@@ -5,7 +5,7 @@ import SwiftData
 struct LifeOSApp: App {
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("appearance") private var appearance = "dark"
 
     var body: some Scene {
         WindowGroup {
@@ -43,6 +43,8 @@ enum AppModelContainer {
         FileItem.self,
         Client.self,
         Payment.self,
+        ClientReview.self,
+        Achievement.self,
         Trip.self,
     ])
 

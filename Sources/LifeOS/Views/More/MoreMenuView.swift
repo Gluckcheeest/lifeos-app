@@ -5,7 +5,7 @@ struct MoreMenuView: View {
     @AppStorage("crmEnabled") private var crmEnabled = false
 
     private var items: [MoreDestination] {
-        MoreDestination.allCases.filter { $0 != .crm || crmEnabled }
+        MoreDestination.allCases.filter { !$0.needsCRM || crmEnabled }
     }
 
     var body: some View {
@@ -55,6 +55,9 @@ struct MoreMenuView: View {
             case .focus: FocusTimerView().warmScreen()
             case .review: WeeklyReviewView().warmScreen()
             case .crm: CRMView().warmScreen()
+            case .payments: PaymentsView().warmScreen()
+            case .reviews: ReviewsView().warmScreen()
+            case .achievements: AchievementsView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
         }
@@ -62,8 +65,10 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case search, calendar, focus, review, habits, library, lifeAreas, files, trips, crm, settings
+    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, settings
     var id: String { rawValue }
+
+    var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
 
     var title: String {
         switch self {
@@ -73,6 +78,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return "Файлы"
         case .trips: return "Путешествия"
         case .crm: return "CRM"
+        case .payments: return "Оплаты"
+        case .reviews: return "Отзывы"
+        case .achievements: return "Достижения"
         case .search: return "Поиск"
         case .calendar: return "Календарь"
         case .focus: return "Фокус"
@@ -88,7 +96,10 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .lifeAreas: return "Баланс жизни"
         case .files: return "Документы и папки"
         case .trips: return "Планы поездок"
-        case .crm: return "Клиенты и оплаты"
+        case .crm: return "Клиенты и воронка"
+        case .payments: return "Деньги и просрочки"
+        case .reviews: return "Отзывы клиентов"
+        case .achievements: return "Стена побед"
         case .search: return "Всё в одном месте"
         case .calendar: return "Задачи по месяцам"
         case .focus: return "Таймер помодоро"
@@ -105,6 +116,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return "folder"
         case .trips: return "airplane"
         case .crm: return "person.2"
+        case .payments: return "eurosign.circle"
+        case .reviews: return "text.bubble"
+        case .achievements: return "star"
         case .search: return "magnifyingglass"
         case .calendar: return "calendar"
         case .focus: return "timer"
@@ -121,6 +135,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .files: return DS.brown
         case .trips: return DS.purple
         case .crm: return DS.pink
+        case .payments: return DS.green
+        case .reviews: return DS.yellow
+        case .achievements: return DS.accent
         case .search: return DS.yellow
         case .calendar: return DS.red
         case .focus: return DS.accent

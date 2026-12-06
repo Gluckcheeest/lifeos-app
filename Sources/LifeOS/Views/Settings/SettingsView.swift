@@ -7,7 +7,7 @@ struct SettingsView: View {
     @Query private var assistants: [PersonalAssistant]
     @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
     @AppStorage("crmEnabled") private var crmEnabled = false
-    @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("appearance") private var appearance = "dark"
     @State private var confirmSeed = false
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }

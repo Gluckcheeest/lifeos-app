@@ -20,13 +20,13 @@ enum DS {
         })
     }
 
-    static let bg = dynamic(light: 0xF5EFE6, dark: 0x181411)
-    static let surface = dynamic(light: 0xFFFBF5, dark: 0x241F1A)
-    static let surfaceHigh = dynamic(light: 0xEFE7DA, dark: 0x2F2922)
-    static let line = dynamic(light: 0xE4DACB, dark: 0x3A332B)
-    static let ink = dynamic(light: 0x2B241E, dark: 0xF4EDE3)
-    static let inkSoft = dynamic(light: 0x8C8073, dark: 0xA39786)
-    static let accent = dynamic(light: 0xD2662C, dark: 0xE88A4F)
+    static let bg = dynamic(light: 0xF5EFE6, dark: 0x0C0A12)
+    static let surface = dynamic(light: 0xFFFBF5, dark: 0x17142A)
+    static let surfaceHigh = dynamic(light: 0xEFE7DA, dark: 0x252140)
+    static let line = dynamic(light: 0xE4DACB, dark: 0x2B2744)
+    static let ink = dynamic(light: 0x2B241E, dark: 0xF6F2FC)
+    static let inkSoft = dynamic(light: 0x8C8073, dark: 0xA79FBA)
+    static let accent = dynamic(light: 0xD2662C, dark: 0xFF8A40)
 
     static let green = dynamic(light: 0x5E9A6B, dark: 0x79B787)
     static let blue = dynamic(light: 0x5A84B3, dark: 0x7FA6D2)
@@ -84,9 +84,9 @@ struct WarmBackground: View {
     private var colors: [Color] {
         if scheme == .dark {
             return [
-                Color(red: 0.10, green: 0.08, blue: 0.07), Color(red: 0.22, green: 0.10, blue: 0.08), Color(red: 0.12, green: 0.09, blue: 0.16),
-                Color(red: 0.16, green: 0.09, blue: 0.10), Color(red: 0.09, green: 0.07, blue: 0.08), Color(red: 0.18, green: 0.10, blue: 0.22),
-                Color(red: 0.08, green: 0.07, blue: 0.08), Color(red: 0.10, green: 0.14, blue: 0.20), Color(red: 0.12, green: 0.08, blue: 0.08)
+                Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.20, green: 0.08, blue: 0.14), Color(red: 0.07, green: 0.06, blue: 0.16),
+                Color(red: 0.10, green: 0.05, blue: 0.12), Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.16, green: 0.07, blue: 0.20),
+                Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.06, green: 0.10, blue: 0.20), Color(red: 0.12, green: 0.06, blue: 0.10)
             ]
         }
         return [
@@ -356,5 +356,61 @@ extension StatusGroup {
         case .inProgress: return DS.yellow
         case .complete: return DS.green
         }
+    }
+}
+
+
+// MARK: - Аврора: гаммы доменов и плитки со свечением
+
+enum Gamma {
+    case habits, tasks, goals, ideas, energy, money
+
+    var colors: [Color] {
+        switch self {
+        case .habits: return [Color(red: 0.42, green: 0.35, blue: 0.62), Color(red: 0.88, green: 0.44, blue: 0.37)]
+        case .tasks: return [Color(red: 0.62, green: 0.35, blue: 0.75), Color(red: 0.88, green: 0.42, blue: 0.62)]
+        case .goals: return [Color(red: 0.22, green: 0.32, blue: 0.80), Color(red: 0.36, green: 0.55, blue: 0.95)]
+        case .ideas: return [Color(red: 0.10, green: 0.55, blue: 0.55), Color(red: 0.40, green: 0.80, blue: 0.62)]
+        case .energy: return [Color(red: 0.90, green: 0.45, blue: 0.20), Color(red: 0.95, green: 0.72, blue: 0.30)]
+        case .money: return [Color(red: 0.10, green: 0.50, blue: 0.40), Color(red: 0.55, green: 0.80, blue: 0.40)]
+        }
+    }
+
+    var glow: Color {
+        switch self {
+        case .habits: return Color(red: 0.10, green: 0.04, blue: 0.06)
+        case .tasks: return Color(red: 0.16, green: 0.03, blue: 0.14)
+        case .goals: return Color(red: 0.88, green: 0.42, blue: 0.24)
+        case .ideas: return Color(red: 0.03, green: 0.14, blue: 0.14)
+        case .energy: return Color(red: 0.30, green: 0.08, blue: 0.02)
+        case .money: return Color(red: 0.02, green: 0.14, blue: 0.10)
+        }
+    }
+}
+
+struct GlowBackground: View {
+    let gamma: Gamma
+    let corners: RectangleCornerRadii
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)
+        shape
+            .fill(LinearGradient(colors: gamma.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(
+                RadialGradient(
+                    colors: [gamma.glow.opacity(0.9), gamma.glow.opacity(0)],
+                    center: UnitPoint(x: 0.78, y: 0.72), startRadius: 0, endRadius: 110
+                )
+                .clipShape(shape)
+            )
+            .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+            .shadow(color: gamma.colors[1].opacity(0.30), radius: 16, y: 8)
+    }
+}
+
+extension View {
+    func glowTile(_ gamma: Gamma, tl: CGFloat = 26, tr: CGFloat = 26, br: CGFloat = 26, bl: CGFloat = 26) -> some View {
+        let corners = RectangleCornerRadii(topLeading: tl, bottomLeading: bl, bottomTrailing: br, topTrailing: tr)
+        return background(GlowBackground(gamma: gamma, corners: corners))
     }
 }
