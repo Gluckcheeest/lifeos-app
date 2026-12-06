@@ -147,17 +147,29 @@ private struct FileFolderView: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ item: FileItem, icon: String, tint: Color, chevron: Bool) -> some View {
-        HStack(spacing: DS.s12) {
-            Image(systemName: icon).foregroundStyle(tint).frame(width: 36, height: 36)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
-            Text(item.name).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(1)
-            Spacer()
-            if let tag = item.tag, !tag.isEmpty { Chip(text: tag, color: DS.purple) }
-            if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(DS.yellow) }
-            if chevron { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft) }
+        if chevron {
+            AuroraRow(gamma: Gamma.forName(item.name), index: abs(item.name.hashValue) % 4) {
+                HStack(spacing: DS.s12) {
+                    Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(width: 36, height: 36)
+                        .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                    Text(item.name).font(.system(.body, weight: .semibold)).lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote).opacity(0.85)
+                }
+            }
+        } else {
+            HStack(spacing: DS.s12) {
+                Image(systemName: icon).foregroundStyle(.white).frame(width: 36, height: 36)
+                    .background(DS.accentGradient, in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                Text(item.name).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(1)
+                Spacer()
+                if let tag = item.tag, !tag.isEmpty { Chip(text: tag, color: DS.purple) }
+                if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(DS.yellow) }
+            }
+            .card(padding: 12)
         }
-        .card(padding: 12)
     }
 
     private func addLink() {
