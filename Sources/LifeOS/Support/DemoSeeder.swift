@@ -116,6 +116,41 @@ enum DemoSeeder {
             h.moods = [moodPool[seed % moodPool.count], moodPool[(seed + 3) % moodPool.count]]
             context.insert(h)
         }
+        seedExtras(context)
         try? context.save()
+    }
+
+    private static func seedExtras(_ context: ModelContext) {
+        let week = WeeklyReflection(weekStart: WeeklyReflection.monday(of: .now))
+        week.plus = "Закончил дизайн главной"; week.minus = "Мало сна"; week.next = "Собрать пачку фич"
+        context.insert(week)
+        let month = MonthlyReflection(monthStart: MonthlyReflection.firstOfMonth(.now))
+        month.score = 7; month.focus = "Запуск приложения"
+        context.insert(month)
+
+        let n1 = Note(title: "Про фокус", body: "Один главный шаг в день.", category: "Саморефлексия")
+        let n2 = Note(title: "Благодарность", body: Note.gratitudeTemplate, category: "Ежедневная благодарность")
+        n2.isFavorite = true
+        context.insert(n1); context.insert(n2)
+
+        let w1 = WishItem(title: "Блокнот Moleskine", category: "Канцелярия"); w1.price = 25
+        let w2 = WishItem(title: "Наушники", category: "Техника"); w2.price = 300
+        let w3 = WishItem(title: "Книга по дизайну", category: "Книги"); w3.isArchived = true; w3.archiveReason = "Подарили"
+        context.insert(w1); context.insert(w2); context.insert(w3)
+
+        let a = AccessItem(service: "Notion"); a.login = "me@example.com"; a.twoFactor = "Приложение"
+        context.insert(a)
+
+        let c = Course(title: "Курс по маркетингу")
+        c.lessons = ["1|Введение", "0|Аналитика", "0|Воронки"]
+        c.materials = ["0|Конспект"]
+        context.insert(c)
+
+        let p1 = ContentPlatform(name: "инстаграм"); p1.frequency = "2 поста, 2 reels, 4 сторителлинга в неделю"
+        let p2 = ContentPlatform(name: "телеграм")
+        context.insert(p1); context.insert(p2)
+        let ci = ContentItem(topic: "Как я планирую неделю"); ci.platform = "инстаграм"; ci.contentType = "Reels"
+        ci.reach = 1200; ci.followers = 24
+        context.insert(ci)
     }
 }

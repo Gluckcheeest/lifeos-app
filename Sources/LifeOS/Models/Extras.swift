@@ -35,6 +35,8 @@ final class Course {
     var endDate: Date?
     /// Уроки: «1|название» (пройден) / «0|название».
     var lessons: [String] = []
+    /// Материалы к обучению: «1|название» (просмотрен) / «0|название».
+    var materials: [String] = []
     var createdAt: Date
 
     init(title: String) {
@@ -59,6 +61,7 @@ final class ContentPlatform {
     var link: String = ""
     var frequency: String = ""
     var notes: String = ""
+    var strategy: String = ""
     var createdAt: Date
 
     init(name: String) {

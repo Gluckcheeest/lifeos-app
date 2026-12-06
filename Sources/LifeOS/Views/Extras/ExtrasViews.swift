@@ -142,6 +142,20 @@ struct CourseEditView: View {
                 }
                 AddLineField(placeholder: "Добавить урок") { course.lessons.append("0|" + $0) }
             }
+            Section("Материалы") {
+                ForEach(course.materials.indices, id: \.self) { i in
+                    Button {
+                        let done = course.materials[i].hasPrefix("1|")
+                        course.materials[i] = (done ? "0|" : "1|") + String(course.materials[i].dropFirst(2))
+                    } label: {
+                        HStack {
+                            Image(systemName: course.materials[i].hasPrefix("1|") ? "checkmark.circle.fill" : "circle")
+                            Text(String(course.materials[i].dropFirst(2))).foregroundStyle(DS.ink)
+                        }
+                    }
+                }
+                AddLineField(placeholder: "Добавить материал") { course.materials.append("0|" + $0) }
+            }
             Button("Удалить", role: .destructive) { modelContext.delete(course); try? modelContext.save(); dismiss() }
         }
         .glassForm()
@@ -254,6 +268,7 @@ struct PlatformEditView: View {
             TextField("Ссылка", text: $item.link).textInputAutocapitalization(.never).keyboardType(.URL)
             TextField("Частота публикаций", text: $item.frequency)
             TextField("Важная информация", text: $item.notes, axis: .vertical)
+            TextField("Стратегия", text: $item.strategy, axis: .vertical)
             Button("Удалить", role: .destructive) { modelContext.delete(item); try? modelContext.save(); dismiss() }
         }
         .glassForm()

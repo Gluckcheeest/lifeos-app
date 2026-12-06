@@ -57,7 +57,7 @@ private struct FileFolderView: View {
     private var items: [FileItem] {
         let q = search.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty { return allItems.filter { !$0.isFolder && $0.name.localizedCaseInsensitiveContains(q) } }
-        let list = allItems.filter { $0.parent?.id == folder?.id && ($0.isFolder || $0.isDocument == documents) }
+        let list = allItems.filter { $0.parent?.id == folder?.id && (!$0.isArchived) && ($0.isFolder || $0.isDocument == documents) }
         return list.filter { $0.isFolder } + list.filter { !$0.isFolder && $0.isFavorite } + list.filter { !$0.isFolder && !$0.isFavorite }
     }
 
@@ -83,6 +83,11 @@ private struct FileFolderView: View {
                             Menu("Клиент", systemImage: "person") {
                                 Button("Нет") { item.client = nil; try? modelContext.save() }
                                 ForEach(clients) { c in Button(c.name) { item.client = c; try? modelContext.save() } }
+                            }
+                            Button("В архив", systemImage: "archivebox") { item.isArchived = true; try? modelContext.save() }
+                            Menu("Тег", systemImage: "tag") {
+                                Button("Без тега") { item.tag = nil; try? modelContext.save() }
+                                ForEach(["Договор", "Счёт", "Акт", "Бриф", "Другое"], id: \.self) { t in Button(t) { item.tag = t; try? modelContext.save() } }
                             }
                             Button(item.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") {
                                 item.isFavorite.toggle(); try? modelContext.save()
@@ -148,6 +153,7 @@ private struct FileFolderView: View {
                 .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
             Text(item.name).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(1)
             Spacer()
+            if let tag = item.tag, !tag.isEmpty { Chip(text: tag, color: DS.purple) }
             if item.isFavorite { Image(systemName: "star.fill").foregroundStyle(DS.yellow) }
             if chevron { Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft) }
         }

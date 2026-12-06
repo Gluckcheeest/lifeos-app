@@ -70,6 +70,13 @@ private struct CategoriesSection: View {
                     .padding(DS.s16)
                     .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
                     .glowTile(Gamma.forName(category.name), tl: index % 2 == 0 ? 30 : 18, tr: index % 2 == 0 ? 18 : 30, br: 30, bl: 30)
+                    .background {
+                        if let data = category.coverData {
+                            CoverImage(data: data, height: 130)
+                                .overlay(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                        }
+                    }
                 }
                 .buttonStyle(PressStyle())
                 .contextMenu {
@@ -92,6 +99,9 @@ private struct ResourcesListView: View {
             VStack(alignment: .leading, spacing: DS.s12) {
                 ScreenHeader(title: category.name, subtitle: "\(category.resources.count) ресурсов") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewResource = true }
+                }
+                CoverPicker(data: Binding(get: { category.coverData }, set: { category.coverData = $0; try? modelContext.save() })) {
+                    Label(category.coverData == nil ? "Добавить обложку" : "Сменить обложку", systemImage: "photo").font(.subheadline)
                 }
                 if category.resources.isEmpty {
                     EmptyHint(systemImage: "play.rectangle", text: "Пока пусто. Добавь первый ресурс.").card()

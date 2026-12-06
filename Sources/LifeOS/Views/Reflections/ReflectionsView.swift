@@ -112,6 +112,11 @@ struct WeeklyReflectionEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                DisclosureGroup("Как заполнять") {
+                    Text("Плюс — что получилось и порадовало. Минус — что не получилось или забрало силы. Следующий шаг — одно главное действие. Выгрузка мыслей — всё, что в голове, без фильтра. План недели — 3–5 ключевых дел. Вопросы поддержки помогают не застрять. В конце опиши, какой хочешь видеть следующую неделю.")
+                        .font(.footnote).foregroundStyle(DS.inkSoft).padding(.top, 4)
+                }
+                .card()
                 TextArea(title: "Плюс", text: $item.plus).card()
                 TextArea(title: "Минус", text: $item.minus).card()
                 TextArea(title: "Следующий шаг", text: $item.next).card()

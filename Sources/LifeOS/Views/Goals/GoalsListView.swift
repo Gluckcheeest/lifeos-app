@@ -168,6 +168,7 @@ struct GoalEditView: View {
                 statusCard
                 propertiesCard
                 if let existingGoal {
+                    GoalExtrasCard(goal: existingGoal)
                     tasksCard(existingGoal)
                     if !existingGoal.ideas.isEmpty { ideasCard(existingGoal) }
                     Button(role: .destructive) {
@@ -360,4 +361,38 @@ private struct GoalTaskRow: View {
 #Preview {
     NavigationStack { GoalsListView() }
         .modelContainer(PreviewData.container)
+}
+
+/// Обложка и промежуточные шаги цели (Notion «Обложка», «Промежуточные»).
+private struct GoalExtrasCard: View {
+    @Bindable var goal: Goal
+    @Environment(\.modelContext) private var modelContext
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            if let data = goal.coverData {
+                CoverImage(data: data, height: 130).clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+            }
+            CoverPicker(data: $goal.coverData) {
+                Label(goal.coverData == nil ? "Добавить обложку" : "Сменить обложку", systemImage: "photo").font(.subheadline)
+            }
+            Text("ПРОМЕЖУТОЧНЫЕ ШАГИ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+            ForEach(goal.milestones.indices, id: \.self) { i in
+                Button {
+                    let done = goal.milestones[i].hasPrefix("1|")
+                    goal.milestones[i] = (done ? "0|" : "1|") + String(goal.milestones[i].dropFirst(2))
+                    try? modelContext.save()
+                } label: {
+                    HStack {
+                        Image(systemName: goal.milestones[i].hasPrefix("1|") ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(goal.milestones[i].hasPrefix("1|") ? DS.green : DS.inkSoft)
+                        Text(String(goal.milestones[i].dropFirst(2))).foregroundStyle(DS.ink)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            AddLineField(placeholder: "Добавить шаг") { goal.milestones.append("0|" + $0); try? modelContext.save() }
+        }
+        .card()
+    }
 }
