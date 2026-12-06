@@ -78,19 +78,19 @@ private struct IdeaCard: View {
                         if let priority = idea.priority { Text(priority.emoji) }
                         Text(idea.title)
                             .font(.system(.headline, weight: .semibold))
-                            .foregroundStyle(DS.ink)
+                            .foregroundStyle(.white)
                             .multilineTextAlignment(.leading)
                         Spacer()
                     }
                     HStack(spacing: 6) {
-                        if let impact = idea.impact { Chip(text: "Эффект: \(impact.title)", color: DS.green) }
-                        if let effort = idea.effort { Chip(text: "Усилия: \(effort.title)", color: DS.brown) }
-                        ForEach(idea.categories.prefix(2), id: \.self) { Chip(text: $0, color: DS.inkSoft) }
+                        if let impact = idea.impact { Chip(text: "Эффект: \(impact.title)", color: .white, onGlow: true) }
+                        if let effort = idea.effort { Chip(text: "Усилия: \(effort.title)", color: .white, onGlow: true) }
+                        ForEach(idea.categories.prefix(2), id: \.self) { Chip(text: $0, color: .white, onGlow: true) }
                     }
                     if !idea.tasks.isEmpty {
                         HStack(spacing: 8) {
-                            ProgressView(value: idea.progress).tint(DS.accent)
-                            Text("\(Int(idea.progress * 100))%").font(DS.number(12)).foregroundStyle(DS.inkSoft)
+                            ProgressView(value: idea.progress).tint(.white)
+                            Text("\(Int(idea.progress * 100))%").font(DS.number(12)).foregroundStyle(.white.opacity(0.85))
                         }
                     }
                 }
@@ -108,7 +108,9 @@ private struct IdeaCard: View {
                 Spacer()
             }
         }
-        .card()
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(.ideas, tl: 36, tr: 26, br: 26, bl: 26)
         .contextMenu {
             Button("Удалить", systemImage: "trash", role: .destructive) {
                 modelContext.delete(idea); try? modelContext.save()
