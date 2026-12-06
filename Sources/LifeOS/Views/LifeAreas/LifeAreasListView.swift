@@ -198,7 +198,7 @@ private struct LifeAreaDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                heroBlock
+                heroBlock.appear(0)
 
                 VStack(alignment: .leading, spacing: DS.s12) {
                     Text("ОЦЕНКА СФЕРЫ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
@@ -211,11 +211,11 @@ private struct LifeAreaDetailView: View {
                         Stepper("", value: $area.score.animation(DS.Motion.tap), in: 0...10).labelsHidden()
                     }
                 }
-                .card()
+                .card().appear(1)
                 .sensoryFeedback(.selection, trigger: area.score)
 
-                TextArea(title: "Фокус по сфере", text: $area.focus, minHeight: 70).card()
-                TextArea(title: "Быстрые заметки", text: $area.quickNotes, minHeight: 90).card()
+                TextArea(title: "Фокус по сфере", text: $area.focus, minHeight: 70).card().appear(2)
+                TextArea(title: "Быстрые заметки", text: $area.quickNotes, minHeight: 90).card().appear(3)
 
                 questionsBlock
 
@@ -284,7 +284,7 @@ private struct LifeAreaDetailView: View {
                 }
             }
         }
-        .card()
+        .card().appear(4)
     }
 
     @ViewBuilder
@@ -294,7 +294,7 @@ private struct LifeAreaDetailView: View {
                 Label(title, systemImage: icon).font(.system(.headline, weight: .semibold))
                 ForEach(items, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(DS.ink) }
             }
-            .card()
+            .card().appear(5)
         }
     }
 }

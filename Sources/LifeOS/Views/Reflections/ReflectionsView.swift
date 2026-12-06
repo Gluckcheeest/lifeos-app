@@ -122,24 +122,25 @@ struct WeeklyReflectionEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraHero(gamma: .habits, caption: "Неделя", value: "\(item.filledCount)", subtitle: "из 11 полей заполнено", progress: min(Double(item.filledCount) / 11, 1), icon: "square.and.pencil")
                 DisclosureGroup("Как заполнять") {
                     Text("Плюс — что получилось и порадовало. Минус — что не получилось или забрало силы. Следующий шаг — одно главное действие. Выгрузка мыслей — всё, что в голове, без фильтра. План недели — 3–5 ключевых дел. Вопросы поддержки помогают не застрять. В конце опиши, какой хочешь видеть следующую неделю.")
                         .font(.footnote).foregroundStyle(DS.inkSoft).padding(.top, 4)
                 }
-                .card()
-                TextArea(title: "Плюс", text: $item.plus).card()
-                TextArea(title: "Минус", text: $item.minus).card()
-                TextArea(title: "Следующий шаг", text: $item.next).card()
-                TextArea(title: "Выгрузка мыслей", text: $item.brainDump, minHeight: 120).card()
-                TextArea(title: "План недели", text: $item.weekPlan, minHeight: 120).card()
+                .card().appear(1)
+                TextArea(title: "Плюс", text: $item.plus).card().appear(2)
+                TextArea(title: "Минус", text: $item.minus).card().appear(3)
+                TextArea(title: "Следующий шаг", text: $item.next).card().appear(4)
+                TextArea(title: "Выгрузка мыслей", text: $item.brainDump, minHeight: 120).card().appear(5)
+                TextArea(title: "План недели", text: $item.weekPlan, minHeight: 120).card().appear(6)
                 VStack(alignment: .leading, spacing: DS.s12) {
                     ForEach(Array(WeeklyReflection.supportQuestions.enumerated()), id: \.offset) { index, q in
                         TextArea(title: q, text: answerBinding($item.answers, index, count: WeeklyReflection.supportQuestions.count), minHeight: 60, caps: false)
                     }
                 }
-                .card()
-                TextArea(title: "Как я хочу видеть эту неделю", text: $item.freeWriting, minHeight: 120).card()
-                TextArea(title: "Желания", text: $item.wishes).card()
+                .card().appear(7)
+                TextArea(title: "Как я хочу видеть эту неделю", text: $item.freeWriting, minHeight: 120).card().appear(8)
+                TextArea(title: "Желания", text: $item.wishes).card().appear(9)
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)
@@ -158,20 +159,21 @@ struct MonthlyReflectionEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                AuroraHero(gamma: .goals, caption: "Оценка месяца", value: "\(item.score)", subtitle: "из 10", progress: Double(item.score) / 10, icon: "calendar")
                 HStack {
                     Text("Оценка месяца").font(.system(.headline, weight: .semibold))
                     Spacer()
                     Text("\(item.score)/10").font(DS.number(22))
                     Stepper("", value: $item.score, in: 0...10).labelsHidden()
                 }
-                .card()
-                TextArea(title: "Фокус месяца", text: $item.focus).card()
+                .card().appear(10)
+                TextArea(title: "Фокус месяца", text: $item.focus).card().appear(11)
                 VStack(alignment: .leading, spacing: DS.s12) {
                     ForEach(Array(MonthlyReflection.questions.enumerated()), id: \.offset) { index, q in
                         TextArea(title: q, text: answerBinding($item.answers, index, count: MonthlyReflection.questions.count), minHeight: 80, caps: false)
                     }
                 }
-                .card()
+                .card().appear(12)
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)
