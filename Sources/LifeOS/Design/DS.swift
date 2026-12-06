@@ -244,6 +244,7 @@ struct Chip: View {
     let text: String
     var color: Color = DS.inkSoft
     var filled = false
+    var onGlow = false
 
     var body: some View {
         Text(text)
@@ -252,8 +253,8 @@ struct Chip: View {
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .foregroundStyle(filled ? DS.bg : color)
-            .background(filled ? color : color.opacity(0.16), in: Capsule())
+            .foregroundStyle(onGlow ? Color.white : (filled ? DS.bg : color))
+            .background(onGlow ? Color.white.opacity(0.22) : (filled ? color : color.opacity(0.16)), in: Capsule())
             .shadow(color: filled ? color.opacity(0.35) : .clear, radius: 6, y: 2)
     }
 }
@@ -363,7 +364,13 @@ extension StatusGroup {
 // MARK: - Аврора: гаммы доменов и плитки со свечением
 
 enum Gamma {
-    case habits, tasks, goals, ideas, energy, money
+    static func forName(_ name: String) -> Gamma {
+        let all: [Gamma] = [.habits, .tasks, .goals, .ideas, .energy, .money, .trips]
+        let sum = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        return all[sum % all.count]
+    }
+
+    case habits, tasks, goals, ideas, energy, money, trips
 
     var colors: [Color] {
         switch self {
@@ -373,6 +380,7 @@ enum Gamma {
         case .ideas: return [Color(red: 0.10, green: 0.55, blue: 0.55), Color(red: 0.40, green: 0.80, blue: 0.62)]
         case .energy: return [Color(red: 0.90, green: 0.45, blue: 0.20), Color(red: 0.95, green: 0.72, blue: 0.30)]
         case .money: return [Color(red: 0.10, green: 0.50, blue: 0.40), Color(red: 0.55, green: 0.80, blue: 0.40)]
+        case .trips: return [Color(red: 0.45, green: 0.30, blue: 0.80), Color(red: 0.25, green: 0.70, blue: 0.85)]
         }
     }
 
@@ -384,6 +392,7 @@ enum Gamma {
         case .ideas: return Color(red: 0.03, green: 0.14, blue: 0.14)
         case .energy: return Color(red: 0.30, green: 0.08, blue: 0.02)
         case .money: return Color(red: 0.02, green: 0.14, blue: 0.10)
+        case .trips: return Color(red: 0.08, green: 0.05, blue: 0.20)
         }
     }
 }

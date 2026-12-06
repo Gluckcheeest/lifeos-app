@@ -43,28 +43,30 @@ private struct TripCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: DS.s16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(trip.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                Text(trip.title).font(.system(.headline, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.leading)
                 if !trip.countries.isEmpty {
-                    Label(trip.countries, systemImage: "mappin.and.ellipse").font(.footnote).foregroundStyle(DS.inkSoft)
+                    Label(trip.countries, systemImage: "mappin.and.ellipse").font(.footnote).foregroundStyle(.white.opacity(0.85))
                 }
                 HStack(spacing: 6) {
-                    Chip(text: trip.status.title, color: trip.status.group.tint)
-                    if let budget = trip.budget { Chip(text: budget.formatted(.currency(code: "EUR").precision(.fractionLength(0))), color: DS.brown) }
+                    Chip(text: trip.status.title, color: .white, onGlow: true)
+                    if let budget = trip.budget { Chip(text: budget.formatted(.currency(code: "EUR").precision(.fractionLength(0))), color: .white, onGlow: true) }
                     if !trip.tasks.isEmpty {
                         let done = trip.tasks.filter { $0.status.group == .complete }.count
-                        Chip(text: "Сборы \(done)/\(trip.tasks.count)", color: DS.blue)
+                        Chip(text: "Сборы \(done)/\(trip.tasks.count)", color: .white, onGlow: true)
                     }
                 }
             }
             Spacer(minLength: 0)
             if let days = trip.daysUntilStart, days >= 0 {
                 VStack(spacing: 0) {
-                    Text("\(days)").font(DS.number(34)).foregroundStyle(DS.accent)
-                    Text("дн.").font(.caption).foregroundStyle(DS.inkSoft)
+                    Text("\(days)").font(DS.number(34)).foregroundStyle(.white)
+                    Text("дн.").font(.caption).foregroundStyle(.white.opacity(0.85))
                 }
             }
         }
-        .card()
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(.trips, tl: 30, tr: 30, br: 30, bl: 14)
     }
 }
 

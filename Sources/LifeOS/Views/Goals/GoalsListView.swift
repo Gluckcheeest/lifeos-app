@@ -98,34 +98,36 @@ private struct GoalCard: View {
     var body: some View {
         HStack(spacing: DS.s16) {
             ZStack {
-                ProgressRing(value: goal.progress, lineWidth: 7, color: goal.status.group == .complete ? DS.green : DS.accent)
+                ProgressRing(value: goal.progress, lineWidth: 7, color: .white)
                 Text("\(Int(goal.progress * 100))%")
-                    .font(DS.number(13))
+                    .font(DS.number(13)).foregroundStyle(.white)
             }
             .frame(width: 58, height: 58)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    if goal.isFocus { Image(systemName: "flame.fill").foregroundStyle(DS.accent).font(.caption) }
+                    if goal.isFocus { Image(systemName: "flame.fill").foregroundStyle(.white).font(.caption) }
                     Text(goal.title)
                         .font(.system(.headline, weight: .semibold))
-                        .foregroundStyle(DS.ink)
+                        .foregroundStyle(.white)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 HStack(spacing: 6) {
-                    Chip(text: goal.scope.title, color: DS.blue)
-                    Chip(text: goal.status.title, color: goal.status.group.tint)
-                    if let area = goal.lifeArea { Chip(text: area.name, color: DS.purple) }
+                    Chip(text: goal.scope.title, color: .white, onGlow: true)
+                    Chip(text: goal.status.title, color: .white, onGlow: true)
+                    if let area = goal.lifeArea { Chip(text: area.name, color: .white, onGlow: true) }
                 }
                 if let deadline = goal.deadline {
                     Label(deadline.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated).year()), systemImage: "calendar")
-                        .font(.caption).foregroundStyle(DS.inkSoft)
+                        .font(.caption).foregroundStyle(.white.opacity(0.85))
                 }
             }
             Spacer(minLength: 0)
         }
-        .card()
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(goal.status.group == .complete ? .money : .goals, tl: 28, tr: 28, br: 40, bl: 28)
     }
 }
 

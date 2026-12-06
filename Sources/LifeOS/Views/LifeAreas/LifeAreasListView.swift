@@ -134,20 +134,22 @@ private struct LifeAreaCard: View {
     var body: some View {
         HStack(spacing: DS.s16) {
             ZStack {
-                ProgressRing(value: Double(area.score) / 10, lineWidth: 6, color: scoreColor)
-                Text("\(area.score)").font(DS.number(16))
+                ProgressRing(value: Double(area.score) / 10, lineWidth: 6, color: .white)
+                Text("\(area.score)").font(DS.number(16)).foregroundStyle(.white)
             }
             .frame(width: 48, height: 48)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(area.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
+                Text(area.name).font(.system(.headline, weight: .semibold)).foregroundStyle(.white)
                 Text("\(area.goals.count) целей · \(area.ideas.count) проектов · \(area.books.count) книг")
-                    .font(.footnote).foregroundStyle(DS.inkSoft)
+                    .font(.footnote).foregroundStyle(.white.opacity(0.85))
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.85))
         }
-        .card()
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(Gamma.forName(area.name), tl: 26, tr: 40, br: 26, bl: 26)
     }
 
     private var scoreColor: Color {
