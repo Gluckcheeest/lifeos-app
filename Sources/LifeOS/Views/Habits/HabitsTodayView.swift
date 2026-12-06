@@ -65,9 +65,10 @@ private struct DayCard: View {
         VStack(spacing: DS.s16) {
             HStack(spacing: DS.s16) {
                 ZStack {
-                    ProgressRing(value: day.progress, lineWidth: 9)
+                    ProgressRing(value: day.progress, lineWidth: 9, color: .white)
                     Text("\(Int(day.progress * 100))%")
                         .font(DS.number(20))
+                        .foregroundStyle(.white)
                         .contentTransition(.numericText(value: day.progress))
                         .animation(DS.Motion.move, value: day.progress)
                 }
@@ -76,13 +77,16 @@ private struct DayCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Прогресс дня")
                         .font(.system(.headline, weight: .semibold))
+                        .foregroundStyle(.white)
                     Text("\(HabitDay.items.filter { day[keyPath: $0.keyPath] }.count) из \(HabitDay.items.count) привычек")
                         .font(.subheadline)
-                        .foregroundStyle(DS.inkSoft)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
                 Spacer()
             }
-            .card()
+            .padding(DS.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glowTile(.habits, tl: 30, tr: 30, br: 44, bl: 30)
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: DS.s12) {
                 ForEach(Array(HabitDay.items.enumerated()), id: \.offset) { _, item in
@@ -168,22 +172,29 @@ private struct HabitTile: View {
             HStack(spacing: 10) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : icon)
                     .font(.system(size: 20))
-                    .foregroundStyle(isOn ? DS.green : DS.inkSoft)
+                    .foregroundStyle(isOn ? Color.white : DS.inkSoft)
                     .contentTransition(.symbolEffect(.replace))
                 Text(title)
                     .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(DS.ink)
-                    .strikethrough(isOn, color: DS.inkSoft)
+                    .foregroundStyle(isOn ? Color.white : DS.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .background(isOn ? DS.green.opacity(0.14) : DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background { tileBackground }
         }
         .buttonStyle(PressStyle())
+    }
+
+    @ViewBuilder
+    private var tileBackground: some View {
+        if isOn {
+            GlowBackground(gamma: .habits, corners: RectangleCornerRadii(topLeading: 18, bottomLeading: 18, bottomTrailing: 18, topTrailing: 18))
+        } else {
+            GlassSurface(radius: 18)
+        }
     }
 }
 
