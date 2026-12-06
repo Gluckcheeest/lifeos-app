@@ -358,6 +358,8 @@ struct LifeAreaEditView: View {
             modelContext.insert(area)
         }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Сфера сохранена", icon: "chart.pie.fill")
         dismiss()
     }
 }

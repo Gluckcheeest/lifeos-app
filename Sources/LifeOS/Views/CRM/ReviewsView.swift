@@ -175,6 +175,8 @@ struct ReviewEditView: View {
         review.client = client
         if existing == nil { modelContext.insert(review) }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Отзыв сохранён", icon: "text.bubble.fill")
         dismiss()
     }
 }

@@ -70,7 +70,7 @@ struct AccessEditView: View {
         }
         .glassForm()
         .navigationTitle("Доступ")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { UINotificationFeedbackGenerator().notificationOccurred(.success); FlightCenter.shared.fire("Доступ сохранён", icon: "lock.fill"); try? modelContext.save(); dismiss() } } }
     }
 }
 
@@ -173,6 +173,8 @@ struct CourseEditView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Готово") {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    FlightCenter.shared.fire("Курс сохранён", icon: "graduationcap.fill")
                     course.cost = Double(costText.replacingOccurrences(of: ",", with: "."))
                     try? modelContext.save(); dismiss()
                 }
@@ -390,7 +392,7 @@ struct PlatformEditView: View {
         }
         .glassForm()
         .navigationTitle("Платформа")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { UINotificationFeedbackGenerator().notificationOccurred(.success); FlightCenter.shared.fire("Платформа сохранена", icon: "mic.fill"); try? modelContext.save(); dismiss() } } }
     }
 }
 
@@ -434,6 +436,6 @@ struct ContentEditView: View {
         }
         .glassForm()
         .navigationTitle("Публикация")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { UINotificationFeedbackGenerator().notificationOccurred(.success); FlightCenter.shared.fire("Публикация сохранена", icon: "mic.fill"); try? modelContext.save(); dismiss() } } }
     }
 }

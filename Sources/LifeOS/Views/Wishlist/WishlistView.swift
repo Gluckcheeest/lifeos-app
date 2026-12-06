@@ -130,6 +130,8 @@ struct WishEditView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Готово") {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    FlightCenter.shared.fire("Желание сохранено", icon: "gift.fill")
                     item.price = Double(priceText.replacingOccurrences(of: ",", with: "."))
                     try? modelContext.save(); dismiss()
                 }

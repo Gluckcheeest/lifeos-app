@@ -110,6 +110,6 @@ struct NoteEditView: View {
         }
         .glassForm()
         .navigationTitle("Заметка")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { UINotificationFeedbackGenerator().notificationOccurred(.success); FlightCenter.shared.fire("Заметка сохранена", icon: "note.text"); try? modelContext.save(); dismiss() } } }
     }
 }

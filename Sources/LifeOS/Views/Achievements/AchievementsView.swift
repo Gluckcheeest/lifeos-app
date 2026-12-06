@@ -153,6 +153,8 @@ struct AchievementEditView: View {
         item.lifeArea = area
         if existing == nil { modelContext.insert(item) }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Достижение сохранено", icon: "star.fill")
         dismiss()
     }
 }

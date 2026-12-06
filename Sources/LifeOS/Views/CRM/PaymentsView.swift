@@ -303,6 +303,8 @@ struct PaymentEditView: View {
         payment.client = client
         if existing == nil { modelContext.insert(payment) }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        FlightCenter.shared.fire("Оплата сохранена", icon: "banknote.fill")
         dismiss()
     }
 }
