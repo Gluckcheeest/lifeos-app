@@ -103,7 +103,7 @@ struct WarmBackground: View {
                 if reduceMotion {
                     mesh(t: 0)
                 } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 24)) { ctx in
+                    TimelineView(.animation(minimumInterval: 1.0 / 12)) { ctx in
                         mesh(t: ctx.date.timeIntervalSinceReferenceDate)
                     }
                 }

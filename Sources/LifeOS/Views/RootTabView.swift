@@ -39,6 +39,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// (экраны внутри больше не создают вложенные стеки) и своя нижняя панель.
 struct RootTabView: View {
     @State private var selection: AppTab = .today
+    @State private var quickAdd: QuickAdd?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -51,10 +52,40 @@ struct RootTabView: View {
                 .accessibilityHidden(selection != tab)
             }
 
+            quickAddButton
             TabBar(selection: $selection)
+        }
+        .sheet(item: $quickAdd) { kind in
+            NavigationStack {
+                switch kind {
+                case .task: TaskEditView(task: nil)
+                case .idea: IdeaEditView(idea: nil)
+                case .achievement: AchievementEditView(item: nil)
+                }
+            }
         }
         .background(WarmBackground())
         .tint(DS.accent)
+    }
+
+    private var quickAddButton: some View {
+        Menu {
+            Button { quickAdd = .task } label: { Label("Задача", systemImage: "checkmark.circle") }
+            Button { quickAdd = .idea } label: { Label("Идея", systemImage: "lightbulb") }
+            Button { quickAdd = .achievement } label: { Label("Достижение", systemImage: "star") }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(DS.accentGradient, in: Circle())
+                .shadow(color: DS.accent.opacity(0.5), radius: 14, y: 6)
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: quickAdd)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .padding(.trailing, DS.s16)
+        .padding(.bottom, 92)
+        .accessibilityLabel("Быстро добавить")
     }
 
     @ViewBuilder
@@ -67,6 +98,11 @@ struct RootTabView: View {
         case .more: MoreMenuView()
         }
     }
+}
+
+enum QuickAdd: String, Identifiable {
+    case task, idea, achievement
+    var id: String { rawValue }
 }
 
 private struct TabBar: View {
