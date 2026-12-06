@@ -24,6 +24,9 @@ final class Trip {
     var venuesText: String = ""
     /// Маршрут: [0] — дорога, далее дни.
     var itinerary: [String] = []
+    /// Билеты и бронирования: «Название|ссылка».
+    var ticketItems: [String] = []
+    var bookingItems: [String] = []
 
     @Relationship(deleteRule: .nullify, inverse: \TaskItem.trip)
     var tasks: [TaskItem] = []

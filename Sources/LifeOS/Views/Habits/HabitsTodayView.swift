@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import Charts
+import Charts
 
 /// «Привычки» — ежедневный чек-ин как в Notion: 7 привычек, настроение
 /// (38 состояний в 6 группах), энергия 1–5, прогресс дня, вкладки
@@ -32,6 +33,7 @@ struct HabitsTodayView: View {
                 case .yesterday:
                     DayCard(day: day(for: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now))
                 case .history:
+                    HabitCharts(days: allDays)
                     HabitHistory(days: allDays)
                 }
             }
@@ -401,4 +403,65 @@ struct FlowLayout: Layout {
 #Preview {
     NavigationStack { HabitsTodayView() }
         .modelContainer(PreviewData.container)
+}
+
+// MARK: - Графики энергии и настроения
+
+private struct HabitCharts: View {
+    let days: [HabitDay]
+
+    private struct Point: Identifiable {
+        let id = UUID()
+        let date: Date
+        let value: Double
+        let series: String
+    }
+
+    private static func moodScore(_ day: HabitDay) -> Double? {
+        let scores: [Double] = day.moods.compactMap { name in
+            guard let g = MoodOption.find(name)?.group else { return nil }
+            switch g {
+            case .positive: return 5
+            case .focus: return 4
+            case .neutral, .physical: return 3
+            case .heavy: return 2
+            case .negative: return 1
+            }
+        }
+        guard !scores.isEmpty else { return nil }
+        return scores.reduce(0, +) / Double(scores.count)
+    }
+
+    private var points: [Point] {
+        let cal = Calendar.current
+        let since = cal.date(byAdding: .day, value: -29, to: .now) ?? .now
+        var out: [Point] = []
+        for d in days.sorted(by: { $0.date < $1.date }) where d.date >= since {
+            if let e = d.energyLevel { out.append(Point(date: d.date, value: Double(e), series: "Энергия")) }
+            if let m = Self.moodScore(d) { out.append(Point(date: d.date, value: m, series: "Настроение")) }
+        }
+        return out
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            Text("Энергия и настроение · 30 дней").font(.system(.headline, weight: .semibold))
+            if points.isEmpty {
+                Text("Отмечай энергию и настроение — здесь появится график.").font(.footnote).foregroundStyle(DS.inkSoft)
+            } else {
+                Chart(points) { p in
+                    LineMark(x: .value("День", p.date, unit: .day), y: .value("Уровень", p.value))
+                        .foregroundStyle(by: .value("Показатель", p.series))
+                        .interpolationMethod(.catmullRom)
+                    PointMark(x: .value("День", p.date, unit: .day), y: .value("Уровень", p.value))
+                        .foregroundStyle(by: .value("Показатель", p.series))
+                        .symbolSize(24)
+                }
+                .chartYScale(domain: 1...5)
+                .chartForegroundStyleScale(["Энергия": Color.orange, "Настроение": Color.purple])
+                .frame(height: 180)
+            }
+        }
+        .card()
+    }
 }

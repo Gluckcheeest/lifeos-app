@@ -181,8 +181,21 @@ struct ContentPlanView: View {
     @State private var editing: ContentItem?
     @State private var editingPlatform: ContentPlatform?
     @State private var status = ""
+    @State private var mode = 0
+    @State private var weekOffset = 0
+    @State private var selectedDay = Calendar.current.startOfDay(for: .now)
 
     private var shown: [ContentItem] { status.isEmpty ? items : items.filter { $0.status == status } }
+
+    private var weekDays: [Date] {
+        let cal = Calendar.current
+        let monday = WeeklyReflection.monday(of: cal.date(byAdding: .day, value: weekOffset * 7, to: .now) ?? .now)
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    private func items(on day: Date) -> [ContentItem] {
+        items.filter { $0.publishDate.map { Calendar.current.isDate($0, inSameDayAs: day) } ?? false }
+    }
 
     var body: some View {
         ScrollView {
@@ -194,9 +207,17 @@ struct ContentPlanView: View {
                     }
                 }
                 platformsBlock
-                filters
-                if shown.isEmpty { EmptyHint(systemImage: "calendar", text: "Публикаций пока нет.").card() }
-                ForEach(shown) { item in
+                Picker("", selection: $mode) {
+                    Text("Список").tag(0)
+                    Text("Неделя").tag(1)
+                    Text("Идеи").tag(2)
+                }
+                .pickerStyle(.segmented)
+                if mode == 1 { weekView }
+                if mode == 2 { ideasBoard }
+                if mode == 0 { filters }
+                if mode == 0 && shown.isEmpty { EmptyHint(systemImage: "calendar", text: "Публикаций пока нет.").card() }
+                ForEach(mode == 0 ? shown : []) { item in
                     Button { editing = item } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.topic.isEmpty ? "Без темы" : item.topic).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
@@ -217,6 +238,80 @@ struct ContentPlanView: View {
         }
         .sheet(item: $editing) { i in NavigationStack { ContentEditView(item: i, platforms: platforms.map(\.name)) } }
         .sheet(item: $editingPlatform) { p in NavigationStack { PlatformEditView(item: p) } }
+    }
+
+    private var weekView: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            HStack {
+                Button { withAnimation { weekOffset -= 1 } } label: { Image(systemName: "chevron.left") }
+                Spacer()
+                Text(weekDays.first.map { $0.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) } ?? "")
+                    .font(.system(.subheadline, weight: .semibold))
+                Text("—")
+                Text(weekDays.last.map { $0.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) } ?? "")
+                    .font(.system(.subheadline, weight: .semibold))
+                Spacer()
+                Button { withAnimation { weekOffset += 1 } } label: { Image(systemName: "chevron.right") }
+            }
+            .foregroundStyle(DS.ink)
+            HStack(spacing: 6) {
+                ForEach(weekDays, id: \.self) { day in
+                    let isSel = Calendar.current.isDate(day, inSameDayAs: selectedDay)
+                    let count = items(on: day).count
+                    Button { withAnimation(DS.Motion.tap) { selectedDay = day } } label: {
+                        VStack(spacing: 4) {
+                            Text(day.formatted(.dateTime.locale(DS.ru).weekday(.narrow))).font(.caption2).foregroundStyle(isSel ? DS.bg : DS.inkSoft)
+                            Text(day.formatted(.dateTime.day())).font(DS.number(16)).foregroundStyle(isSel ? DS.bg : DS.ink)
+                            Circle().fill(count > 0 ? (isSel ? DS.bg : DS.pink) : .clear).frame(width: 5, height: 5)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .background(isSel ? DS.ink : DS.surfaceHigh, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+            let dayItems = items(on: selectedDay)
+            if dayItems.isEmpty { Text("На этот день ничего не запланировано.").font(.footnote).foregroundStyle(DS.inkSoft) }
+            ForEach(dayItems) { item in
+                Button { editing = item } label: {
+                    HStack {
+                        Text(item.topic.isEmpty ? "Без темы" : item.topic).foregroundStyle(DS.ink)
+                        Spacer()
+                        if !item.platform.isEmpty { Chip(text: item.platform) }
+                        Chip(text: item.status)
+                    }
+                    .card()
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+
+    private var ideasBoard: some View {
+        let ideas = items.filter { $0.status == "Идея" }
+        return VStack(alignment: .leading, spacing: DS.s12) {
+            Button {
+                let c = ContentItem(topic: "")
+                modelContext.insert(c); editing = c
+            } label: { Label("Новая идея", systemImage: "lightbulb").font(.system(.subheadline, weight: .semibold)) }
+            .buttonStyle(PressStyle())
+            if ideas.isEmpty { EmptyHint(systemImage: "lightbulb", text: "Идей для контента пока нет.").card() }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(ideas) { item in
+                    Button { editing = item } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Image(systemName: "lightbulb.fill").foregroundStyle(.white.opacity(0.9))
+                            Text(item.topic.isEmpty ? "Без темы" : item.topic).font(.system(.subheadline, weight: .semibold)).foregroundStyle(.white).lineLimit(3)
+                            if !item.platform.isEmpty { Text(item.platform).font(.caption).foregroundStyle(.white.opacity(0.85)) }
+                        }
+                        .padding(DS.s12)
+                        .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+                        .glowTile(.ideas, tl: 24, tr: 24, br: 24, bl: 24)
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+        }
     }
 
     private var platformsBlock: some View {

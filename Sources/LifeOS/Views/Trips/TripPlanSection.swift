@@ -11,6 +11,8 @@ struct TripPlanSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s16) {
             cover
+            LinkList(title: "Билеты", icon: "airplane", items: $trip.ticketItems)
+            LinkList(title: "Бронирование", icon: "house", items: $trip.bookingItems)
             budget
             checklist("Что взять: вещи", $trip.packThings)
             checklist("Что взять: документы", $trip.packDocs)
@@ -132,5 +134,51 @@ struct AddLineField: View {
                 onAdd(t); text = ""
             }
         }
+    }
+}
+
+/// Список «Название|ссылка» с добавлением и открытием ссылок.
+struct LinkList: View {
+    let title: String
+    let icon: String
+    @Binding var items: [String]
+    @State private var name = ""
+    @State private var url = ""
+
+    private func parts(_ s: String) -> (String, String) {
+        let p = s.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        return (String(p.first ?? ""), p.count > 1 ? String(p[1]) : "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            Label(title, systemImage: icon).font(.system(.headline, weight: .semibold))
+            ForEach(items.indices, id: \.self) { i in
+                let p = parts(items[i])
+                HStack {
+                    if let link = URL(string: p.1), !p.1.isEmpty {
+                        Link(p.0, destination: link).font(.subheadline)
+                    } else {
+                        Text(p.0).font(.subheadline)
+                    }
+                    Spacer()
+                    Button { items.remove(at: i) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(DS.inkSoft) }
+                        .buttonStyle(.plain)
+                }
+            }
+            HStack {
+                TextField("Название", text: $name)
+                TextField("Ссылка", text: $url).textInputAutocapitalization(.never).keyboardType(.URL)
+                Button {
+                    let n = name.trimmingCharacters(in: .whitespaces)
+                    guard !n.isEmpty else { return }
+                    let u = url.trimmingCharacters(in: .whitespaces)
+                    items.append(n + "|" + (u.isEmpty || u.hasPrefix("http") ? u : "https://" + u))
+                    name = ""; url = ""
+                } label: { Image(systemName: "plus.circle.fill") }
+            }
+            .font(.subheadline)
+        }
+        .card()
     }
 }

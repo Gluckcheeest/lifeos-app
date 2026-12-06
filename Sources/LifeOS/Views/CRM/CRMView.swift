@@ -29,7 +29,7 @@ struct CRMView: View {
                         Button { withAnimation(DS.Motion.tap) { statusFilter = nil } } label: {
                             Chip(text: "Все", color: DS.ink, filled: statusFilter == nil)
                         }.buttonStyle(PressStyle())
-                        ForEach(ClientStatus.allCases) { st in
+                        ForEach(ClientStatus.visible) { st in
                             Button { withAnimation(DS.Motion.tap) { statusFilter = st } } label: {
                                 Chip(text: st.title, color: st.group.tint, filled: statusFilter == st)
                             }.buttonStyle(PressStyle())
@@ -96,7 +96,7 @@ private struct ClientDetailView: View {
                     if !client.email.isEmpty { Label(client.email, systemImage: "envelope").font(.subheadline).foregroundStyle(DS.inkSoft) }
                     if !client.telegram.isEmpty { Label(client.telegram, systemImage: "paperplane").font(.subheadline).foregroundStyle(DS.inkSoft) }
                     FlowLayout(spacing: 6) {
-                        ForEach(ClientStatus.allCases) { st in
+                        ForEach(ClientStatus.visible) { st in
                             Button { withAnimation(DS.Motion.tap) { client.status = st; try? modelContext.save() } } label: {
                                 Chip(text: st.title, color: st.group.tint, filled: client.status == st)
                             }.buttonStyle(PressStyle())
@@ -240,7 +240,7 @@ private struct ClientEditView: View {
                 VStack(alignment: .leading, spacing: DS.s8) {
                     label("Статус")
                     FlowLayout(spacing: 6) {
-                        ForEach(ClientStatus.allCases) { st in
+                        ForEach(ClientStatus.visible) { st in
                             Button { withAnimation(DS.Motion.tap) { status = st } } label: {
                                 Chip(text: st.title, color: st.group.tint, filled: status == st)
                             }.buttonStyle(PressStyle())

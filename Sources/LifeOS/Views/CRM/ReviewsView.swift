@@ -138,7 +138,7 @@ struct ReviewEditView: View {
 
                 ForEach(0..<5, id: \.self) { i in
                     VStack(alignment: .leading, spacing: DS.s8) {
-                        Text("ВОПРОС \(i + 1)").font(.system(.caption2, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                        Text(ClientReview.questions[i].uppercased()).font(.system(.caption2, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
                         TextField("Ответ клиента", text: $answers[i], axis: .vertical).lineLimit(2...8)
                     }
                     .card()

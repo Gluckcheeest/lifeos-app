@@ -138,6 +138,8 @@ enum PaymentStatus: String, CaseIterable, Identifiable {
 final class ClientReview {
     var id: UUID
     var title: String = ""
+    static let questions = ["Запрос, с которым обратился клиент", "Что было сделано", "Результат для клиента", "Что понравилось в работе", "Что можно улучшить"]
+
     var q1: String = ""
     var q2: String = ""
     var q3: String = ""
@@ -196,6 +198,9 @@ enum ClientStatus: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Статусы, как в Notion: Новый, Лист ожидания, В процессе (+ Завершено).
+    static let visible: [ClientStatus] = [.newLead, .onHold, .active, .completed]
+
     var group: StatusGroup {
         switch self {
         case .newLead, .contacted, .qualified: return .notStarted
@@ -206,14 +211,14 @@ enum ClientStatus: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .newLead: return "Новый лид"
+        case .newLead: return "Новый"
         case .contacted: return "Связались"
         case .qualified: return "Квалифицирован"
         case .proposalSent: return "Предложение отправлено"
         case .negotiation: return "Переговоры"
-        case .active: return "В работе"
+        case .active: return "В процессе"
         case .completed: return "Завершено"
-        case .onHold: return "На паузе"
+        case .onHold: return "Лист ожидания"
         case .lost: return "Потерян"
         }
     }
