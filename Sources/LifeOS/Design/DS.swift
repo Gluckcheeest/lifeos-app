@@ -414,3 +414,38 @@ extension View {
         return background(GlowBackground(gamma: gamma, corners: corners))
     }
 }
+
+// MARK: - Точечные цифры
+
+/// Цифры из точек (матричный шрифт 3×5), как в референсах.
+struct DotNumber: View {
+    let text: String
+    var dot: CGFloat = 5
+    var color: Color = .white
+
+    private static let patterns: [String] = [
+        "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+        "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111"
+    ]
+
+    private var step: CGFloat { dot * 1.55 }
+    private var chars: [Character] { Array(text) }
+    private var width: CGFloat { max(0, CGFloat(chars.count) * step * 4 - step * 2 + dot) }
+    private var height: CGFloat { step * 4 + dot }
+
+    var body: some View {
+        Canvas { ctx, _ in
+            for (ci, ch) in chars.enumerated() {
+                guard let n = ch.wholeNumberValue, n >= 0, n < Self.patterns.count else { continue }
+                let bits = Array(Self.patterns[n])
+                for i in 0..<15 where bits[i] == "1" {
+                    let x = CGFloat(ci) * step * 4 + CGFloat(i % 3) * step
+                    let y = CGFloat(i / 3) * step
+                    ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: dot, height: dot)), with: .color(color))
+                }
+            }
+        }
+        .frame(width: width, height: height)
+        .accessibilityLabel(text)
+    }
+}

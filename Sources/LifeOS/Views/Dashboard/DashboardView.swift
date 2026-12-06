@@ -28,6 +28,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: DS.s24) {
                 hero
                 bentoRow
+                moodCard
                 if !overdueTasks.isEmpty { overdueCard }
                 todaySection
                 if !focusGoals.isEmpty { goalsSection }
@@ -102,6 +103,46 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: Чек-ин настроения
+
+    private static let quickMoods = ["РАДОСТЬ", "СПОКОЙСТВИЕ", "ПРОДУКТИВНОСТЬ", "РАССЕЯННОСТЬ", "УСТАЛОСТЬ", "ТРЕВОЖНОСТЬ"]
+
+    private var moodCard: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            Text("Как ты сегодня?").font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
+            FlowLayout(spacing: 8) {
+                ForEach(Self.quickMoods.compactMap { MoodOption.find($0) }) { mood in
+                    let isOn = habitToday?.moods.contains(mood.name) ?? false
+                    Button { toggleMood(mood.name) } label: {
+                        Text(mood.label)
+                            .font(.system(.footnote, weight: .semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .foregroundStyle(isOn ? Color.white : DS.ink)
+                            .background(isOn ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+        }
+        .card()
+        .sensoryFeedback(.selection, trigger: habitToday?.moods.count ?? 0)
+    }
+
+    private func toggleMood(_ name: String) {
+        let day: HabitDay
+        if let existing = habitToday {
+            day = existing
+        } else {
+            day = HabitDay(date: .now)
+            modelContext.insert(day)
+        }
+        withAnimation(DS.Motion.tap) {
+            if day.moods.contains(name) { day.moods.removeAll { $0 == name } } else { day.moods.append(name) }
+        }
+        try? modelContext.save()
+    }
+
     private func tile(title: String, value: Int, unit: String, progress: Double, gamma: Gamma, icon: String, tl: CGFloat, tr: CGFloat, br: CGFloat, bl: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: DS.s12) {
             HStack(spacing: 6) {
@@ -112,7 +153,7 @@ struct DashboardView: View {
             ZStack {
                 ProgressRing(value: progress, lineWidth: 9, color: .white)
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text("\(value)").font(DS.number(30)).contentTransition(.numericText(value: Double(value)))
+                    DotNumber(text: "\(value)", dot: 5, color: .white)
                     Text(unit).font(.system(.caption, weight: .semibold)).opacity(0.8)
                 }
                 .foregroundStyle(.white)

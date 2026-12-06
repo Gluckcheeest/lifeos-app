@@ -50,7 +50,7 @@ struct AchievementsView: View {
         let thisYear = items.filter { Calendar.current.isDate($0.date, equalTo: .now, toGranularity: .year) }.count
         return HStack(spacing: DS.s16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(items.count)").font(DS.display(56)).foregroundStyle(.white).contentTransition(.numericText(value: Double(items.count)))
+                DotNumber(text: "\(items.count)", dot: 8, color: .white)
                 Text("всего").font(.subheadline).foregroundStyle(.white.opacity(0.85))
             }
             Spacer()
