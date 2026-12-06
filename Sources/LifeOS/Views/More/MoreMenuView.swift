@@ -61,6 +61,9 @@ struct MoreMenuView: View {
             case .reflections: ReflectionsView().warmScreen()
             case .notes: NotesView().warmScreen()
             case .wishlist: WishlistView().warmScreen()
+            case .access: AccessView().warmScreen()
+            case .courses: CoursesView().warmScreen()
+            case .content: ContentPlanView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
         }
@@ -68,7 +71,7 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, settings
+    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, settings
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -91,6 +94,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .reflections: return "Рефлексии"
         case .notes: return "Заметки"
         case .wishlist: return "Wishlist"
+        case .access: return "Доступы"
+        case .courses: return "Курсы"
+        case .content: return "Контент-план"
         case .settings: return "Настройки"
         }
     }
@@ -113,6 +119,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .reflections: return "Неделя и месяц"
         case .notes: return "Мысли и благодарность"
         case .wishlist: return "Желания и подарки"
+        case .access: return "Логины и пароли"
+        case .courses: return "Обучение и уроки"
+        case .content: return "Платформы и публикации"
         case .settings: return "Профиль и уведомления"
         }
     }
@@ -135,6 +144,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .reflections: return "square.and.pencil"
         case .notes: return "note.text"
         case .wishlist: return "gift"
+        case .access: return "lock"
+        case .courses: return "graduationcap"
+        case .content: return "mic"
         case .settings: return "gearshape"
         }
     }
@@ -157,6 +169,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .reflections: return DS.purple
         case .notes: return DS.blue
         case .wishlist: return DS.pink
+        case .access: return DS.gray
+        case .courses: return DS.blue
+        case .content: return DS.pink
         case .settings: return DS.gray
         }
     }

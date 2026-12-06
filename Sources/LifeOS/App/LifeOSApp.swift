@@ -49,6 +49,10 @@ enum AppModelContainer {
         MonthlyReflection.self,
         Note.self,
         WishItem.self,
+        AccessItem.self,
+        Course.self,
+        ContentPlatform.self,
+        ContentItem.self,
         Trip.self,
     ])
 

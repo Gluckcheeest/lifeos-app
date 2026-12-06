@@ -24,6 +24,10 @@ enum PreviewData {
         MonthlyReflection.self,
         Note.self,
         WishItem.self,
+        AccessItem.self,
+        Course.self,
+        ContentPlatform.self,
+        ContentItem.self,
             Trip.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
