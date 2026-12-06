@@ -38,28 +38,28 @@ struct CRMView: View {
                 if visible.isEmpty {
                     EmptyHint(systemImage: "person.2", text: "Клиентов в этом статусе нет.").card()
                 }
-                ForEach(visible) { client in
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, client in
                     NavigationLink(value: client) {
-                        HStack(spacing: DS.s12) {
-                            Text(String(client.name.prefix(1)).uppercased())
-                                .font(.system(.headline, weight: .semibold))
-                                .frame(width: 44, height: 44)
-                                .background(client.status.group.tint.opacity(0.2), in: Circle())
-                                .foregroundStyle(DS.ink)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(client.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                                HStack(spacing: 6) {
-                                    Chip(text: client.status.title, color: client.status.group.tint)
-                                    if !client.service.isEmpty { Chip(text: client.service, color: DS.inkSoft) }
+                        AuroraRow(gamma: client.status == .active ? .goals : (client.status == .newLead ? .ideas : (client.status == .completed ? .money : .energy)), index: index) {
+                            HStack(spacing: DS.s12) {
+                                Text(String(client.name.prefix(1)).uppercased())
+                                    .font(.system(.headline, weight: .bold))
+                                    .frame(width: 44, height: 44)
+                                    .background(.white.opacity(0.22), in: Circle())
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(client.name).font(.system(.headline, weight: .semibold))
+                                    HStack(spacing: 6) {
+                                        Chip(text: client.status.title, color: .white, onGlow: true)
+                                        if !client.service.isEmpty { Chip(text: client.service, color: .white, onGlow: true) }
+                                    }
+                                }
+                                Spacer()
+                                if client.totalPaid > 0 {
+                                    Text(client.totalPaid.formatted(.currency(code: "EUR").precision(.fractionLength(0))))
+                                        .font(DS.number(15))
                                 }
                             }
-                            Spacer()
-                            if client.totalPaid > 0 {
-                                Text(client.totalPaid.formatted(.currency(code: "EUR").precision(.fractionLength(0))))
-                                    .font(DS.number(15)).foregroundStyle(DS.ink)
-                            }
                         }
-                        .card()
                     }
                     .buttonStyle(PressStyle())
                     .contextMenu {

@@ -138,28 +138,26 @@ struct PaymentsView: View {
     }
 
     private func row(_ payment: Payment) -> some View {
-        HStack(alignment: .top, spacing: DS.s12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(payment.displayTitle).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink).lineLimit(1)
-                if let name = payment.client?.name {
-                    Text(name).font(.caption).foregroundStyle(DS.inkSoft)
+        AuroraRow(gamma: payment.isOverdue ? .tasks : (payment.status == .paid ? .money : .energy), index: 0) {
+            HStack(alignment: .top, spacing: DS.s12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(payment.displayTitle).font(.system(.subheadline, weight: .semibold)).lineLimit(1)
+                    if let name = payment.client?.name { Text(name).font(.caption).opacity(0.85) }
+                    FlowLayout(spacing: 6) {
+                        Chip(text: payment.status.title, color: .white, onGlow: true)
+                        Chip(text: payment.kind.title, color: .white, onGlow: true)
+                        if !payment.tag.isEmpty { Chip(text: payment.tag, color: .white, onGlow: true) }
+                        if payment.isOverdue { Chip(text: "Просрочено", color: .white, filled: true, onGlow: true) }
+                    }
                 }
-                FlowLayout(spacing: 6) {
-                    Chip(text: payment.status.title, color: PaymentsView.tint(payment.status))
-                    Chip(text: payment.kind.title, color: DS.blue)
-                    if !payment.tag.isEmpty { Chip(text: payment.tag, color: DS.purple) }
-                    if payment.isOverdue { Chip(text: "Просрочено", color: DS.red, filled: true) }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(payment.amount.formatted(.currency(code: "EUR").precision(.fractionLength(0)))).font(DS.number(18))
+                    Text((payment.dueDate ?? payment.date).formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))
+                        .font(.caption).opacity(0.85)
                 }
-            }
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(payment.amount.formatted(.currency(code: "EUR").precision(.fractionLength(0))))
-                    .font(DS.number(18)).foregroundStyle(DS.ink)
-                Text((payment.dueDate ?? payment.date).formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))
-                    .font(.caption).foregroundStyle(DS.inkSoft)
             }
         }
-        .card()
     }
 
     static func tint(_ status: PaymentStatus) -> Color {

@@ -100,7 +100,7 @@ struct SettingsView: View {
                         Label("Восстановить из файла копии", systemImage: "arrow.down.doc").foregroundStyle(DS.ink)
                     }
                     if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(DS.green) }
-                    Text("В копию входят задачи, цели, идеи, привычки, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент. Пароли из «Доступов» в копию не попадают.")
+                    Text("В копию входят задачи со связями, цели, идеи, привычки, сферы, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент, библиотека и обложки. Пароли из «Доступов» в копию не попадают.")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
                 }
 

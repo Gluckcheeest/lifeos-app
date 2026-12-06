@@ -49,27 +49,23 @@ struct ReviewsView: View {
     }
 
     private func card(_ review: ClientReview) -> some View {
-        VStack(alignment: .leading, spacing: DS.s8) {
-            HStack {
-                Text(review.title.isEmpty ? (review.client?.name ?? "Без названия") : review.title)
-                    .font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).lineLimit(1)
-                Spacer()
-                Text(review.createdAt.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))
-                    .font(.caption).foregroundStyle(DS.inkSoft)
-            }
-            if let name = review.client?.name, !review.title.isEmpty {
-                Text(name).font(.caption).foregroundStyle(DS.inkSoft)
-            }
-            if !review.preview.isEmpty {
-                Text(review.preview).font(.subheadline).foregroundStyle(DS.ink).lineLimit(3).multilineTextAlignment(.leading)
-            }
-            if !review.sources.isEmpty {
-                FlowLayout(spacing: 6) {
-                    ForEach(review.sources, id: \.self) { Chip(text: $0, color: DS.yellow) }
+        AuroraRow(gamma: .ideas, index: 0) {
+            VStack(alignment: .leading, spacing: DS.s8) {
+                HStack {
+                    Text(review.title.isEmpty ? (review.client?.name ?? "Без названия") : review.title)
+                        .font(.system(.headline, weight: .semibold)).lineLimit(1)
+                    Spacer()
+                    Text(review.createdAt.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated))).font(.caption).opacity(0.85)
+                }
+                if let name = review.client?.name, !review.title.isEmpty { Text(name).font(.caption).opacity(0.85) }
+                if !review.preview.isEmpty {
+                    Text(review.preview).font(.subheadline).opacity(0.95).lineLimit(3).multilineTextAlignment(.leading)
+                }
+                if !review.sources.isEmpty {
+                    FlowLayout(spacing: 6) { ForEach(review.sources, id: \.self) { Chip(text: $0, color: .white, onGlow: true) } }
                 }
             }
         }
-        .card()
     }
 
     static func tint(_ status: ReviewStatus) -> Color {

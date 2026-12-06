@@ -13,26 +13,23 @@ struct MoreMenuView: View {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Ещё", subtitle: "Разделы")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
-                    ForEach(items) { item in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         NavigationLink(value: item) {
                             VStack(alignment: .leading, spacing: DS.s12) {
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(item.tint)
+                                    .font(.system(size: 22, weight: .semibold))
                                     .frame(width: 44, height: 44)
-                                    .background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                                    .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title)
-                                        .font(.system(.headline, weight: .semibold))
-                                        .foregroundStyle(DS.ink)
-                                    Text(item.subtitle)
-                                        .font(.footnote)
-                                        .foregroundStyle(DS.inkSoft)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
+                                    Text(item.title).font(.system(.headline, weight: .semibold))
+                                    Text(item.subtitle).font(.footnote).opacity(0.85).lineLimit(2).multilineTextAlignment(.leading)
                                 }
                             }
-                            .card()
+                            .foregroundStyle(.white)
+                            .padding(DS.s16)
+                            .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
+                            .glowTile(Gamma.forName(item.title), tl: index % 3 == 0 ? 34 : 18, tr: index % 3 == 1 ? 34 : 18, br: index % 3 == 2 ? 34 : 22, bl: 24)
+                            .appear(index)
                         }
                         .buttonStyle(PressStyle())
                     }

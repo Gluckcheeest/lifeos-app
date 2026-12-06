@@ -22,10 +22,13 @@ enum DataImporter {
         func rows(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
         func existing<T: PersistentModel>(_ type: T.Type) -> [T] { (try? context.fetch(FetchDescriptor<T>())) ?? [] }
 
+        func img(_ v: Any?) -> Data? { (v as? String).flatMap { $0.isEmpty ? nil : Data(base64Encoded: $0) } }
+
         var r = Result()
         func add<T: PersistentModel>(_ model: T) { context.insert(model); r.added += 1 }
 
-        // Цели (до задач — не связываем, только создаём)
+        let areasForLinks = existing(LifeArea.self)
+        // Цели
         let goalTitles = Set(existing(Goal.self).map(\.title))
         for g in rows("goals") where !goalTitles.contains(str(g["title"])) {
             let goal = Goal(title: str(g["title"]))
@@ -33,6 +36,8 @@ enum DataImporter {
             goal.scopeRaw = str(g["scope"]).isEmpty ? goal.scopeRaw : str(g["scope"])
             goal.deadline = date(g["deadline"])
             goal.milestones = strs(g["milestones"])
+            goal.coverData = img(g["cover"])
+            goal.lifeArea = areasForLinks.first { $0.name == str(g["area"]) }
             add(goal)
         }
         let taskKeys = Set(existing(TaskItem.self).map { $0.title + "|" + ($0.date.map { iso.string(from: $0) } ?? "") })
@@ -43,6 +48,11 @@ enum DataImporter {
             if !str(t["status"]).isEmpty { task.statusRaw = str(t["status"]) }
             task.stage = str(t["stage"])
             let m = int(t["estimateMinutes"]); task.timeEstimateMinutes = m == 0 ? nil : m
+            if !str(t["complexity"]).isEmpty { task.complexityRaw = str(t["complexity"]) }
+            task.goal = existing(Goal.self).first { $0.title == str(t["goal"]) && !str(t["goal"]).isEmpty }
+            task.idea = existing(Idea.self).first { $0.title == str(t["idea"]) && !str(t["idea"]).isEmpty }
+            task.client = existing(Client.self).first { $0.name == str(t["client"]) && !str(t["client"]).isEmpty }
+            task.trip = existing(Trip.self).first { $0.title == str(t["trip"]) && !str(t["trip"]).isEmpty }
             add(task)
         }
         let ideaTitles = Set(existing(Idea.self).map(\.title))
@@ -50,6 +60,8 @@ enum DataImporter {
             let idea = Idea(title: str(i["title"]))
             if !str(i["status"]).isEmpty { idea.statusRaw = str(i["status"]) }
             idea.ideaDescription = str(i["description"]); idea.hypothesis = str(i["hypothesis"])
+            idea.goal = existing(Goal.self).first { $0.title == str(i["goal"]) && !str(i["goal"]).isEmpty }
+            idea.lifeArea = areasForLinks.first { $0.name == str(i["area"]) }
             add(idea)
         }
         let dayKeys = Set(existing(HabitDay.self).map(\.dayKey))
@@ -71,12 +83,13 @@ enum DataImporter {
             let name = str(a["name"])
             if let area = areas.first(where: { $0.name == name }) {
                 if area.focus.isEmpty { area.focus = str(a["focus"]) }
+                if area.coverData == nil { area.coverData = img(a["cover"]) }
                 if area.quickNotes.isEmpty { area.quickNotes = str(a["notes"]) }
                 if area.answers.isEmpty { area.answers = strs(a["answers"]) }
                 r.skipped += 1
             } else {
                 let area = LifeArea(name: name, score: int(a["score"]))
-                area.emoji = str(a["emoji"]); area.focus = str(a["focus"]); area.quickNotes = str(a["notes"]); area.answers = strs(a["answers"])
+                area.coverData = img(a["cover"]); area.emoji = str(a["emoji"]); area.focus = str(a["focus"]); area.quickNotes = str(a["notes"]); area.answers = strs(a["answers"])
                 add(area)
             }
         }
@@ -92,7 +105,7 @@ enum DataImporter {
             let item = WishItem(title: str(w["title"]), category: str(w["category"]))
             let p = dbl(w["price"]); item.price = p == 0 ? nil : p
             item.link = str(w["link"]); item.priority = str(w["priority"]); item.store = str(w["store"])
-            item.savedAmount = dbl(w["saved"]); item.isArchived = w["archived"] as? Bool ?? false; item.archiveReason = str(w["reason"])
+            item.photoData = img(w["photo"]); item.savedAmount = dbl(w["saved"]); item.isArchived = w["archived"] as? Bool ?? false; item.archiveReason = str(w["reason"])
             add(item)
         }
         let weekStarts = Set(existing(WeeklyReflection.self).map(\.weekStart))
@@ -130,7 +143,7 @@ enum DataImporter {
             let trip = Trip(title: str(t["title"]), countries: str(t["countries"]), startDate: date(t["start"]), endDate: date(t["end"]))
             if !str(t["status"]).isEmpty { trip.statusRaw = str(t["status"]) }
             trip.budgetLines = strs(t["budgetLines"]); trip.ticketItems = strs(t["tickets"])
-            trip.bookingItems = strs(t["bookings"]); trip.itinerary = strs(t["itinerary"])
+            trip.bookingItems = strs(t["bookings"]); trip.itinerary = strs(t["itinerary"]); trip.coverData = img(t["cover"])
             add(trip)
         }
         let courseTitles = Set(existing(Course.self).map(\.title))
@@ -146,6 +159,22 @@ enum DataImporter {
             item.platform = str(c["platform"]); if !str(c["status"]).isEmpty { item.status = str(c["status"]) }
             item.publishDate = date(c["date"]); item.reach = int(c["reach"]); item.followers = int(c["followers"]); item.postText = str(c["text"])
             add(item)
+        }
+        let categoryNames = Set(existing(Category.self).map(\.name))
+        for c in rows("categories") where !categoryNames.contains(str(c["name"])) {
+            let cat = Category(name: str(c["name"]))
+            cat.coverData = img(c["cover"])
+            add(cat)
+            for x in c["resources"] as? [[String: Any]] ?? [] {
+                let res = Resource(title: str(x["title"]), author: str(x["author"]), urlString: str(x["url"]).isEmpty ? nil : str(x["url"]))
+                if !str(x["status"]).isEmpty { res.statusRaw = str(x["status"]) }
+                res.durationMinutes = int(x["minutes"]) == 0 ? nil : int(x["minutes"])
+                res.language = str(x["language"]).isEmpty ? nil : str(x["language"])
+                res.rating = int(x["rating"]) == 0 ? nil : int(x["rating"])
+                res.isFavorite = x["favorite"] as? Bool ?? false
+                res.category = cat
+                context.insert(res)
+            }
         }
         let bookTitles = Set(existing(Book.self).map(\.title))
         for b in rows("books") where !bookTitles.contains(str(b["title"])) {
