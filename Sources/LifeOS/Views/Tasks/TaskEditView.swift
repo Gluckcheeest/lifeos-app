@@ -9,6 +9,7 @@ struct TaskEditView: View {
     @Query private var goals: [Goal]
     @Query private var ideas: [Idea]
     @Query private var trips: [Trip]
+    @Query(sort: \Client.name) private var clients: [Client]
     @Query(sort: \TaskItem.title) private var allTasks: [TaskItem]
 
     private let existingTask: TaskItem?
@@ -24,6 +25,7 @@ struct TaskEditView: View {
     @State private var selectedGoal: Goal?
     @State private var selectedIdea: Idea?
     @State private var selectedTrip: Trip?
+    @State private var selectedClient: Client?
     @State private var newSubtask = ""
     @State private var blockedBy: Set<UUID>
     @State private var repeatRule: TaskRepeat?
@@ -40,6 +42,7 @@ struct TaskEditView: View {
         _minutes = State(initialValue: task?.timeEstimateMinutes ?? 0)
         _selectedGoal = State(initialValue: task?.goal)
         _selectedIdea = State(initialValue: task?.idea)
+        _selectedClient = State(initialValue: task?.client)
         _selectedTrip = State(initialValue: task?.trip)
         _blockedBy = State(initialValue: Set(task?.blockedByIDs ?? []))
         _repeatRule = State(initialValue: task?.repeatRule)
@@ -231,6 +234,8 @@ struct TaskEditView: View {
             linkPicker("Идея / проект", systemImage: "lightbulb", selection: $selectedIdea, items: ideas, name: \.title)
             Divider().overlay(DS.line)
             linkPicker("Поездка", systemImage: "airplane", selection: $selectedTrip, items: trips, name: \.title)
+            Divider().overlay(DS.line)
+            linkPicker("Клиент", systemImage: "person", selection: $selectedClient, items: clients, name: \.name)
         }
         .card()
     }
@@ -323,6 +328,7 @@ struct TaskEditView: View {
         task.goal = selectedGoal
         task.idea = selectedIdea
         task.trip = selectedTrip
+        task.client = selectedClient
         task.blockedByIDs = Array(blockedBy)
         task.repeatRule = hasDate ? repeatRule : nil
 

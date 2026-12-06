@@ -9,12 +9,23 @@ import QuickLook
 /// bookmark can be resolved again later, per the ТЗ note on iCloud Drive
 /// integration.
 struct FilesView: View {
+    @State private var documents = false
     var body: some View {
         Group {
-            FileFolderView(folder: nil)
+            FileFolderView(folder: nil, documents: documents)
+                .id(documents)
                 .navigationDestination(for: FileItem.self) { folder in
-                    FileFolderView(folder: folder)
+                    FileFolderView(folder: folder, documents: documents)
                 }
+        }
+        .safeAreaInset(edge: .top) {
+            Picker("", selection: $documents) {
+                Text("Файлы").tag(false)
+                Text("Документы").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, DS.s16)
+            .padding(.top, 4)
         }
     }
 }
@@ -22,8 +33,10 @@ struct FilesView: View {
 private struct FileFolderView: View {
     @Environment(\.modelContext) private var modelContext
     let folder: FileItem?
+    var documents = false
 
     @Query private var allItems: [FileItem]
+    @Query(sort: \Client.name) private var clients: [Client]
     @State private var isPresentingNewFolder = false
     @State private var newFolderName = ""
     @State private var isPresentingImporter = false
@@ -35,15 +48,16 @@ private struct FileFolderView: View {
     @State private var search = ""
     @State private var preview: URL?
 
-    init(folder: FileItem?) {
+    init(folder: FileItem?, documents: Bool = false) {
         self.folder = folder
+        self.documents = documents
         _allItems = Query(sort: \FileItem.name)
     }
 
     private var items: [FileItem] {
         let q = search.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty { return allItems.filter { !$0.isFolder && $0.name.localizedCaseInsensitiveContains(q) } }
-        let list = allItems.filter { $0.parent?.id == folder?.id }
+        let list = allItems.filter { $0.parent?.id == folder?.id && ($0.isFolder || $0.isDocument == documents) }
         return list.filter { $0.isFolder } + list.filter { !$0.isFolder && $0.isFavorite } + list.filter { !$0.isFolder && !$0.isFavorite }
     }
 
@@ -66,6 +80,10 @@ private struct FileFolderView: View {
                     .contextMenu {
                         Button("Переименовать", systemImage: "pencil") { renameText = item.name; renaming = item }
                         if !item.isFolder {
+                            Menu("Клиент", systemImage: "person") {
+                                Button("Нет") { item.client = nil; try? modelContext.save() }
+                                ForEach(clients) { c in Button(c.name) { item.client = c; try? modelContext.save() } }
+                            }
                             Button(item.isFavorite ? "Убрать из избранного" : "В избранное", systemImage: "star") {
                                 item.isFavorite.toggle(); try? modelContext.save()
                             }
@@ -141,6 +159,7 @@ private struct FileFolderView: View {
         guard !url.isEmpty else { return }
         let name = linkName.trimmingCharacters(in: .whitespaces)
         let item = FileItem(name: name.isEmpty ? url : name, urlString: url.hasPrefix("http") ? url : "https://" + url, parent: folder)
+        item.isDocument = documents
         modelContext.insert(item)
         try? modelContext.save()
         linkName = ""; linkURL = ""
@@ -170,6 +189,7 @@ private struct FileFolderView: View {
         defer { url.stopAccessingSecurityScopedResource() }
 
         let item = FileItem(name: url.lastPathComponent, parent: folder)
+        item.isDocument = documents
         item.bookmarkData = try? url.bookmarkData()
         modelContext.insert(item)
         try? modelContext.save()

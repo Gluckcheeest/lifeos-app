@@ -30,6 +30,9 @@ final class TaskItem {
     /// "Сборы/подготовка к поездке" (ТЗ §4.5) — link back to a Trip.
     var trip: Trip?
 
+    /// Связь с клиентом (Notion «Клиент»).
+    var client: Client?
+
     @Relationship(deleteRule: .nullify)
     var parentTask: TaskItem?
 

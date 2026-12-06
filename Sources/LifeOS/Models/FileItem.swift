@@ -18,6 +18,8 @@ final class FileItem {
     var updatedAt: Date
 
     var idea: Idea?
+    var client: Client?
+    var isDocument: Bool = false
 
     var parent: FileItem?
     @Relationship(deleteRule: .cascade, inverse: \FileItem.parent)

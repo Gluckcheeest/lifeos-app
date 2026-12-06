@@ -119,6 +119,26 @@ private struct ClientDetailView: View {
                     .card()
                 }
 
+                if !client.tasks.isEmpty || !client.files.isEmpty {
+                    VStack(alignment: .leading, spacing: DS.s8) {
+                        if !client.tasks.isEmpty {
+                            Text("Задачи").font(.system(.headline, weight: .semibold))
+                            ForEach(client.tasks.sorted { $0.createdAt < $1.createdAt }) { t in
+                                Label(t.title, systemImage: t.status.group == .complete ? "checkmark.circle.fill" : "circle")
+                                    .font(.subheadline).foregroundStyle(DS.ink)
+                            }
+                        }
+                        if !client.files.isEmpty {
+                            Text("Документы и файлы").font(.system(.headline, weight: .semibold)).padding(.top, 4)
+                            ForEach(client.files) { f in
+                                Label(f.name, systemImage: f.isDocument ? "doc.text" : "paperclip").font(.subheadline).foregroundStyle(DS.ink)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                }
+
                 VStack(alignment: .leading, spacing: DS.s8) {
                     HStack {
                         Text("Оплаты").font(.system(.headline, weight: .semibold))

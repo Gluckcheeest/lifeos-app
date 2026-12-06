@@ -21,6 +21,12 @@ final class Client {
     @Relationship(deleteRule: .cascade, inverse: \Payment.client)
     var payments: [Payment] = []
 
+    @Relationship(deleteRule: .nullify, inverse: \TaskItem.client)
+    var tasks: [TaskItem] = []
+
+    @Relationship(deleteRule: .nullify, inverse: \FileItem.client)
+    var files: [FileItem] = []
+
     @Relationship(deleteRule: .nullify, inverse: \ClientReview.client)
     var reviews: [ClientReview] = []
 

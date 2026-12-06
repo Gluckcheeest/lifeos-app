@@ -10,6 +10,7 @@ struct DashboardView: View {
     @Query private var goals: [Goal]
     @Query private var ideas: [Idea]
     @Query private var days: [HabitDay]
+    @Query private var allBooks: [Book]
 
     @State private var tick = 0
     @State private var quickTitle = ""
@@ -18,6 +19,9 @@ struct DashboardView: View {
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
     private var todayTasks: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group != .complete } }
     private var doneToday: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group == .complete } }
+    private var booksThisYear: Int {
+        allBooks.filter { $0.progress == .finished && ($0.finishedDate.map { Calendar.current.isDate($0, equalTo: .now, toGranularity: .year) } ?? false) }.count
+    }
     private var overdueTasks: [TaskItem] { allTasks.filter { $0.deadlineBadge == .overdue } }
     private var focusGoals: [Goal] { goals.filter { $0.isFocus && $0.status.group != .complete } }
     private var activeIdeas: [Idea] { ideas.filter { $0.status.group == .inProgress } }
@@ -100,6 +104,8 @@ struct DashboardView: View {
                 miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", gamma: .goals, tl: 22, tr: 36, br: 22, bl: 22)
                 miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", gamma: .ideas, tl: 36, tr: 22, br: 22, bl: 22)
             }
+            Label("Прочитано книг за год: \(booksThisYear)", systemImage: "books.vertical")
+                .font(.footnote).foregroundStyle(DS.inkSoft)
         }
     }
 
