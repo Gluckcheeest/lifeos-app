@@ -55,6 +55,16 @@ enum DataImporter {
             task.trip = existing(Trip.self).first { $0.title == str(t["trip"]) && !str(t["trip"]).isEmpty }
             add(task)
         }
+        // Подзадачи и блокировки: второй проход по названиям
+        let pool = existing(TaskItem.self)
+        for t in rows("tasks") {
+            guard let task = pool.first(where: { $0.title == str(t["title"]) && ($0.date.map { iso.string(from: $0) } ?? "") == str(t["date"]) }) else { continue }
+            if task.parentTask == nil, !str(t["parent"]).isEmpty,
+               let parent = pool.first(where: { $0.title == str(t["parent"]) && $0.id != task.id }) { task.parentTask = parent }
+            for name in strs(t["blockedBy"]) {
+                if let b = pool.first(where: { $0.title == name && $0.id != task.id }), !task.blockedByIDs.contains(b.id) { task.blockedByIDs.append(b.id) }
+            }
+        }
         let ideaTitles = Set(existing(Idea.self).map(\.title))
         for i in rows("ideas") where !ideaTitles.contains(str(i["title"])) {
             let idea = Idea(title: str(i["title"]))

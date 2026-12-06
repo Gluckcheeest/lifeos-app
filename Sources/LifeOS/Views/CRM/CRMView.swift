@@ -233,7 +233,7 @@ private struct ClientEditView: View {
                     Divider().overlay(DS.line)
                     TextField("Telegram", text: $telegram).textInputAutocapitalization(.never)
                     TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-                }.card()
+                }.card().appear(1)
 
                 VStack(alignment: .leading, spacing: DS.s8) {
                     label("Статус")
@@ -244,13 +244,13 @@ private struct ClientEditView: View {
                             }.buttonStyle(PressStyle())
                         }
                     }
-                }.card()
+                }.card().appear(2)
 
                 VStack(alignment: .leading, spacing: DS.s12) {
                     label("Услуга"); TextField("Что делаем для клиента", text: $service)
                     label("Откуда пришёл"); TextField("Источник", text: $source)
                     label("Запрос"); TextField("Чего хочет клиент", text: $request, axis: .vertical).lineLimit(1...6)
-                }.card()
+                }.card().appear(3)
 
                 VStack(alignment: .leading, spacing: DS.s12) {
                     dateToggle("Начало сотрудничества", $hasStart, $start)
@@ -258,7 +258,7 @@ private struct ClientEditView: View {
                     dateToggle("Конец сотрудничества", $hasEnd, $end)
                     Divider().overlay(DS.line)
                     dateToggle("Следующий контакт", $hasNext, $next)
-                }.card()
+                }.card().appear(4)
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)
@@ -302,6 +302,7 @@ private struct ClientEditView: View {
         if existingClient == nil { modelContext.insert(client) }
         try? modelContext.save()
         NotificationManager.shared.scheduleClientContact(id: client.id, name: client.name, date: client.nextContactDate)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 }

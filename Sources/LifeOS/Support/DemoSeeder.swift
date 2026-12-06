@@ -12,7 +12,12 @@ enum DemoSeeder {
         #endif
     }
 
+    private static let seededKey = "demoSeeded"
+    static var isSeeded: Bool { UserDefaults.standard.bool(forKey: seededKey) }
+
     static func seed(_ context: ModelContext) {
+        guard !isSeeded else { return }
+        UserDefaults.standard.set(true, forKey: seededKey)
         let cal = Calendar.current
         func day(_ offset: Int) -> Date { cal.date(byAdding: .day, value: offset, to: .now) ?? .now }
 

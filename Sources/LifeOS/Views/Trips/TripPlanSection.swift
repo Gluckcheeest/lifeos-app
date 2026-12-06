@@ -13,6 +13,10 @@ struct TripPlanSection: View {
             cover
             LinkList(title: "Билеты", icon: "airplane", items: $trip.ticketItems)
             LinkList(title: "Бронирование", icon: "house", items: $trip.bookingItems)
+            if !trip.budgetLines.isEmpty {
+                AuroraHero(gamma: .trips, caption: "Бюджет поездки", value: "\(Int(total))", subtitle: "\(trip.budgetLines.count) статей расходов", icon: "creditcard.fill")
+                    .appear(0)
+            }
             budget
             checklist("Что взять: вещи", $trip.packThings)
             checklist("Что взять: документы", $trip.packDocs)
@@ -81,12 +85,25 @@ struct TripPlanSection: View {
 
     private func checklist(_ title: String, _ list: Binding<[String]>) -> some View {
         VStack(alignment: .leading, spacing: DS.s8) {
-            Text(title).font(.system(.headline, weight: .semibold))
+            HStack {
+                Text(title).font(.system(.headline, weight: .semibold))
+                Spacer()
+                if !list.wrappedValue.isEmpty {
+                    Text("\(list.wrappedValue.filter { $0.hasPrefix("1|") }.count)/\(list.wrappedValue.count)")
+                        .font(DS.number(13)).foregroundStyle(DS.inkSoft)
+                }
+            }
+            if !list.wrappedValue.isEmpty {
+                ProgressView(value: Double(list.wrappedValue.filter { $0.hasPrefix("1|") }.count) / Double(list.wrappedValue.count))
+                    .tint(DS.green)
+                    .animation(DS.Motion.move, value: list.wrappedValue)
+            }
             ForEach(list.wrappedValue.indices, id: \.self) { i in
                 HStack(spacing: DS.s12) {
                     Button {
                         var l = list.wrappedValue
                         let p = lineParts(l[i])
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         l[i] = (p.0 == "1" ? "0" : "1") + "|" + p.1
                         list.wrappedValue = l
                     } label: {

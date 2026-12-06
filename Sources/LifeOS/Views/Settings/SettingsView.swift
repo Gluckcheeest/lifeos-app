@@ -115,14 +115,15 @@ struct SettingsView: View {
                         Label("Восстановить из файла копии", systemImage: "arrow.down.doc").foregroundStyle(DS.ink)
                     }
                     if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(DS.green) }
-                    Text("В копию входят задачи со связями, цели, идеи, привычки, сферы, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент, библиотека и обложки. Пароли из «Доступов» в копию не попадают.")
+                    Text("В копию входят задачи со связями, подзадачами и блокировками, цели, идеи, привычки, сферы, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент, библиотека и обложки. Пароли из «Доступов» в копию не попадают.")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
                 }
 
                 card("Данные") {
                     Button { confirmSeed = true } label: {
-                        Label("Загрузить демо-данные", systemImage: "sparkles").foregroundStyle(DS.accent)
+                        Label(DemoSeeder.isSeeded ? "Демо-данные уже загружены" : "Загрузить демо-данные", systemImage: "sparkles").foregroundStyle(DS.accent)
                     }
+                    .disabled(DemoSeeder.isSeeded)
                 }
             }
             .padding(.horizontal, DS.s16)

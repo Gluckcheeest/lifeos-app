@@ -64,6 +64,10 @@ private struct FileFolderView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: DS.s8) {
+                AuroraHero(gamma: .trips, caption: folder?.name ?? (documents ? "Документы" : "Файлы"), value: "\(items.count)",
+                           subtitle: items.isEmpty ? "пока пусто" : "элементов здесь", icon: documents ? "doc.text.fill" : "folder.fill")
+                    .padding(.bottom, DS.s8)
+                    .appear(0)
                 if items.isEmpty {
                     EmptyHint(systemImage: "folder", text: "Здесь пусто. Нажми «+», чтобы создать папку или добавить файл.").card()
                 }
@@ -77,6 +81,7 @@ private struct FileFolderView: View {
                                 .buttonStyle(PressStyle())
                         }
                     }
+                    .appear(abs(item.name.hashValue) % 8)
                     .contextMenu {
                         Button("Переименовать", systemImage: "pencil") { renameText = item.name; renaming = item }
                         if !item.isFolder {

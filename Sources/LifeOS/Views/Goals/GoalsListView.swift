@@ -224,7 +224,7 @@ struct GoalEditView: View {
                 .sensoryFeedback(.selection, trigger: isFocus)
             }
         }
-        .card()
+        .card().appear(1)
     }
 
     private var statusCard: some View {
@@ -238,7 +238,7 @@ struct GoalEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(2)
     }
 
     private var propertiesCard: some View {
@@ -281,7 +281,7 @@ struct GoalEditView: View {
                 .labelsHidden().tint(DS.inkSoft)
             }
         }
-        .card()
+        .card().appear(3)
     }
 
     private func tasksCard(_ goal: Goal) -> some View {
@@ -301,7 +301,7 @@ struct GoalEditView: View {
             }
             .padding(.top, 4)
         }
-        .card()
+        .card().appear(4)
     }
 
     private func ideasCard(_ goal: Goal) -> some View {
@@ -316,7 +316,7 @@ struct GoalEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(5)
     }
 
     private func label(_ text: String) -> some View {
@@ -342,6 +342,7 @@ struct GoalEditView: View {
         goal.lifeArea = selectedLifeArea
         if existingGoal == nil { modelContext.insert(goal) }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 }

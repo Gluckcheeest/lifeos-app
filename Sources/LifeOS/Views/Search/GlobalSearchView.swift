@@ -33,6 +33,11 @@ struct GlobalSearchView: View {
     private var foundContents: [ContentItem] { contents.filter { hit($0.topic, $0.postText) } }
     private var foundAreas: [LifeArea] { areas.filter { hit($0.name) } }
 
+    private var totalFound: Int {
+        foundNotes.count + foundWishes.count + foundCourses.count + foundContents.count + foundAreas.count + foundTasks.count
+            + foundGoals.count + foundIdeas.count + foundResources.count + foundTrips.count + foundClients.count
+    }
+
     private var isEmpty: Bool {
         foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
     }
@@ -49,12 +54,17 @@ struct GlobalSearchView: View {
                 }
                 .padding(14)
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous)
+                    .strokeBorder(focused ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.line), lineWidth: focused ? 1.5 : 0.5))
+                .animation(DS.Motion.tap, value: focused)
 
                 if q.isEmpty {
                     EmptyHint(systemImage: "magnifyingglass", text: "Поиск по задачам, целям, идеям, ресурсам, поездкам, клиентам, заметкам и желаниям")
                 } else if isEmpty {
                     EmptyHint(systemImage: "questionmark.circle", text: "Ничего не найдено")
                 } else {
+                    AuroraHero(gamma: .habits, caption: "Найдено", value: "\(totalFound)", subtitle: "по запросу «\(q)»", icon: "magnifyingglass")
+                        .appear(0)
                     group("Задачи", "checkmark.circle", DS.accent, foundTasks) { t in
                         NavigationLink(value: t) { line(t.title, t.date?.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated))) }
                     }
@@ -100,6 +110,7 @@ struct GlobalSearchView: View {
                 }
             }
             .card()
+            .appear(abs(title.hashValue) % 8)
         }
     }
 

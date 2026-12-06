@@ -109,7 +109,7 @@ struct TaskEditView: View {
                 .foregroundStyle(DS.inkSoft)
                 .lineLimit(2...6)
         }
-        .card()
+        .card().appear(1)
     }
 
     private var statusCard: some View {
@@ -132,7 +132,7 @@ struct TaskEditView: View {
             }
             .sensoryFeedback(.selection, trigger: status)
         }
-        .card()
+        .card().appear(2)
     }
 
     private var dateCard: some View {
@@ -162,7 +162,7 @@ struct TaskEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(3)
     }
 
     private func quickDate(_ title: String, _ days: Int) -> some View {
@@ -194,7 +194,7 @@ struct TaskEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(4)
     }
 
     private var detailsCard: some View {
@@ -244,7 +244,7 @@ struct TaskEditView: View {
                 .fixedSize()
             }
         }
-        .card()
+        .card().appear(5)
     }
 
     private var linksCard: some View {
@@ -258,7 +258,7 @@ struct TaskEditView: View {
             Divider().overlay(DS.line)
             linkPicker("Клиент", systemImage: "person", selection: $selectedClient, items: clients, name: \.name)
         }
-        .card()
+        .card().appear(6)
     }
 
     private func linkPicker<T: Hashable>(_ title: String, systemImage: String, selection: Binding<T?>, items: [T], name: KeyPath<T, String>) -> some View {
@@ -303,7 +303,7 @@ struct TaskEditView: View {
                 ForEach(blocking) { Text("• \($0.title)").font(.subheadline) }
             }
         }
-        .card()
+        .card().appear(7)
     }
 
     private var subtasksCard: some View {
@@ -325,7 +325,7 @@ struct TaskEditView: View {
                     .font(.footnote).foregroundStyle(DS.inkSoft)
             }
         }
-        .card()
+        .card().appear(8)
     }
 
     private func label(_ text: String) -> some View {
@@ -360,6 +360,7 @@ struct TaskEditView: View {
             taskID: task.id, title: task.title,
             date: task.status.group == .complete ? nil : task.date
         )
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 

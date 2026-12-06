@@ -22,15 +22,26 @@ struct MonthCalendarView: View {
         tasks.filter { $0.parentTask == nil && $0.date.map { cal.isDate($0, inSameDayAs: d) } == true }
     }
 
+    private var monthTasks: [TaskItem] {
+        tasks.filter { $0.parentTask == nil && ($0.date.map { cal.isDate($0, equalTo: month, toGranularity: .month) } ?? false) }
+    }
+    private var monthCount: Int { monthTasks.count }
+    private var monthDone: Int { monthTasks.filter { $0.status.group == .complete }.count }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 HStack {
                     Text(month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized).font(DS.title(26))
+                        .contentTransition(.opacity)
                     Spacer()
                     CircleIconButton(systemImage: "chevron.left") { shift(-1) }
                     CircleIconButton(systemImage: "chevron.right") { shift(1) }
                 }
+                AuroraHero(gamma: .tasks, caption: "Задач в этом месяце", value: "\(monthCount)",
+                           subtitle: "выполнено \(monthDone) · осталось \(monthCount - monthDone)",
+                           progress: monthCount == 0 ? 0 : Double(monthDone) / Double(monthCount), icon: "calendar")
+                    .appear(0)
                 VStack(spacing: 10) {
                     HStack {
                         ForEach(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], id: \.self) {
@@ -48,15 +59,19 @@ struct MonthCalendarView: View {
                 let list = dayTasks(selected)
                 Text(selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).capitalized)
                     .font(DS.title(18))
+                    .animation(DS.Motion.tap, value: selected)
                 if list.isEmpty {
                     EmptyHint(systemImage: "calendar", text: "На этот день задач нет")
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(list) { task in
-                            NavigationLink(value: task) { TaskLine(task: task) { tick += 1 } }.buttonStyle(.plain)
+                    VStack(spacing: DS.s8) {
+                        ForEach(Array(list.enumerated()), id: \.element.id) { index, task in
+                            NavigationLink(value: task) { TaskLine(task: task) { tick += 1 }.card(padding: 12) }
+                                .buttonStyle(.plain)
+                                .appear(index)
                         }
                     }
-                    .card()
+                    .id(selected)
+                    .transition(.opacity)
                 }
             }
             .padding(.horizontal, DS.s16)
@@ -77,11 +92,20 @@ struct MonthCalendarView: View {
         } label: {
             VStack(spacing: 3) {
                 Text("\(cal.component(.day, from: d))").font(DS.number(15))
-                    .foregroundStyle(isSel ? DS.bg : (isToday ? DS.accent : DS.ink))
-                Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.bg : DS.accent) : DS.green)).frame(width: 5, height: 5)
+                    .foregroundStyle(isSel ? .white : (isToday ? DS.accent : DS.ink))
+                Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? .white : DS.accent) : DS.green)).frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity).frame(height: 44)
-            .background(isSel ? DS.ink : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background {
+                if isSel {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.accentGradient)
+                        .shadow(color: DS.accent.opacity(0.45), radius: 8, y: 3)
+                } else if isToday {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.accent.opacity(0.6), lineWidth: 1)
+                }
+            }
+            .scaleEffect(isSel ? 1.06 : 1)
+            .animation(DS.Motion.tap, value: isSel)
         }
         .buttonStyle(PressStyle())
         .sensoryFeedback(.selection, trigger: selected)

@@ -100,7 +100,7 @@ struct IdeaEditView: View {
             }
             TextField("Название идеи", text: $title, axis: .vertical).font(DS.title(24))
         }
-        .card()
+        .card().appear(1)
     }
 
     private var statusCard: some View {
@@ -123,7 +123,7 @@ struct IdeaEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(2)
     }
 
     private func action(_ t: String, _ icon: String, show: Bool, run: @escaping () -> Void) -> some View {
@@ -167,7 +167,7 @@ struct IdeaEditView: View {
                 }.labelsHidden().tint(DS.inkSoft)
             }
         }
-        .card()
+        .card().appear(3)
     }
 
     private func segment<T: Identifiable & Equatable>(_ all: [T], selection: Binding<T?>, title: @escaping (T) -> String) -> some View {
@@ -202,7 +202,7 @@ struct IdeaEditView: View {
                 }
             }
         }
-        .card()
+        .card().appear(4)
     }
 
     private var questionsCard: some View {
@@ -214,7 +214,7 @@ struct IdeaEditView: View {
             field("Критерии успеха", "Как поймём, что получилось?", $successCriteria)
             field("Риски и зависимости", "Что может помешать?", $risks)
         }
-        .card()
+        .card().appear(5)
     }
 
     private func field(_ t: String, _ ph: String, _ text: Binding<String>) -> some View {
@@ -231,7 +231,7 @@ struct IdeaEditView: View {
                 TextField("Что получилось, чему научились", text: $outcomes, axis: .vertical).lineLimit(2...10)
             }
         }
-        .card()
+        .card().appear(6)
     }
 
     private func tasksCard(_ idea: Idea) -> some View {
@@ -248,7 +248,7 @@ struct IdeaEditView: View {
                 TextField("Добавить задачу", text: $newTask).submitLabel(.done).onSubmit { addTask(idea) }
             }.padding(.top, 4)
         }
-        .card()
+        .card().appear(7)
     }
 
     private func datesCard(_ idea: Idea) -> some View {
@@ -257,7 +257,7 @@ struct IdeaEditView: View {
             if let s = idea.dateStarted { dateRow("Начато", s) }
             if let f = idea.dateFinished { dateRow("Закончено", f) }
         }
-        .card()
+        .card().appear(8)
     }
 
     private func dateRow(_ t: String, _ d: Date) -> some View {
@@ -314,6 +314,7 @@ struct IdeaEditView: View {
         idea.lifeArea = selectedLifeArea
         if existingIdea == nil { modelContext.insert(idea) }
         try? modelContext.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
     }
 }
