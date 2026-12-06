@@ -17,18 +17,22 @@ struct AccessView: View {
                         modelContext.insert(item); editing = item
                     }
                 }
+                AuroraHero(gamma: .trips, caption: "Доступы", value: "\(items.filter(\.isCurrent).count)", subtitle: "актуальных сервисов", icon: "lock.fill")
+                    .appear(0)
                 if items.isEmpty { EmptyHint(systemImage: "lock", text: "Логины и пароли сервисов.").card() }
-                ForEach(items) { item in
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     Button { editing = item } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.service.isEmpty ? "Без названия" : item.service).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                                Text(item.login).font(.footnote).foregroundStyle(DS.inkSoft)
+                        AuroraRow(gamma: item.isCurrent ? .trips : .habits, index: index) {
+                            HStack {
+                                Image(systemName: "lock.fill").opacity(0.8)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.service.isEmpty ? "Без названия" : item.service).font(.system(.headline, weight: .semibold))
+                                    Text(item.login).font(.footnote).opacity(0.85)
+                                }
+                                Spacer()
+                                if !item.isCurrent { Text("архив").font(.caption2).opacity(0.8) }
                             }
-                            Spacer()
-                            if !item.isCurrent { Chip(text: "архив") }
                         }
-                        .card()
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -87,20 +91,25 @@ struct CoursesView: View {
                     }
                 }
                 if courses.isEmpty { EmptyHint(systemImage: "graduationcap", text: "Курсы и уроки.").card() }
-                ForEach(courses) { course in
+                AuroraHero(gamma: .goals, caption: "Курсы", value: "\(courses.count)",
+                           subtitle: "\(courses.filter { $0.statusRaw == "В процессе" }.count) в процессе", icon: "graduationcap.fill")
+                    .appear(0)
+                ForEach(Array(courses.enumerated()), id: \.element.id) { index, course in
                     Button { editing = course } label: {
-                        VStack(alignment: .leading, spacing: DS.s8) {
-                            HStack {
-                                Text(course.title.isEmpty ? "Без названия" : course.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
+                        AuroraRow(gamma: course.statusRaw == "Завершён" ? .money : .goals, index: index) {
+                            HStack(spacing: DS.s16) {
+                                ZStack {
+                                    ProgressRing(value: course.progress, lineWidth: 6, color: .white)
+                                    Text("\(Int(course.progress * 100))").font(DS.number(13))
+                                }
+                                .frame(width: 52, height: 52)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(course.title.isEmpty ? "Без названия" : course.title).font(.system(.headline, weight: .semibold))
+                                    Text(course.statusRaw).font(.footnote).opacity(0.85)
+                                }
                                 Spacer()
-                                Chip(text: course.statusRaw)
-                            }
-                            HStack(spacing: DS.s8) {
-                                Text("\(Int(course.progress * 100))%").font(DS.number(12)).foregroundStyle(DS.ink)
-                                ProgressView(value: course.progress).tint(DS.green)
                             }
                         }
-                        .card()
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -187,6 +196,15 @@ struct ContentPlanView: View {
 
     private var shown: [ContentItem] { status.isEmpty ? items : items.filter { $0.status == status } }
 
+    static func gamma(for status: String) -> Gamma {
+        switch status {
+        case "Идея": return .ideas
+        case "В работе": return .energy
+        case "Готово": return .money
+        default: return .goals
+        }
+    }
+
     private var weekDays: [Date] {
         let cal = Calendar.current
         let monday = WeeklyReflection.monday(of: cal.date(byAdding: .day, value: weekOffset * 7, to: .now) ?? .now)
@@ -206,6 +224,9 @@ struct ContentPlanView: View {
                         modelContext.insert(c); editing = c
                     }
                 }
+                AuroraHero(gamma: .tasks, caption: "Контент-план", value: "\(items.count)",
+                           subtitle: "\(items.filter { $0.status == "Опубликовано" }.count) опубликовано", icon: "mic.fill")
+                    .appear(0)
                 platformsBlock
                 Picker("", selection: $mode) {
                     Text("Список").tag(0)
@@ -217,18 +238,19 @@ struct ContentPlanView: View {
                 if mode == 2 { ideasBoard }
                 if mode == 0 { filters }
                 if mode == 0 && shown.isEmpty { EmptyHint(systemImage: "calendar", text: "Публикаций пока нет.").card() }
-                ForEach(mode == 0 ? shown : []) { item in
+                ForEach(Array((mode == 0 ? shown : []).enumerated()), id: \.element.id) { index, item in
                     Button { editing = item } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.topic.isEmpty ? "Без темы" : item.topic).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                            HStack(spacing: 6) {
-                                Chip(text: item.status)
-                                if !item.platform.isEmpty { Chip(text: item.platform) }
-                                if !item.contentType.isEmpty { Chip(text: item.contentType) }
+                        AuroraRow(gamma: Self.gamma(for: item.status), index: index) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(item.topic.isEmpty ? "Без темы" : item.topic).font(.system(.headline, weight: .semibold))
+                                HStack(spacing: 6) {
+                                    Chip(text: item.status, color: .white, onGlow: true)
+                                    if !item.platform.isEmpty { Chip(text: item.platform, color: .white, onGlow: true) }
+                                    if !item.contentType.isEmpty { Chip(text: item.contentType, color: .white, onGlow: true) }
+                                }
+                                if item.reach > 0 { Text("Охват \(item.reach) · конверсия " + String(format: "%.2f%%", item.conversion)).font(.footnote).opacity(0.85) }
                             }
-                            if item.reach > 0 { Text("Охват \(item.reach) · конверсия " + String(format: "%.2f%%", item.conversion)).font(.footnote).foregroundStyle(DS.inkSoft) }
                         }
-                        .card()
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -344,7 +366,7 @@ struct ContentPlanView: View {
             HStack(spacing: 8) {
                 ForEach([""] + ContentItem.statuses, id: \.self) { s in
                     Button { withAnimation(DS.Motion.tap) { status = s } } label: {
-                        Chip(text: s.isEmpty ? "Все" : s, color: DS.inkSoft, filled: status == s)
+                        AuroraChip(text: s.isEmpty ? "Все" : s, active: status == s)
                     }
                     .buttonStyle(PressStyle())
                 }

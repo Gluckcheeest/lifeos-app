@@ -9,6 +9,10 @@ struct ReflectionsView: View {
     @State private var mode = 0
     @State private var thisMonthOnly = true
 
+    private var currentFilled: Int {
+        weeks.first(where: { $0.weekStart == WeeklyReflection.monday(of: .now) })?.filledCount ?? 0
+    }
+
     private var shownWeeks: [WeeklyReflection] {
         guard thisMonthOnly else { return weeks }
         let cal = Calendar.current
@@ -19,6 +23,9 @@ struct ReflectionsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Рефлексии", subtitle: "Неделя и месяц") { EmptyView() }
+                AuroraHero(gamma: .habits, caption: "Эта неделя", value: "\(currentFilled)", subtitle: "полей из 11 заполнено",
+                           progress: min(Double(currentFilled) / 11, 1), icon: "square.and.pencil")
+                    .appear(0)
                 Picker("", selection: $mode) {
                     Text("Недели").tag(0)
                     Text("Месяцы").tag(1)
@@ -45,17 +52,19 @@ struct ReflectionsView: View {
                     .font(.footnote).foregroundStyle(DS.inkSoft)
             }
             if shownWeeks.isEmpty { EmptyHint(systemImage: "calendar", text: "Недель пока нет.").card() }
-            ForEach(shownWeeks) { week in
+            ForEach(Array(shownWeeks.enumerated()), id: \.element.id) { index, week in
                 NavigationLink(value: week) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(weekTitle(week.weekStart)).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                            Text("Заполнено: \(week.filledCount)").font(.footnote).foregroundStyle(DS.inkSoft)
+                    AuroraRow(gamma: index % 2 == 0 ? .habits : .tasks, index: index) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(weekTitle(week.weekStart)).font(.system(.headline, weight: .semibold))
+                                ProgressView(value: min(Double(week.filledCount) / 11, 1)).tint(.white)
+                                Text("Заполнено: \(week.filledCount) из 11").font(.footnote).opacity(0.85)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").opacity(0.8)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(DS.inkSoft)
                     }
-                    .card()
                 }
                 .buttonStyle(PressStyle())
             }
@@ -69,15 +78,16 @@ struct ReflectionsView: View {
             }
             .buttonStyle(PressStyle())
             if months.isEmpty { EmptyHint(systemImage: "calendar", text: "Месяцев пока нет.").card() }
-            ForEach(months) { month in
+            ForEach(Array(months.enumerated()), id: \.element.id) { index, month in
                 NavigationLink(value: month) {
-                    HStack {
-                        Text(month.monthStart.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized)
-                            .font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                        Spacer()
-                        Text("\(month.score)/10").font(DS.number(16)).foregroundStyle(DS.inkSoft)
+                    AuroraRow(gamma: .goals, index: index) {
+                        HStack {
+                            Text(month.monthStart.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized)
+                                .font(.system(.headline, weight: .semibold))
+                            Spacer()
+                            Text("\(month.score)/10").font(DS.number(18))
+                        }
                     }
-                    .card()
                 }
                 .buttonStyle(PressStyle())
             }

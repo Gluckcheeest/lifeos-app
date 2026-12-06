@@ -26,13 +26,16 @@ struct LecturesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s12) {
                 ScreenHeader(title: "Лекции", subtitle: "Как пользоваться") { EmptyView() }
+                AuroraHero(gamma: .ideas, caption: "Гид", value: "\(items.count)", subtitle: "коротких уроков по приложению", icon: "play.rectangle.fill")
+                    .appear(0)
                 ForEach(items.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: DS.s8) {
                         Button {
                             withAnimation(DS.Motion.tap) { if open.contains(i) { open.remove(i) } else { open.insert(i) } }
                         } label: {
                             HStack {
-                                Text(items[i].0).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
+                                AuroraBadge(text: "\(i + 1)", gamma: Gamma.forName(items[i].0))
+                                Text(String(items[i].0.drop(while: { $0.isNumber || $0 == "." || $0 == " " }))).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink).multilineTextAlignment(.leading)
                                 Spacer()
                                 Image(systemName: "chevron.down").rotationEffect(.degrees(open.contains(i) ? 180 : 0)).foregroundStyle(DS.inkSoft)
                             }
@@ -41,6 +44,7 @@ struct LecturesView: View {
                         if open.contains(i) { Text(items[i].1).font(.subheadline).foregroundStyle(DS.inkSoft).lineSpacing(3) }
                     }
                     .card()
+                    .appear(i + 1)
                 }
             }
             .padding(.horizontal, DS.s16)

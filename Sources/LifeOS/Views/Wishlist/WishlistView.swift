@@ -20,6 +20,9 @@ struct WishlistView: View {
                         editing = item
                     }
                 }
+                AuroraHero(gamma: .tasks, caption: "Хочу", value: "\(items.filter { !$0.isArchived }.count)",
+                           subtitle: "Накоплено: \(Int(items.filter { !$0.isArchived }.reduce(0) { $0 + $1.savedAmount }))", icon: "gift")
+                    .appear(0)
                 Picker("", selection: $showArchive) {
                     Text("Хочу").tag(false)
                     Text("Архив").tag(true)
@@ -51,26 +54,33 @@ struct WishlistView: View {
     }
 
     private func tile(_ item: WishItem) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        ZStack(alignment: .bottomLeading) {
             if let data = item.photoData {
-                CoverImage(data: data, height: 110)
+                CoverImage(data: data, height: 150)
+                    .overlay(LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom))
             } else {
-                Rectangle().fill(DS.surfaceHigh).frame(height: 110)
-                    .overlay(Image(systemName: "gift").font(.title).foregroundStyle(DS.inkSoft))
+                Image(systemName: "gift.fill").font(.system(size: 34)).foregroundStyle(.white.opacity(0.35))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(DS.s12)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title.isEmpty ? "Без названия" : item.title).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink).lineLimit(2)
-                if let p = item.price { Text(p.formatted(.number.precision(.fractionLength(0)))).font(DS.number(13)).foregroundStyle(DS.inkSoft) }
-                if !item.priority.isEmpty { Text(item.priority).font(.caption2).foregroundStyle(DS.pink) }
-                if item.price != nil && item.savedAmount > 0 { ProgressView(value: item.savedProgress).tint(DS.green) }
-                if item.isArchived && !item.archiveReason.isEmpty { Text(item.archiveReason).font(.caption2).foregroundStyle(DS.inkSoft) }
+            VStack(alignment: .leading, spacing: 3) {
+                if !item.priority.isEmpty {
+                    Text(item.priority.uppercased()).font(.system(size: 9, weight: .bold)).tracking(0.8)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(.white.opacity(0.22), in: Capsule())
+                }
+                Text(item.title.isEmpty ? "Без названия" : item.title).font(.system(.subheadline, weight: .semibold)).lineLimit(2)
+                if let p = item.price { Text(p.formatted(.number.precision(.fractionLength(0)))).font(DS.number(13)).opacity(0.9) }
+                if item.price != nil && item.savedAmount > 0 { ProgressView(value: item.savedProgress).tint(.white) }
+                if item.isArchived && !item.archiveReason.isEmpty { Text(item.archiveReason).font(.caption2).opacity(0.85) }
             }
-            .padding(10)
+            .foregroundStyle(.white)
+            .padding(DS.s12)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(DS.surface)
-        .clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+        .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 150)
+        .glowTile(Gamma.forName(item.category.isEmpty ? item.title : item.category), tl: 24, tr: 24, br: 24, bl: 24)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .appear(abs(item.title.hashValue) % 6)
     }
 }
 

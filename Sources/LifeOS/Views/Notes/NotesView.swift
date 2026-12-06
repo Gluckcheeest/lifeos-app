@@ -33,12 +33,14 @@ struct NotesView: View {
                             .frame(width: 40, height: 40).background(.ultraThinMaterial, in: Circle())
                     }
                 }
+                AuroraHero(gamma: .ideas, caption: "Заметки", value: "\(notes.count)", subtitle: "\(notes.filter(\.isFavorite).count) в избранном", icon: "note.text")
+                    .appear(0)
                 chips
                 if shown.isEmpty { EmptyHint(systemImage: "note.text", text: "Заметок пока нет.").card() }
                 ForEach(months, id: \.key) { group in
                     Text(group.key).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.inkSoft)
-                    ForEach(group.items) { note in
-                        Button { editing = note } label: { row(note) }.buttonStyle(PressStyle())
+                    ForEach(Array(group.items.enumerated()), id: \.element.id) { index, note in
+                        Button { editing = note } label: { row(note, index) }.buttonStyle(PressStyle())
                     }
                 }
             }
@@ -59,27 +61,28 @@ struct NotesView: View {
 
     private func chip(_ text: String, value: String) -> some View {
         Button { withAnimation(DS.Motion.tap) { category = value } } label: {
-            Chip(text: text, color: DS.inkSoft, filled: category == value)
+            AuroraChip(text: text, active: category == value)
         }
         .buttonStyle(PressStyle())
     }
 
-    private func row(_ note: Note) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(note.title.isEmpty ? "Без названия" : note.title).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                if !note.body.isEmpty { Text(note.body).font(.footnote).foregroundStyle(DS.inkSoft).lineLimit(2) }
-                if !note.category.isEmpty { Text(note.category).font(.caption2).foregroundStyle(DS.inkSoft) }
+    private func row(_ note: Note, _ index: Int) -> some View {
+        AuroraRow(gamma: note.isFavorite ? .energy : .ideas, index: index) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(note.title.isEmpty ? "Без названия" : note.title).font(.system(.headline, weight: .semibold))
+                    if !note.body.isEmpty { Text(note.body).font(.footnote).opacity(0.88).lineLimit(2) }
+                    if !note.category.isEmpty { Text(note.category).font(.caption2).opacity(0.8) }
+                }
+                Spacer()
+                Button {
+                    withAnimation(DS.Motion.tap) { note.isFavorite.toggle() }; try? modelContext.save()
+                } label: {
+                    Image(systemName: note.isFavorite ? "star.fill" : "star").symbolEffect(.bounce, value: note.isFavorite)
+                }
+                .buttonStyle(.plain)
             }
-            Spacer()
-            Button {
-                note.isFavorite.toggle(); try? modelContext.save()
-            } label: {
-                Image(systemName: note.isFavorite ? "star.fill" : "star").foregroundStyle(note.isFavorite ? DS.yellow : DS.inkSoft)
-            }
-            .buttonStyle(.plain)
         }
-        .card()
     }
 
     private func newNote(_ cat: String) {
