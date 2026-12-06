@@ -60,15 +60,16 @@ private struct CategoriesSection: View {
             EmptyHint(systemImage: "square.stack.3d.up", text: "Создай категорию — например «Обучение» или «Подкасты».").card()
         }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
-            ForEach(categories) { category in
+            ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
                 NavigationLink(value: category) {
                     VStack(alignment: .leading, spacing: DS.s8) {
-                        Image(systemName: "folder.fill").foregroundStyle(DS.blue).font(.title3)
-                        Text(category.name).font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
-                        Text(category.infoText).font(.footnote).foregroundStyle(DS.inkSoft).lineLimit(2)
+                        Image(systemName: "folder.fill").foregroundStyle(.white.opacity(0.9)).font(.title3)
+                        Text(category.name).font(.system(.headline, weight: .semibold)).foregroundStyle(.white)
+                        Text(category.infoText).font(.footnote).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                     }
+                    .padding(DS.s16)
                     .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-                    .card()
+                    .glowTile(Gamma.forName(category.name), tl: index % 2 == 0 ? 30 : 18, tr: index % 2 == 0 ? 18 : 30, br: 30, bl: 30)
                 }
                 .buttonStyle(PressStyle())
                 .contextMenu {

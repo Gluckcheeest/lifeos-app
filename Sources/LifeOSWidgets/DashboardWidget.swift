@@ -2,11 +2,13 @@ import WidgetKit
 import SwiftUI
 
 private enum W {
-    static let ink = Color(red: 0.17, green: 0.14, blue: 0.12)
-    static let soft = Color(red: 0.55, green: 0.50, blue: 0.45)
-    static let accent = Color(red: 0.82, green: 0.40, blue: 0.17)
-    static let red = Color(red: 0.77, green: 0.35, blue: 0.30)
-    static let paper = Color(red: 0.96, green: 0.94, blue: 0.90)
+    static let ink = Color.white
+    static let soft = Color.white.opacity(0.78)
+    static let accent = Color.white
+    static let red = Color(red: 1.0, green: 0.88, blue: 0.82)
+    static let background = LinearGradient(
+        colors: [Color(red: 0.36, green: 0.28, blue: 0.58), Color(red: 0.90, green: 0.45, blue: 0.36)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 struct DashboardEntry: TimelineEntry {
@@ -38,7 +40,7 @@ private struct Ring: View {
     var line: CGFloat = 6
     var body: some View {
         ZStack {
-            Circle().stroke(W.ink.opacity(0.1), lineWidth: line)
+            Circle().stroke(Color.white.opacity(0.25), lineWidth: line)
             Circle().trim(from: 0, to: max(0.01, value))
                 .stroke(W.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -116,7 +118,7 @@ struct DashboardWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: DashboardProvider()) { entry in
             DashboardWidgetView(entry: entry)
-                .containerBackground(W.paper, for: .widget)
+                .containerBackground(for: .widget) { W.background }
         }
         .configurationDisplayName("Life OS — Сегодня")
         .description("Задачи на сегодня, просроченные и прогресс привычек.")
