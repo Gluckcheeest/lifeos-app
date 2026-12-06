@@ -100,6 +100,7 @@ struct NoteEditView: View {
             TextEditor(text: $note.body).frame(minHeight: 220)
             Button("Удалить", role: .destructive) { modelContext.delete(note); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Заметка")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
     }

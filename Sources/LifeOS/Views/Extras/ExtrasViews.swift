@@ -64,6 +64,7 @@ struct AccessEditView: View {
             Toggle("Актуальный", isOn: $item.isCurrent)
             Button("Удалить", role: .destructive) { modelContext.delete(item); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Доступ")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
     }
@@ -143,6 +144,7 @@ struct CourseEditView: View {
             }
             Button("Удалить", role: .destructive) { modelContext.delete(course); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Курс")
         .onAppear { if let c = course.cost { costText = String(Int(c)) } }
         .toolbar {
@@ -254,6 +256,7 @@ struct PlatformEditView: View {
             TextField("Важная информация", text: $item.notes, axis: .vertical)
             Button("Удалить", role: .destructive) { modelContext.delete(item); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Платформа")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
     }
@@ -297,6 +300,7 @@ struct ContentEditView: View {
             }
             Button("Удалить", role: .destructive) { modelContext.delete(item); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Публикация")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { try? modelContext.save(); dismiss() } } }
     }

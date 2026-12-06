@@ -153,6 +153,14 @@ struct GlassSurface: View {
 }
 
 extension View {
+    /// Стеклянная форма: тёплый фон + полупрозрачные строки.
+    func glassForm() -> some View {
+        self.scrollContentBackground(.hidden)
+            .background(WarmBackground())
+            .listRowBackground(Color.white.opacity(0.07))
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
+
     func warmScreen() -> some View {
         background(WarmBackground())
             .scrollContentBackground(.hidden)

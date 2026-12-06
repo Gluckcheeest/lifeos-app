@@ -104,6 +104,7 @@ struct WishEditView: View {
             }
             Button("Удалить", role: .destructive) { modelContext.delete(item); try? modelContext.save(); dismiss() }
         }
+        .glassForm()
         .navigationTitle("Желание")
         .onAppear { if let p = item.price { priceText = String(Int(p)) } }
         .toolbar {

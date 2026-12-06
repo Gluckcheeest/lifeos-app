@@ -328,6 +328,7 @@ struct LifeAreaEditView: View {
                 CoverPicker(data: $cover) { Label(cover == nil ? "Выбрать фото" : "Заменить фото", systemImage: "photo") }
             }
         }
+        .glassForm()
         .navigationTitle(existingArea == nil ? "Новая сфера" : "Сфера")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
