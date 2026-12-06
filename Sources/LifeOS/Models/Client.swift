@@ -73,6 +73,7 @@ final class Payment {
     var statusRaw: String = PaymentStatus.paid.rawValue
     var tag: String = ""
     var dueDate: Date?
+    var isArchived: Bool = false
     var client: Client?
 
     init(amount: Double, date: Date = .now, note: String = "", client: Client? = nil) {

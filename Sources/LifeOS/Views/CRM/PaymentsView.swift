@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import Charts
 
 /// Все оплаты: сводка, фильтр по статусу, просрочки.
 struct PaymentsView: View {
@@ -7,10 +8,12 @@ struct PaymentsView: View {
     @State private var filter: PaymentStatus?
     @State private var editing: Payment?
     @State private var isAdding = false
+    @State private var archive = false
 
     private var shown: [Payment] {
-        guard let filter else { return payments }
-        return payments.filter { $0.status == filter }
+        let base = payments.filter { $0.isArchived == archive }
+        guard let filter else { return base }
+        return base.filter { $0.status == filter }
     }
 
     private var paidThisMonth: Double {
@@ -33,6 +36,12 @@ struct PaymentsView: View {
                     CircleIconButton(systemImage: "plus") { isAdding = true }
                 }
                 summary
+                growthChart
+                Picker("", selection: $archive) {
+                    Text("Активные").tag(false)
+                    Text("Архив оплат").tag(true)
+                }
+                .pickerStyle(.segmented)
                 filters
                 if shown.isEmpty {
                     EmptyHint(systemImage: "eurosign.circle", text: "Оплат пока нет")
@@ -41,6 +50,11 @@ struct PaymentsView: View {
                         ForEach(shown) { payment in
                             Button { editing = payment } label: { row(payment) }
                                 .buttonStyle(PressStyle())
+                                .contextMenu {
+                                    Button(payment.isArchived ? "Вернуть из архива" : "В архив", systemImage: "archivebox") {
+                                        payment.isArchived.toggle()
+                                    }
+                                }
                         }
                     }
                 }
@@ -56,6 +70,37 @@ struct PaymentsView: View {
         .sheet(isPresented: $isAdding) {
             NavigationStack { PaymentEditView(payment: nil, client: nil) }
         }
+    }
+
+    private struct MonthSum: Identifiable { let id: Date; let total: Double }
+
+    private var monthlySums: [MonthSum] {
+        let cal = Calendar.current
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: .now)) ?? .now
+        return (0..<6).reversed().compactMap { back -> MonthSum? in
+            guard let m = cal.date(byAdding: .month, value: -back, to: start) else { return nil }
+            let sum = payments.filter { $0.status == .paid && cal.isDate($0.date, equalTo: m, toGranularity: .month) }
+                .reduce(0) { $0 + $1.amount }
+            return MonthSum(id: m, total: sum)
+        }
+    }
+
+    private var growthChart: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            Text("График роста").font(.system(.headline, weight: .semibold))
+            Chart(monthlySums) { item in
+                BarMark(x: .value("Месяц", item.id, unit: .month), y: .value("Сумма", item.total))
+                    .foregroundStyle(DS.accentGradient)
+                    .cornerRadius(6)
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .month)) { _ in
+                    AxisValueLabel(format: .dateTime.locale(DS.ru).month(.abbreviated))
+                }
+            }
+            .frame(height: 140)
+        }
+        .card()
     }
 
     private var summary: some View {

@@ -64,6 +64,7 @@ struct MoreMenuView: View {
             case .access: AccessView().warmScreen()
             case .courses: CoursesView().warmScreen()
             case .content: ContentPlanView().warmScreen()
+            case .lectures: LecturesView().warmScreen()
             case .settings: SettingsView().warmScreen()
             }
         }
@@ -71,7 +72,7 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, settings
+    case search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -97,6 +98,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .access: return "Доступы"
         case .courses: return "Курсы"
         case .content: return "Контент-план"
+        case .lectures: return "Лекции"
         case .settings: return "Настройки"
         }
     }
@@ -122,6 +124,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .access: return "Логины и пароли"
         case .courses: return "Обучение и уроки"
         case .content: return "Платформы и публикации"
+        case .lectures: return "Как пользоваться"
         case .settings: return "Профиль и уведомления"
         }
     }
@@ -147,6 +150,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .access: return "lock"
         case .courses: return "graduationcap"
         case .content: return "mic"
+        case .lectures: return "play.rectangle"
         case .settings: return "gearshape"
         }
     }
@@ -172,6 +176,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .access: return DS.gray
         case .courses: return DS.blue
         case .content: return DS.pink
+        case .lectures: return DS.green
         case .settings: return DS.gray
         }
     }

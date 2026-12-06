@@ -26,6 +26,7 @@ struct TaskEditView: View {
     @State private var selectedIdea: Idea?
     @State private var selectedTrip: Trip?
     @State private var selectedClient: Client?
+    @State private var stage: String
     @State private var newSubtask = ""
     @State private var blockedBy: Set<UUID>
     @State private var repeatRule: TaskRepeat?
@@ -43,6 +44,7 @@ struct TaskEditView: View {
         _selectedGoal = State(initialValue: task?.goal)
         _selectedIdea = State(initialValue: task?.idea)
         _selectedClient = State(initialValue: task?.client)
+        _stage = State(initialValue: task?.stage ?? "")
         _selectedTrip = State(initialValue: task?.trip)
         _blockedBy = State(initialValue: Set(task?.blockedByIDs ?? []))
         _repeatRule = State(initialValue: task?.repeatRule)
@@ -212,6 +214,22 @@ struct TaskEditView: View {
                 }
             }
             Divider().overlay(DS.line)
+            label("Этап")
+            HStack(spacing: 6) {
+                ForEach(["Планирование", "В работе", "Проверка", "Готово"], id: \.self) { s in
+                    Button {
+                        withAnimation(DS.Motion.tap) { stage = stage == s ? "" : s }
+                    } label: {
+                        Text(s)
+                            .font(.system(.caption, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity).padding(.vertical, 9)
+                            .foregroundStyle(stage == s ? DS.bg : DS.ink)
+                            .background(stage == s ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+            Divider().overlay(DS.line)
             HStack {
                 label("Оценка времени")
                 Spacer()
@@ -329,6 +347,7 @@ struct TaskEditView: View {
         task.idea = selectedIdea
         task.trip = selectedTrip
         task.client = selectedClient
+        task.stage = stage
         task.blockedByIDs = Array(blockedBy)
         task.repeatRule = hasDate ? repeatRule : nil
 

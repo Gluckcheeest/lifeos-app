@@ -32,6 +32,7 @@ final class TaskItem {
 
     /// Связь с клиентом (Notion «Клиент»).
     var client: Client?
+    var stage: String = ""
 
     @Relationship(deleteRule: .nullify)
     var parentTask: TaskItem?
