@@ -96,6 +96,8 @@ struct TasksListView: View {
                     CircleIconButton(systemImage: "plus") { isPresentingNewTask = true }
                 }
 
+                if mode == .list { progressHero }
+
                 HStack(spacing: DS.s8) {
                     HStack(spacing: DS.s8) {
                         Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
@@ -151,6 +153,36 @@ struct TasksListView: View {
         .sensoryFeedback(.success, trigger: tick)
     }
 
+    private var todayTasks: [TaskItem] { roots.filter { $0.isToday } }
+    private var todayDone: Int { todayTasks.filter { $0.status.group == .complete }.count }
+
+    private var progressHero: some View {
+        let total = todayTasks.count
+        let progress = total == 0 ? 0 : Double(todayDone) / Double(total)
+        return HStack(spacing: DS.s16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("СЕГОДНЯ")
+                    .font(.system(size: 11, weight: .bold)).tracking(1.2)
+                    .foregroundStyle(.white.opacity(0.75))
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    DotNumber(text: "\(todayDone)", dot: 5, color: .white)
+                    Text("из \(total)")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                Text(total == 0 ? "Свободный день" : (todayDone == total ? "Всё сделано" : "Осталось \(total - todayDone)"))
+                    .font(.footnote).foregroundStyle(.white.opacity(0.8))
+            }
+            Spacer()
+            ProgressRing(value: progress, lineWidth: 9, color: .white)
+                .frame(width: 64, height: 64)
+        }
+        .padding(DS.s16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(.tasks, tl: 30, tr: 14, br: 30, bl: 14)
+        .accessibilityElement(children: .combine)
+    }
+
     private var emptyText: String {
         switch filter {
         case .today: return "На сегодня всё сделано или ничего не запланировано."
@@ -182,13 +214,13 @@ struct TasksListView: View {
                                 Text("\(n)")
                                     .font(.system(size: 11, weight: .bold).monospacedDigit())
                                     .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background((filter == f ? DS.bg : DS.ink).opacity(0.15), in: Capsule())
+                                    .background((filter == f ? Color.white : DS.ink).opacity(0.2), in: Capsule())
                             }
                         }
                         .font(.system(.subheadline, weight: .semibold))
                         .padding(.horizontal, 14).padding(.vertical, 9)
-                        .foregroundStyle(filter == f ? DS.bg : DS.ink)
-                        .background(filter == f ? DS.ink : DS.surfaceHigh, in: Capsule())
+                        .foregroundStyle(filter == f ? Color.white : DS.ink)
+                        .background(filter == f ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }
