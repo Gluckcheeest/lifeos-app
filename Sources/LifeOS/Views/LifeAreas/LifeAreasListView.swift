@@ -9,6 +9,10 @@ struct LifeAreasListView: View {
     @State private var showArchive = false
 
     private var areas: [LifeArea] { allAreas.filter { $0.isArchived == showArchive } }
+    private var avgScore: Int {
+        let act = allAreas.filter { !$0.isArchived }
+        return act.isEmpty ? 0 : Int((Double(act.map(\.score).reduce(0, +)) / Double(act.count)).rounded())
+    }
 
     private var average: Double {
         areas.isEmpty ? 0 : Double(areas.map(\.score).reduce(0, +)) / Double(areas.count)
@@ -20,6 +24,11 @@ struct LifeAreasListView: View {
                 ScreenHeader(title: "Сферы жизни", subtitle: "Колесо баланса") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewArea = true }
                 }
+
+                AuroraHero(gamma: .habits, caption: "Баланс жизни", value: "\(avgScore)",
+                           subtitle: "средняя оценка из 10 · сфер: \(allAreas.filter { !$0.isArchived }.count)",
+                           progress: Double(avgScore) / 10, icon: "chart.pie.fill")
+                    .appear(0)
 
                 HStack(spacing: 8) {
                     ForEach([(false, "В фокусе"), (true, "Архив")], id: \.0) { flag, title in

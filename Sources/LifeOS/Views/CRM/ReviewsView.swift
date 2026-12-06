@@ -16,6 +16,9 @@ struct ReviewsView: View {
                 ScreenHeader(title: "Отзывы", subtitle: "\(reviews.count) всего") {
                     CircleIconButton(systemImage: "plus") { isAdding = true }
                 }
+                AuroraHero(gamma: .ideas, caption: "Отзывы", value: "\(reviews.count)",
+                           subtitle: "новых: \(reviews.filter { $0.status == .new }.count)", icon: "text.bubble.fill")
+                    .appear(0)
                 HStack(spacing: 6) {
                     ForEach(ReviewStatus.allCases) { st in
                         Button { withAnimation(DS.Motion.tap) { filter = st } } label: {

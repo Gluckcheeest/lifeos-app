@@ -67,6 +67,7 @@ struct ReflectionsView: View {
                     }
                 }
                 .buttonStyle(PressStyle())
+                .contextMenu { Button("Удалить", systemImage: "trash", role: .destructive) { modelContext.delete(week); try? modelContext.save() } }
             }
         }
     }
@@ -90,6 +91,7 @@ struct ReflectionsView: View {
                     }
                 }
                 .buttonStyle(PressStyle())
+                .contextMenu { Button("Удалить", systemImage: "trash", role: .destructive) { modelContext.delete(month); try? modelContext.save() } }
             }
         }
     }

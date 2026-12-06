@@ -35,6 +35,9 @@ struct PaymentsView: View {
                 ScreenHeader(title: "Оплаты", subtitle: "Деньги") {
                     CircleIconButton(systemImage: "plus") { isAdding = true }
                 }
+                AuroraHero(gamma: .money, caption: "За этот месяц", value: "\(Int(paidThisMonth))",
+                           subtitle: "€ · ожидается \(Int(expected)), просрочено \(overdueCount)", icon: "banknote.fill")
+                    .appear(0)
                 summary
                 growthChart
                 Picker("", selection: $archive) {

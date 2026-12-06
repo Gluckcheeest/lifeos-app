@@ -17,12 +17,9 @@ struct CRMView: View {
                 ScreenHeader(title: "CRM", subtitle: "\(clients.count) клиентов") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewClient = true }
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Всего получено").font(.footnote).foregroundStyle(DS.inkSoft)
-                    Text(total.formatted(.currency(code: "EUR").precision(.fractionLength(0))))
-                        .font(DS.number(36)).contentTransition(.numericText(value: total))
-                }
-                .card()
+                AuroraHero(gamma: .money, caption: "Всего получено", value: "\(Int(total))",
+                           subtitle: "€ · клиентов: \(clients.count)", icon: "eurosign.circle.fill")
+                    .appear(0)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: DS.s8) {
