@@ -23,10 +23,7 @@ struct LibraryView: View {
                         if segment == .books { isPresentingNewBook = true } else { isPresentingNewCategory = true }
                     }
                 }
-                Picker("Раздел", selection: $segment) {
-                    ForEach(Segment.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $segment, items: Segment.allCases.map { ($0, $0.rawValue) })
 
                 switch segment {
                 case .resources: CategoriesSection()

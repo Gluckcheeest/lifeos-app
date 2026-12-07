@@ -23,11 +23,7 @@ struct WishlistView: View {
                 AuroraHero(gamma: .tasks, caption: "Хочу", value: "\(items.filter { !$0.isArchived }.count)",
                            subtitle: "Накоплено: \(Int(items.filter { !$0.isArchived }.reduce(0) { $0 + $1.savedAmount }))", icon: "gift")
                     .appear(0)
-                Picker("", selection: $showArchive) {
-                    Text("Хочу").tag(false)
-                    Text("Архив").tag(true)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $showArchive, items: [(false, "Хочу"), (true, "Архив")])
                 if shown.isEmpty { EmptyHint(systemImage: "gift", text: "Здесь пока пусто.").card() }
                 ForEach(WishItem.categories, id: \.self) { cat in
                     let list = shown.filter { $0.category == cat }

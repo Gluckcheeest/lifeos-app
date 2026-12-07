@@ -49,12 +49,8 @@ struct AuroraHero: View {
             }
             Spacer(minLength: 0)
             if let progress {
-                ZStack {
-                    ProgressRing(value: progress, lineWidth: 8, color: .white)
-                    Text("\(Int(progress * 100))%").font(DS.number(14)).foregroundStyle(.white)
-                        .contentTransition(.numericText(value: progress))
-                }
-                .frame(width: 70, height: 70)
+                GlassOrb(value: progress)
+                    .frame(width: 74, height: 74)
                 .animation(DS.Motion.move, value: progress)
             }
         }
@@ -198,6 +194,69 @@ struct FlightOverlay: View {
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 visible = false
             }
+        }
+    }
+}
+
+// MARK: - Стеклянные капсулы и шарик прогресса
+
+/// Стеклянный сегментный переключатель: матовая капсула, активный сегмент лаймовый и «переезжает» между вариантами.
+struct AuroraSegmented<T: Hashable>: View {
+    @Binding var selection: T
+    let items: [(T, String)]
+    @Namespace private var thumb
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(items.indices, id: \.self) { i in
+                let item = items[i]
+                let active = selection == item.0
+                Button {
+                    withAnimation(.spring(duration: 0.38, bounce: 0.18)) { selection = item.0 }
+                } label: {
+                    Text(item.1)
+                        .font(.system(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        .foregroundStyle(active ? DS.onLime : DS.ink)
+                        .frame(maxWidth: .infinity).padding(.vertical, 9)
+                        .background {
+                            if active { Capsule().fill(DS.lime).matchedGeometryEffect(id: "thumb", in: thumb) }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+/// Стеклянный шарик прогресса: матовая сфера, «жидкость» поднимается до нужного уровня, блик сверху.
+struct GlassOrb: View {
+    let value: Double
+    private var level: Double { min(max(value, 0), 1) }
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.white.opacity(0.12))
+            GeometryReader { g in
+                ZStack(alignment: .bottom) {
+                    Color.clear
+                    Rectangle()
+                        .fill(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.28)], startPoint: .top, endPoint: .bottom))
+                        .frame(height: g.size.height * level)
+                        .overlay(alignment: .top) { Rectangle().fill(DS.lime.opacity(level > 0 ? 0.95 : 0)).frame(height: 2) }
+                        .animation(.spring(duration: 0.7, bounce: 0.2), value: level)
+                }
+            }
+            .clipShape(Circle())
+            Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .clear], center: UnitPoint(x: 0.28, y: 0.22), startRadius: 1, endRadius: 30))
+            Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1.2)
+            Text("\(Int(level * 100))%")
+                .font(DS.number(14)).foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                .contentTransition(.numericText(value: level))
         }
     }
 }

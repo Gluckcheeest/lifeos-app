@@ -230,12 +230,7 @@ struct ContentPlanView: View {
                            subtitle: "\(items.filter { $0.status == "Опубликовано" }.count) опубликовано", icon: "mic.fill")
                     .appear(0)
                 platformsBlock
-                Picker("", selection: $mode) {
-                    Text("Список").tag(0)
-                    Text("Неделя").tag(1)
-                    Text("Идеи").tag(2)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $mode, items: [(0, "Список"), (1, "Неделя"), (2, "Идеи")])
                 if mode == 1 { weekView }
                 if mode == 2 { ideasBoard }
                 if mode == 0 { filters }

@@ -122,10 +122,7 @@ struct TasksListView: View {
                     }
                 }
 
-                Picker("Вид", selection: $mode.animation(DS.Motion.tap)) {
-                    ForEach(ViewMode.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $mode, items: ViewMode.allCases.map { ($0, $0.rawValue) })
 
                 if mode == .list { filterBar }
                 if mode == .list && filter == .week { weekStrip }

@@ -19,11 +19,7 @@ struct FilesView: View {
                 }
         }
         .safeAreaInset(edge: .top) {
-            Picker("", selection: $documents) {
-                Text("Файлы").tag(false)
-                Text("Документы").tag(true)
-            }
-            .pickerStyle(.segmented)
+            AuroraSegmented(selection: $documents, items: [(false, "Файлы"), (true, "Документы")])
             .padding(.horizontal, DS.s16)
             .padding(.top, 4)
         }

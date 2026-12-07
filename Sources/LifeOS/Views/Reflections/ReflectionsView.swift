@@ -26,11 +26,7 @@ struct ReflectionsView: View {
                 AuroraHero(gamma: .habits, caption: "Эта неделя", value: "\(currentFilled)", subtitle: "полей из 11 заполнено",
                            progress: min(Double(currentFilled) / 11, 1), icon: "square.and.pencil")
                     .appear(0)
-                Picker("", selection: $mode) {
-                    Text("Недели").tag(0)
-                    Text("Месяцы").tag(1)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $mode, items: [(0, "Недели"), (1, "Месяцы")])
                 if mode == 0 { weeklyList } else { monthlyList }
             }
             .padding(.horizontal, DS.s16)

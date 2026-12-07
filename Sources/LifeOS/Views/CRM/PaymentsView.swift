@@ -40,11 +40,7 @@ struct PaymentsView: View {
                     .appear(0)
                 summary
                 growthChart
-                Picker("", selection: $archive) {
-                    Text("Активные").tag(false)
-                    Text("Архив оплат").tag(true)
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $archive, items: [(false, "Активные"), (true, "Архив оплат")])
                 filters
                 if shown.isEmpty {
                     EmptyHint(systemImage: "eurosign.circle", text: "Оплат пока нет")

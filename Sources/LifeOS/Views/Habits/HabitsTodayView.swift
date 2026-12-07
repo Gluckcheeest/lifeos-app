@@ -22,10 +22,7 @@ struct HabitsTodayView: View {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
 
-                Picker("Период", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                AuroraSegmented(selection: $tab, items: Tab.allCases.map { ($0, $0.rawValue) })
 
                 switch tab {
                 case .today:
