@@ -214,13 +214,13 @@ struct TasksListView: View {
                                 Text("\(n)")
                                     .font(.system(size: 11, weight: .bold).monospacedDigit())
                                     .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background((filter == f ? Color.white : DS.ink).opacity(0.2), in: Capsule())
+                                    .background((filter == f ? DS.onLime : DS.ink).opacity(0.18), in: Capsule())
                             }
                         }
                         .font(.system(.subheadline, weight: .semibold))
                         .padding(.horizontal, 14).padding(.vertical, 9)
-                        .foregroundStyle(filter == f ? Color.white : DS.ink)
-                        .background(filter == f ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
+                        .foregroundStyle(filter == f ? DS.onLime : DS.ink)
+                        .background(filter == f ? AnyShapeStyle(DS.lime) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }

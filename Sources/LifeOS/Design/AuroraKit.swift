@@ -104,9 +104,9 @@ struct AuroraChip: View {
         Text(text)
             .font(.system(.footnote, weight: .semibold))
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .foregroundStyle(active ? .white : DS.ink)
+            .foregroundStyle(active ? DS.onLime : DS.ink)
             .background {
-                if active { Capsule().fill(DS.accentGradient) } else { Capsule().fill(DS.surfaceHigh) }
+                if active { Capsule().fill(DS.lime) } else { Capsule().fill(DS.surfaceHigh) }
             }
             .animation(DS.Motion.tap, value: active)
     }
@@ -177,10 +177,10 @@ struct FlightOverlay: View {
                     Image(systemName: center.icon).font(.system(size: 15, weight: .bold))
                     Text(center.title).font(.system(.subheadline, weight: .semibold))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.onLime)
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(DS.accentGradient, in: Capsule())
-                .shadow(color: DS.accent.opacity(0.5), radius: 18, y: 8)
+                .background(DS.lime, in: Capsule())
+                .shadow(color: DS.lime.opacity(0.45), radius: 18, y: 8)
                 .scaleEffect(flying ? 0.18 : 1)
                 .offset(x: flying ? 150 : 0, y: flying ? 290 : 0)
                 .opacity(flying ? 0 : 1)

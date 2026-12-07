@@ -40,8 +40,8 @@ struct FocusTimerView: View {
                         ForEach([15, 25, 45, 60], id: \.self) { m in
                             Button { minutes = m; remaining = m * 60; finished = false } label: {
                                 Text("\(m) мин").font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                    .foregroundStyle(minutes == m ? .white : DS.ink)
-                                    .background(minutes == m ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
+                                    .foregroundStyle(minutes == m ? DS.onLime : DS.ink)
+                                    .background(minutes == m ? AnyShapeStyle(DS.lime) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
                             }.buttonStyle(PressStyle())
                         }
                     }

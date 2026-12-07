@@ -77,10 +77,11 @@ struct RootTabView: View {
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.onLime)
                 .frame(width: 56, height: 56)
-                .background(DS.accentGradient, in: Circle())
-                .shadow(color: DS.accent.opacity(0.5), radius: 14, y: 6)
+                .background(DS.lime, in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                .shadow(color: DS.lime.opacity(0.45), radius: 16, y: 6)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: quickAdd)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

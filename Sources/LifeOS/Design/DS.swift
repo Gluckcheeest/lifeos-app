@@ -27,6 +27,10 @@ enum DS {
     static let ink = dynamic(light: 0x2B241E, dark: 0xF6F2FC)
     static let inkSoft = dynamic(light: 0x8C8073, dark: 0xA79FBA)
     static let accent = dynamic(light: 0xD2662C, dark: 0xFF8A40)
+    /// Кислотно-лаймовый акцент: только для активного (фильтр, главная кнопка, статус «в работе»).
+    static let lime = Color(red: 0.85, green: 0.95, blue: 0.29)
+    /// Текст на лайме.
+    static let onLime = Color(red: 0.09, green: 0.10, blue: 0.05)
 
     static let green = dynamic(light: 0x5E9A6B, dark: 0x79B787)
     static let blue = dynamic(light: 0x5A84B3, dark: 0x7FA6D2)
@@ -312,6 +316,14 @@ struct ScreenHeader<Trailing: View>: View {
     var subtitle: String?
     @ViewBuilder var trailing: () -> Trailing
 
+    /// Двухтональный заголовок: начало «тихим» серым, последнее слово тёмным (как в редакционной вёрстке).
+    private var twoToneTitle: Text {
+        let words = title.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard words.count > 1, let last = words.last else { return Text(title).foregroundStyle(DS.ink) }
+        return Text(words.dropLast().joined(separator: " ") + " ").foregroundStyle(DS.inkSoft)
+            + Text(last).foregroundStyle(DS.ink)
+    }
+
     var body: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
@@ -321,9 +333,8 @@ struct ScreenHeader<Trailing: View>: View {
                         .tracking(0.8)
                         .foregroundStyle(DS.inkSoft)
                 }
-                Text(title)
+                twoToneTitle
                     .font(DS.title(34)).tracking(-0.8)
-                    .foregroundStyle(DS.ink)
             }
             Spacer()
             trailing()
