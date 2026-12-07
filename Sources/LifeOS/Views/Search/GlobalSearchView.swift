@@ -14,6 +14,8 @@ struct GlobalSearchView: View {
     @Query private var courses: [Course]
     @Query private var contents: [ContentItem]
     @Query private var areas: [LifeArea]
+    @Query private var shopItems: [ShoppingItem]
+    @Query private var shopRecipes: [ShoppingRecipe]
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -33,13 +35,16 @@ struct GlobalSearchView: View {
     private var foundContents: [ContentItem] { contents.filter { hit($0.topic, $0.postText) } }
     private var foundAreas: [LifeArea] { areas.filter { hit($0.name) } }
 
+    private var foundShop: [ShoppingItem] { shopItems.filter { hit($0.name, $0.note) }.prefix(15).map { $0 } }
+    private var foundRecipes: [ShoppingRecipe] { shopRecipes.filter { hit($0.title) } }
+
     private var totalFound: Int {
-        foundNotes.count + foundWishes.count + foundCourses.count + foundContents.count + foundAreas.count + foundTasks.count
+        foundShop.count + foundRecipes.count + foundNotes.count + foundWishes.count + foundCourses.count + foundContents.count + foundAreas.count + foundTasks.count
             + foundGoals.count + foundIdeas.count + foundResources.count + foundTrips.count + foundClients.count
     }
 
     private var isEmpty: Bool {
-        foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
+        foundShop.isEmpty && foundRecipes.isEmpty && foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
     }
 
     var body: some View {
@@ -77,6 +82,11 @@ struct GlobalSearchView: View {
                     group("Ресурсы", "books.vertical", DS.blue, foundResources) { r in line(r.title, nil) }
                     group("Поездки", "airplane", DS.purple, foundTrips) { t in line(t.title, nil) }
                     group("Клиенты", "person.2", DS.pink, foundClients) { c in line(c.name, nil) }
+                    group("Покупки", "cart", DS.green, foundShop) { i in
+                        if let l = i.list { NavigationLink(value: l) { line(i.emoji + " " + i.name, l.name) } }
+                        else { line(i.emoji + " " + i.name, nil) }
+                    }
+                    group("Рецепты", "fork.knife", DS.green, foundRecipes) { r in line(r.title, nil) }
                     group("Заметки", "note.text", DS.blue, foundNotes) { n in line(n.title.isEmpty ? "Без названия" : n.title, n.category) }
                     group("Wishlist", "gift", DS.pink, foundWishes) { w in line(w.title, w.category) }
                     group("Курсы", "graduationcap", DS.blue, foundCourses) { c in line(c.title, c.statusRaw) }
@@ -92,6 +102,7 @@ struct GlobalSearchView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: TaskItem.self) { TaskEditView(task: $0) }
         .navigationDestination(for: Goal.self) { GoalEditView(goal: $0) }
+        .navigationDestination(for: ShoppingList.self) { ShoppingListView(list: $0).warmScreen() }
         .navigationDestination(for: Idea.self) { IdeaEditView(idea: $0) }
         .onAppear { focused = true }
     }

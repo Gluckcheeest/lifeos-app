@@ -76,6 +76,8 @@ struct ShoppingHomeView: View {
                 NavigationLink(value: list) { card(list, index: i) }
                     .buttonStyle(PressStyle())
                     .contextMenu { menu(list, index: i) }
+                    .draggable(list.id.uuidString)
+                    .dropDestination(for: String.self) { ids, _ in drop(ids, onto: list) }
             }
         }
     }
@@ -129,6 +131,14 @@ struct ShoppingHomeView: View {
             for (i, l) in arr.enumerated() { l.sortOrder = i }
         }
         try? modelContext.save()
+    }
+
+    private func drop(_ ids: [String], onto target: ShoppingList) -> Bool {
+        guard let raw = ids.first, let dragged = lists.first(where: { $0.id.uuidString == raw }),
+              dragged.id != target.id, let to = lists.firstIndex(where: { $0.id == target.id }) else { return false }
+        move(dragged, to: to)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        return true
     }
 
     private func delete(_ list: ShoppingList) {

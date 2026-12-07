@@ -16,6 +16,7 @@ enum WidgetSync {
             .filter { $0.status != "Опубликовано" && ($0.publishDate ?? .distantPast) >= startOfToday }
             .sorted { ($0.publishDate ?? .distantFuture) < ($1.publishDate ?? .distantFuture) }
             .first
+        let shopping = ((try? context.fetch(FetchDescriptor<ShoppingList>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []).first
         let today = tasks.filter { $0.isToday && $0.parentTask == nil }
         let open = today.filter { $0.status.group != .complete }
         let snapshot = WidgetSnapshot(
@@ -29,7 +30,10 @@ enum WidgetSync {
             reflectionFilled: reflectionFilled(context),
             nextPostTopic: nextPost?.topic,
             nextPostPlatform: nextPost?.platform,
-            nextPostDate: nextPost?.publishDate
+            nextPostDate: nextPost?.publishDate,
+            shoppingListName: shopping?.name,
+            shoppingOpen: shopping?.openCount ?? 0,
+            shoppingTitles: shopping?.allItems.filter { !$0.isChecked }.sorted { $0.addedAt < $1.addedAt }.prefix(6).map { $0.emoji + " " + $0.name } ?? []
         )
         snapshot.save()
         NotificationManager.shared.rescheduleClientContacts((try? context.fetch(FetchDescriptor<Client>())) ?? [])

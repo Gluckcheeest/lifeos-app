@@ -211,3 +211,74 @@ struct NextPostWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
+
+// MARK: - Список покупок
+
+struct ShoppingWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    var body: some View {
+        let s = entry.snapshot
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: "cart").font(.system(size: 11))
+                    Text("\(s.shoppingOpen)").font(.system(size: 18, weight: .bold, design: .rounded))
+                }
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Купить: \(s.shoppingOpen)").font(.headline)
+                Text(s.shoppingTitles.prefix(2).joined(separator: ", ")).font(.caption).lineLimit(2)
+            }
+        case .systemMedium:
+            HStack(alignment: .top, spacing: 16) {
+                count(s)
+                list(s, limit: 5)
+            }
+        default:
+            VStack(alignment: .leading, spacing: 4) {
+                count(s)
+                Spacer(minLength: 0)
+                Text(s.shoppingTitles.first ?? "Список пуст").font(.system(size: 12)).foregroundStyle(W.soft).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func count(_ s: WidgetSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text((s.shoppingListName ?? "ПОКУПКИ").uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft).lineLimit(1)
+            Text("\(s.shoppingOpen)").font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(W.ink)
+            Text("осталось купить").font(.system(size: 12)).foregroundStyle(W.soft)
+        }
+    }
+
+    private func list(_ s: WidgetSnapshot, limit: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(s.shoppingTitles.prefix(limit).enumerated()), id: \.offset) { _, t in
+                HStack(spacing: 8) {
+                    Circle().stroke(W.soft, lineWidth: 1.5).frame(width: 12, height: 12)
+                    Text(t).font(.system(size: 13, weight: .medium)).foregroundStyle(W.ink).lineLimit(1)
+                }
+            }
+            if s.shoppingTitles.isEmpty { Text("Список пуст").font(.system(size: 13)).foregroundStyle(W.soft) }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct ShoppingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ShoppingWidget", provider: DashboardProvider()) { entry in
+            ShoppingWidgetView(entry: entry).containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Список покупок")
+        .description("Что осталось купить в первом списке.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}

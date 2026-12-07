@@ -15,6 +15,9 @@ struct WidgetSnapshot: Codable {
     var nextPostTopic: String? = nil
     var nextPostPlatform: String? = nil
     var nextPostDate: Date? = nil
+    var shoppingListName: String? = nil
+    var shoppingOpen: Int = 0
+    var shoppingTitles: [String] = []
 
     static let groupID = "group.com.stanislav.lifeos"
     private static let key = "widgetSnapshot"

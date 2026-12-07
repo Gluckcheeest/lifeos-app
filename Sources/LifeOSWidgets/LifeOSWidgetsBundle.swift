@@ -7,5 +7,6 @@ struct LifeOSWidgetsBundle: WidgetBundle {
         DashboardWidget()
         ReflectionWidget()
         NextPostWidget()
+        ShoppingWidget()
     }
 }
