@@ -86,7 +86,7 @@ struct CatalogBrowser: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .card(padding: DS.s12)
+                .padding(DS.s12).frame(maxWidth: .infinity, alignment: .leading).background(GlassSurface())
             }
         }
     }
