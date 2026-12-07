@@ -29,7 +29,7 @@ final class AccessItem {
 final class Course {
     var id: UUID
     var title: String
-    var statusRaw: String = "inProgress"
+    var statusRaw: String = "В процессе"
     var cost: Double?
     var startDate: Date?
     var endDate: Date?
@@ -44,6 +44,9 @@ final class Course {
         self.title = title
         self.createdAt = .now
     }
+
+    /// Нормализованный статус (старые значения вроде «inProgress» считаем «В процессе»).
+    var status: String { Course.statuses.contains(statusRaw) ? statusRaw : "В процессе" }
 
     var progress: Double {
         guard !lessons.isEmpty else { return 0 }

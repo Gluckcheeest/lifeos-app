@@ -36,6 +36,9 @@ final class WeeklyReflection {
         return cal.dateInterval(of: .weekOfYear, for: date)?.start ?? cal.startOfDay(for: date)
     }
 
+    /// Всего полей рефлексии (7 текстовых + 4 вопроса поддержки).
+    static let totalFields = 11
+
     var filledCount: Int {
         ([plus, minus, next, brainDump, weekPlan, freeWriting, wishes] + answers)
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count

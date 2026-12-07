@@ -11,6 +11,8 @@ struct DashboardView: View {
     @Query private var ideas: [Idea]
     @Query private var days: [HabitDay]
     @Query private var allBooks: [Book]
+    @Query private var reflections: [WeeklyReflection]
+    @Query private var contents: [ContentItem]
 
     @State private var tick = 0
     @State private var quickTitle = ""
@@ -104,9 +106,50 @@ struct DashboardView: View {
                 miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", gamma: .goals, tl: 22, tr: 36, br: 22, bl: 22)
                 miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", gamma: .ideas, tl: 36, tr: 22, br: 22, bl: 22)
             }
+            HStack(spacing: DS.s12) {
+                NavigationLink { ReflectionsView().warmScreen() } label: { reflectionTile }.buttonStyle(PressStyle())
+                NavigationLink { ContentPlanView().warmScreen() } label: { nextPostTile }.buttonStyle(PressStyle())
+            }
             Label("Прочитано книг за год: \(booksThisYear)", systemImage: "books.vertical")
                 .font(.footnote).foregroundStyle(DS.inkSoft)
         }
+    }
+
+    // MARK: Рефлексия недели и ближайшая публикация
+
+    private var reflectionFilled: Int {
+        reflections.first(where: { $0.weekStart == WeeklyReflection.monday(of: .now) })?.filledCount ?? 0
+    }
+
+    private var reflectionTile: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: "square.and.pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+            Text("\(reflectionFilled)/11").font(DS.number(24)).foregroundStyle(.white)
+            Text("Рефлексия недели").font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+        }
+        .padding(DS.s12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(.habits, tl: 26, tr: 14, br: 26, bl: 26)
+    }
+
+    private var nextPost: ContentItem? {
+        let start = Calendar.current.startOfDay(for: .now)
+        return contents
+            .filter { $0.status != "Опубликовано" && ($0.publishDate ?? .distantPast) >= start }
+            .min { ($0.publishDate ?? .distantFuture) < ($1.publishDate ?? .distantFuture) }
+    }
+
+    private var nextPostTile: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+            Text(nextPost.map { $0.topic.isEmpty ? "Без темы" : $0.topic } ?? "Ничего не запланировано")
+                .font(.system(.subheadline, weight: .semibold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
+            Text(nextPost?.publishDate.map { $0.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) } ?? "Контент-план")
+                .font(.caption).foregroundStyle(.white.opacity(0.85))
+        }
+        .padding(DS.s12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glowTile(.tasks, tl: 14, tr: 26, br: 26, bl: 26)
     }
 
     // MARK: Чек-ин настроения
@@ -124,8 +167,8 @@ struct DashboardView: View {
                             .font(.system(.footnote, weight: .semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .foregroundStyle(isOn ? Color.white : DS.ink)
-                            .background(isOn ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
+                            .foregroundStyle(isOn ? DS.onLime : DS.ink)
+                            .background(isOn ? AnyShapeStyle(DS.lime) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }

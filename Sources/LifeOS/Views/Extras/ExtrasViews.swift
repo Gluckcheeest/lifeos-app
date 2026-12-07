@@ -4,6 +4,11 @@ import SwiftData
 // MARK: - Доступы
 
 struct AccessView: View {
+    private func removeBlank() {
+        for item in items where item.service.trimmingCharacters(in: .whitespaces).isEmpty { modelContext.delete(item) }
+        try? modelContext.save()
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \AccessItem.service) private var items: [AccessItem]
     @State private var editing: AccessItem?
@@ -40,7 +45,7 @@ struct AccessView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
         }
-        .sheet(item: $editing) { item in NavigationStack { AccessEditView(item: item) } }
+        .sheet(item: $editing, onDismiss: removeBlank) { item in NavigationStack { AccessEditView(item: item) } }
     }
 }
 
@@ -77,6 +82,11 @@ struct AccessEditView: View {
 // MARK: - Курсы
 
 struct CoursesView: View {
+    private func removeBlank() {
+        for c in courses where c.title.trimmingCharacters(in: .whitespaces).isEmpty { modelContext.delete(c) }
+        try? modelContext.save()
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Course.createdAt, order: .reverse) private var courses: [Course]
     @State private var editing: Course?
@@ -92,11 +102,11 @@ struct CoursesView: View {
                 }
                 if courses.isEmpty { EmptyHint(systemImage: "graduationcap", text: "Курсы и уроки.").card() }
                 AuroraHero(gamma: .goals, caption: "Курсы", value: "\(courses.count)",
-                           subtitle: "\(courses.filter { $0.statusRaw == "В процессе" }.count) в процессе", icon: "graduationcap.fill")
+                           subtitle: "\(courses.filter { $0.status == "В процессе" }.count) в процессе", icon: "graduationcap.fill")
                     .appear(0)
                 ForEach(Array(courses.enumerated()), id: \.element.id) { index, course in
                     Button { editing = course } label: {
-                        AuroraRow(gamma: course.statusRaw == "Завершён" ? .money : .goals, index: index) {
+                        AuroraRow(gamma: course.status == "Завершён" ? .money : .goals, index: index) {
                             HStack(spacing: DS.s16) {
                                 ZStack {
                                     ProgressRing(value: course.progress, lineWidth: 6, color: .white)
@@ -105,7 +115,7 @@ struct CoursesView: View {
                                 .frame(width: 52, height: 52)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(course.title.isEmpty ? "Без названия" : course.title).font(.system(.headline, weight: .semibold))
-                                    Text(course.statusRaw).font(.footnote).opacity(0.85)
+                                    Text(course.status).font(.footnote).opacity(0.85)
                                 }
                                 Spacer()
                             }
@@ -117,7 +127,7 @@ struct CoursesView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
         }
-        .sheet(item: $editing) { c in NavigationStack { CourseEditView(course: c) } }
+        .sheet(item: $editing, onDismiss: removeBlank) { c in NavigationStack { CourseEditView(course: c) } }
     }
 }
 
@@ -131,7 +141,7 @@ struct CourseEditView: View {
     var body: some View {
         Form {
             TextField("Название", text: $course.title)
-            Picker("Статус", selection: $course.statusRaw) {
+            Picker("Статус", selection: Binding(get: { course.status }, set: { course.statusRaw = $0 })) {
                 ForEach(Course.statuses, id: \.self) { Text($0).tag($0) }
             }
             TextField("Стоимость", text: $costText).keyboardType(.decimalPad)
@@ -186,6 +196,12 @@ struct CourseEditView: View {
 // MARK: - Контент-план
 
 struct ContentPlanView: View {
+    private func removeBlank() {
+        for c in items where c.topic.trimmingCharacters(in: .whitespaces).isEmpty { modelContext.delete(c) }
+        for p in platforms where p.name.trimmingCharacters(in: .whitespaces).isEmpty { modelContext.delete(p) }
+        try? modelContext.save()
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ContentPlatform.createdAt) private var platforms: [ContentPlatform]
     @Query(sort: \ContentItem.createdAt, order: .reverse) private var items: [ContentItem]
@@ -255,8 +271,8 @@ struct ContentPlanView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
         }
-        .sheet(item: $editing) { i in NavigationStack { ContentEditView(item: i, platforms: platforms.map(\.name)) } }
-        .sheet(item: $editingPlatform) { p in NavigationStack { PlatformEditView(item: p) } }
+        .sheet(item: $editing, onDismiss: removeBlank) { i in NavigationStack { ContentEditView(item: i, platforms: platforms.map(\.name)) } }
+        .sheet(item: $editingPlatform, onDismiss: removeBlank) { p in NavigationStack { PlatformEditView(item: p) } }
     }
 
     private var weekView: some View {

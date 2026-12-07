@@ -16,6 +16,7 @@ struct LifeOSApp: App {
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
                     DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)
+                    DefaultsSeeder.ensureDefaults(AppModelContainer.shared.mainContext)
                     WidgetSync.refresh(AppModelContainer.shared.mainContext)
                 }
                 .onChange(of: scenePhase) { _, phase in

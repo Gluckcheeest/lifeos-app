@@ -35,7 +35,13 @@ struct WishlistView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
         }
-        .sheet(item: $editing) { item in NavigationStack { WishEditView(item: item) } }
+        .sheet(item: $editing, onDismiss: removeBlank) { item in NavigationStack { WishEditView(item: item) } }
+    }
+
+    /// Убирает пустые записи, созданные кнопкой «+», если окно закрыли без ввода.
+    private func removeBlank() {
+        for item in items where item.title.trimmingCharacters(in: .whitespaces).isEmpty { modelContext.delete(item) }
+        try? modelContext.save()
     }
 
     private func section(_ title: String, _ list: [WishItem]) -> some View {

@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import Charts
-import Charts
 
 /// «Привычки» — ежедневный чек-ин как в Notion: 7 привычек, настроение
 /// (38 состояний в 6 группах), энергия 1–5, прогресс дня, вкладки

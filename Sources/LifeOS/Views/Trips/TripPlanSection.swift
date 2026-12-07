@@ -63,6 +63,7 @@ struct TripPlanSection: View {
                     Spacer()
                     TextField("0", text: amountBinding(i)).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90)
                 }
+                .contextMenu { Button("Удалить статью", systemImage: "trash", role: .destructive) { trip.budgetLines.remove(at: i) } }
             }
             if !trip.budgetLines.isEmpty {
                 Divider()
@@ -113,6 +114,9 @@ struct TripPlanSection: View {
                     .buttonStyle(.plain)
                     Text(lineParts(list.wrappedValue[i]).1)
                 }
+                .contextMenu {
+                    Button("Удалить", systemImage: "trash", role: .destructive) { var l = list.wrappedValue; l.remove(at: i); list.wrappedValue = l }
+                }
             }
             AddLineField(placeholder: "Добавить") { text in list.wrappedValue.append("0|" + text) }
         }
@@ -125,7 +129,14 @@ struct TripPlanSection: View {
             ForEach(0..<dayCount, id: \.self) { i in
                 TextArea(title: i == 0 ? "Дорога" : "День \(i)", text: answerBinding($trip.itinerary, i, count: dayCount), minHeight: 60, caps: false)
             }
-            Button("Добавить день") { trip.itinerary = padded() + [""] }.font(.subheadline)
+            HStack {
+                Button("Добавить день") { trip.itinerary = padded() + [""] }
+                if trip.itinerary.count > 4 {
+                    Spacer()
+                    Button("Убрать последний", role: .destructive) { trip.itinerary.removeLast() }
+                }
+            }
+            .font(.subheadline)
         }
         .auroraPanel(.goals, index: 6).appear(6)
     }

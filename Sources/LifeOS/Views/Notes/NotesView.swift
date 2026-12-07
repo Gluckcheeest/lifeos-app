@@ -47,7 +47,16 @@ struct NotesView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
         }
-        .sheet(item: $editing) { note in NavigationStack { NoteEditView(note: note) } }
+        .sheet(item: $editing, onDismiss: removeBlank) { note in NavigationStack { NoteEditView(note: note) } }
+    }
+
+    /// Пустые заметки (без названия и текста, либо с нетронутым шаблоном) не сохраняем.
+    private func removeBlank() {
+        for note in notes where note.title.trimmingCharacters(in: .whitespaces).isEmpty
+            && (note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || note.body == Note.gratitudeTemplate) {
+            modelContext.delete(note)
+        }
+        try? modelContext.save()
     }
 
     private var chips: some View {
