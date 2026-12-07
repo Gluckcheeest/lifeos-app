@@ -35,7 +35,6 @@ enum ShoppingStore {
     }
 
     @discardableResult
-    @discardableResult
     static func add(_ product: ShopProduct, quantity: String, to list: ShoppingList, context: ModelContext) -> ShoppingItem {
         if let found = existing(product, in: list) {
             if found.isChecked { found.isChecked = false; found.checkedAt = nil }
@@ -91,7 +90,6 @@ enum ShoppingStore {
     }
 
     /// Добавляет набор «ключ|количество» (шаблон или рецепт) в список.
-    @discardableResult
     @discardableResult
     static func addAll(_ pairs: [String], to list: ShoppingList, customs: [CustomProduct], context: ModelContext) -> Int {
         var count = 0
