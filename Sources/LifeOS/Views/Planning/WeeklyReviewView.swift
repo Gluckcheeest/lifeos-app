@@ -33,7 +33,7 @@ struct WeeklyReviewView: View {
             VStack(alignment: .leading, spacing: DS.s16) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Обзор недели").font(DS.title(26))
+                        twoTone("Обзор недели").font(DS.title(26))
                         Text("\(start.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated))) — \(cal.date(byAdding: .day, value: 6, to: start)!.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))")
                             .font(.subheadline).foregroundStyle(DS.inkSoft)
                     }

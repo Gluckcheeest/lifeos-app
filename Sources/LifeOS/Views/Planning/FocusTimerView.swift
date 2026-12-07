@@ -50,8 +50,8 @@ struct FocusTimerView: View {
                 Button(action: toggle) {
                     Label(running ? "Остановить" : "Начать фокус", systemImage: running ? "stop.fill" : "play.fill")
                         .font(.system(.headline, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .foregroundStyle(.white).background(DS.accentGradient, in: Capsule())
-                        .shadow(color: DS.accent.opacity(0.4), radius: 14, y: 6)
+                        .foregroundStyle(DS.onLime).background(DS.lime, in: Capsule())
+                        .shadow(color: DS.lime.opacity(0.4), radius: 14, y: 6)
                 }
                 .buttonStyle(PressStyle())
                 .sensoryFeedback(.impact, trigger: running)

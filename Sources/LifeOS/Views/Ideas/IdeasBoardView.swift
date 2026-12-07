@@ -40,7 +40,7 @@ struct IdeasBoardView: View {
                         VStack(alignment: .leading, spacing: DS.s12) {
                             HStack(spacing: 8) {
                                 Circle().fill(group.tint).frame(width: 9, height: 9)
-                                Text(group.title).font(DS.title(20))
+                                twoTone(group.title).font(DS.title(20))
                                 Text("\(items.count)").font(.footnote).foregroundStyle(DS.inkSoft)
                             }
                             .padding(.horizontal, 4)

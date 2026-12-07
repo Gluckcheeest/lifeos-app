@@ -102,7 +102,7 @@ struct AuroraChip: View {
             .padding(.horizontal, 14).padding(.vertical, 8)
             .foregroundStyle(active ? DS.onLime : DS.ink)
             .background {
-                if active { Capsule().fill(DS.lime) } else { Capsule().fill(DS.surfaceHigh) }
+                if active { Capsule().fill(DS.lime) } else { Capsule().fill(.ultraThinMaterial).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8)) }
             }
             .animation(DS.Motion.tap, value: active)
     }
@@ -122,7 +122,7 @@ struct AuroraBanner: View {
                 .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
-                Text(title).font(.system(.title3, weight: .bold)).lineLimit(1)
+                twoTone(title, soft: .white.opacity(0.65), strong: .white).font(.system(.title3, weight: .bold)).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -170,13 +170,14 @@ struct FlightOverlay: View {
         ZStack {
             if visible {
                 HStack(spacing: 8) {
-                    Image(systemName: center.icon).font(.system(size: 15, weight: .bold))
+                    Image(systemName: center.icon).font(.system(size: 15, weight: .bold)).foregroundStyle(DS.lime)
                     Text(center.title).font(.system(.subheadline, weight: .semibold))
                 }
-                .foregroundStyle(DS.onLime)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(DS.lime, in: Capsule())
-                .shadow(color: DS.lime.opacity(0.45), radius: 18, y: 8)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(DS.lime, lineWidth: 1.4))
+                .shadow(color: DS.lime.opacity(0.35), radius: 18, y: 8)
                 .scaleEffect(flying ? 0.18 : 1)
                 .offset(x: flying ? 150 : 0, y: flying ? 290 : 0)
                 .opacity(flying ? 0 : 1)
@@ -226,7 +227,14 @@ struct AuroraSegmented<T: Hashable>: View {
             }
         }
         .padding(4)
-        .background(.ultraThinMaterial, in: Capsule())
+        .background {
+            ZStack {
+                LinearGradient(colors: [DS.lime.opacity(0.22), Color.pink.opacity(0.18), Color.orange.opacity(0.16)], startPoint: .leading, endPoint: .trailing)
+                    .blur(radius: 14)
+                Capsule().fill(.ultraThinMaterial)
+            }
+            .clipShape(Capsule())
+        }
         .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
         .sensoryFeedback(.selection, trigger: selection)
     }

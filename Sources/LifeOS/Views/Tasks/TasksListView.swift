@@ -217,7 +217,7 @@ struct TasksListView: View {
                         .font(.system(.subheadline, weight: .semibold))
                         .padding(.horizontal, 14).padding(.vertical, 9)
                         .foregroundStyle(filter == f ? DS.onLime : DS.ink)
-                        .background(filter == f ? AnyShapeStyle(DS.lime) : AnyShapeStyle(DS.surfaceHigh), in: Capsule())
+                        .background(filter == f ? AnyShapeStyle(DS.lime) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }

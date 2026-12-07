@@ -212,9 +212,9 @@ struct PillButton: View {
             .fixedSize()
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .foregroundStyle(prominent ? Color.white : DS.ink)
+            .foregroundStyle(prominent ? DS.onLime : DS.ink)
             .background {
-                if prominent { Capsule().fill(DS.accentGradient).shadow(color: DS.accent.opacity(0.4), radius: 10, y: 4) }
+                if prominent { Capsule().fill(DS.lime).shadow(color: DS.lime.opacity(0.4), radius: 10, y: 4) }
                 else { Capsule().fill(.ultraThinMaterial) }
             }
         }
@@ -258,6 +258,9 @@ struct Chip: View {
     var filled = false
     var onGlow = false
 
+    /// Статусы «в процессе / в работе» подсвечиваются лаймом.
+    private var isLive: Bool { ["В процессе", "В работе", "В фокусе"].contains(text) }
+
     var body: some View {
         Text(text)
             .font(.system(.footnote, weight: .medium))
@@ -265,8 +268,8 @@ struct Chip: View {
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .foregroundStyle(onGlow ? Color.white : (filled ? DS.bg : color))
-            .background(onGlow ? Color.white.opacity(0.22) : (filled ? color : color.opacity(0.16)), in: Capsule())
+            .foregroundStyle(isLive ? DS.onLime : (onGlow ? Color.white : (filled ? DS.bg : color)))
+            .background(isLive ? DS.lime : (onGlow ? Color.white.opacity(0.22) : (filled ? color : color.opacity(0.16))), in: Capsule())
             .shadow(color: filled ? color.opacity(0.35) : .clear, radius: 6, y: 2)
     }
 }
@@ -320,8 +323,7 @@ struct ScreenHeader<Trailing: View>: View {
     private var twoToneTitle: Text {
         let words = title.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         guard words.count > 1, let last = words.last else { return Text(title).foregroundStyle(DS.ink) }
-        return Text(words.dropLast().joined(separator: " ") + " ").foregroundStyle(DS.inkSoft)
-            + Text(last).foregroundStyle(DS.ink)
+        return twoTone(title)
     }
 
     var body: some View {
@@ -476,4 +478,11 @@ struct DotNumber: View {
         .frame(width: width, height: height)
         .accessibilityLabel(text)
     }
+}
+
+/// Двухтональный текст: всё кроме последнего слова «тихим» цветом, последнее слово — основным.
+func twoTone(_ title: String, soft: Color = DS.inkSoft, strong: Color = DS.ink) -> Text {
+    let words = title.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+    guard words.count > 1, let last = words.last else { return Text(title).foregroundStyle(strong) }
+    return Text(words.dropLast().joined(separator: " ") + " ").foregroundStyle(soft) + Text(last).foregroundStyle(strong)
 }

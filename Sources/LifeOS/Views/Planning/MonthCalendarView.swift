@@ -32,7 +32,7 @@ struct MonthCalendarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 HStack {
-                    Text(month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized).font(DS.title(26))
+                    twoTone(month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized).font(DS.title(26))
                         .contentTransition(.opacity)
                     Spacer()
                     CircleIconButton(systemImage: "chevron.left") { shift(-1) }
@@ -92,14 +92,14 @@ struct MonthCalendarView: View {
         } label: {
             VStack(spacing: 3) {
                 Text("\(cal.component(.day, from: d))").font(DS.number(15))
-                    .foregroundStyle(isSel ? .white : (isToday ? DS.accent : DS.ink))
-                Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? .white : DS.accent) : DS.green)).frame(width: 5, height: 5)
+                    .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : DS.ink))
+                Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.green)).frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity).frame(height: 44)
             .background {
                 if isSel {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.accentGradient)
-                        .shadow(color: DS.accent.opacity(0.45), radius: 8, y: 3)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.lime)
+                        .shadow(color: DS.lime.opacity(0.4), radius: 8, y: 3)
                 } else if isToday {
                     RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.accent.opacity(0.6), lineWidth: 1)
                 }
