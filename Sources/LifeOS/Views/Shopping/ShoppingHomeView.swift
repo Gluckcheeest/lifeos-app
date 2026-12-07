@@ -4,6 +4,7 @@ import SwiftData
 /// Раздел «Покупки»: списки, рецепты, шаблоны.
 struct ShoppingHomeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \ShoppingList.sortOrder) private var lists: [ShoppingList]
     @Query(sort: \ShoppingTemplate.createdAt) private var templates: [ShoppingTemplate]
     @Query(sort: \ShoppingRecipe.createdAt) private var recipes: [ShoppingRecipe]
@@ -23,6 +24,13 @@ struct ShoppingHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.ink)
+                        .frame(width: 40, height: 40)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
+                }
+                .buttonStyle(PressStyle())
                 ScreenHeader(title: "Список покупок", subtitle: "Списки, рецепты, шаблоны") {
                     CircleIconButton(systemImage: "plus") { addTapped() }
                 }

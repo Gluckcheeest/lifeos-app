@@ -30,6 +30,13 @@ struct ShoppingListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.ink)
+                        .frame(width: 40, height: 40)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
+                }
+                .buttonStyle(PressStyle())
                 header
                 AuroraHero(gamma: gamma, caption: "Осталось купить", value: "\(openItems.count)",
                            subtitle: heroSubtitle, progress: list.allItems.isEmpty ? nil : list.progress, icon: "cart")

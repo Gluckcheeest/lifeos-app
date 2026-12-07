@@ -135,7 +135,7 @@ struct QuantityBar: View {
             TextField("1 или 200 г и т. д.", text: $item.quantity)
                 .focused($focused)
                 .submitLabel(.done)
-                .onSubmit { focused = false }
+                .onSubmit { focused = false; onClose() }
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
