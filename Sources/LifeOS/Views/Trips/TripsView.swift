@@ -7,12 +7,20 @@ struct TripsView: View {
     @Query(sort: \Trip.startDate) private var trips: [Trip]
     @State private var isPresentingNewTrip = false
 
+    private var upcoming: [Trip] {
+        trips.filter { ($0.startDate ?? .distantPast) >= Calendar.current.startOfDay(for: .now) }
+            .sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Путешествия", subtitle: "\(trips.count) поездок") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewTrip = true }
                 }
+                AuroraHero(gamma: .trips, caption: "Впереди", value: "\(upcoming.count)",
+                           subtitle: upcoming.first.map { "ближайшая: \($0.title)" } ?? "пока ничего не запланировано", icon: "airplane")
+                    .appear(0)
                 if trips.isEmpty {
                     EmptyHint(systemImage: "airplane", text: "Поездок пока нет. Добавь первую — появится отсчёт и список сборов.").card()
                 }

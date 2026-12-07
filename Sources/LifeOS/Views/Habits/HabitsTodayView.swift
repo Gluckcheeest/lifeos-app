@@ -21,6 +21,8 @@ struct HabitsTodayView: View {
             VStack(alignment: .leading, spacing: DS.s16) {
                 ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
 
+                AuroraHero(gamma: .habits, caption: "Серия", value: "\(streak)", subtitle: streak == 0 ? "отметь привычки сегодня" : "дней подряд · 50%+ привычек", icon: "flame.fill")
+                    .appear(0)
                 AuroraSegmented(selection: $tab, items: Tab.allCases.map { ($0, $0.rawValue) })
 
                 switch tab {
@@ -38,6 +40,24 @@ struct HabitsTodayView: View {
         }
         .warmScreen()
         .onAppear { _ = day(for: .now) }
+    }
+
+    /// Дней подряд (до сегодня включительно), где выполнено хотя бы 50% привычек.
+    private var streak: Int {
+        let cal = Calendar.current
+        var count = 0
+        var date = cal.startOfDay(for: .now)
+        // Сегодняшний день без отметок не обрывает серию.
+        if let today = allDays.first(where: { $0.dayKey == HabitDay.key(for: date) }), today.progress < 0.5 {
+            date = cal.date(byAdding: .day, value: -1, to: date) ?? date
+        } else if allDays.first(where: { $0.dayKey == HabitDay.key(for: date) }) == nil {
+            date = cal.date(byAdding: .day, value: -1, to: date) ?? date
+        }
+        while let day = allDays.first(where: { $0.dayKey == HabitDay.key(for: date) }), day.progress >= 0.5 {
+            count += 1
+            date = cal.date(byAdding: .day, value: -1, to: date) ?? date
+        }
+        return count
     }
 
     /// Находит запись дня или создаёт её (в точности как шаблон «Привычки» в Notion).

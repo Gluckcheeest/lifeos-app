@@ -10,6 +10,11 @@ struct LibraryView: View {
     }
 
     @State private var segment: Segment = .resources
+    @Query private var allBooks: [Book]
+    @Query private var allResources: [Resource]
+    private var readThisYear: Int {
+        allBooks.filter { $0.progress == .finished && ($0.finishedDate.map { Calendar.current.isDate($0, equalTo: .now, toGranularity: .year) } ?? false) }.count
+    }
     @State private var isPresentingNewBook = false
     @State private var isPresentingNewCategory = false
     @State private var newCategoryName = ""
@@ -23,6 +28,9 @@ struct LibraryView: View {
                         if segment == .books { isPresentingNewBook = true } else { isPresentingNewCategory = true }
                     }
                 }
+                AuroraHero(gamma: .goals, caption: segment == .books ? "Книги" : "Ресурсы", value: "\(segment == .books ? allBooks.count : allResources.count)",
+                           subtitle: segment == .books ? "прочитано в этом году: \(readThisYear)" : "во всех категориях", icon: segment == .books ? "book.fill" : "books.vertical.fill")
+                    .appear(0)
                 AuroraSegmented(selection: $segment, items: Segment.allCases.map { ($0, $0.rawValue) })
 
                 switch segment {

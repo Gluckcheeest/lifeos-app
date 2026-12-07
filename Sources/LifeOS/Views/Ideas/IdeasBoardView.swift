@@ -31,6 +31,9 @@ struct IdeasBoardView: View {
                 .padding(.horizontal, DS.s16).padding(.vertical, 12)
                 .background(DS.surfaceHigh, in: Capsule())
 
+                AuroraHero(gamma: .ideas, caption: "Банк идей", value: "\(ideas.count)", subtitle: "мыслей и проектов", icon: "lightbulb.fill")
+                    .appear(0)
+
                 if ideas.isEmpty {
                     EmptyHint(systemImage: "lightbulb", text: "Банк идей пуст. Запиши первую мысль — потом превратишь её в проект.").card()
                 }

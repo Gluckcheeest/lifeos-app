@@ -34,6 +34,10 @@ struct GoalsListView: View {
                 ScreenHeader(title: "Цели", subtitle: "\(visible.count) \(showDone ? "завершено" : "активных")") {
                     CircleIconButton(systemImage: "plus") { isPresentingNewGoal = true }
                 }
+                AuroraHero(gamma: .goals, caption: showDone ? "Завершено" : "Активные цели", value: "\(visible.count)",
+                           subtitle: visible.isEmpty ? "Поставь первую цель" : "средний прогресс",
+                           progress: visible.isEmpty ? nil : visible.map(\.progress).reduce(0, +) / Double(visible.count), icon: "target")
+                    .appear(0)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: DS.s8) {
