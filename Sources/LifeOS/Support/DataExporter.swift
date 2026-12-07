@@ -23,6 +23,13 @@ enum DataExporter {
         root["habitDays"] = all(HabitDay.self).map { ["date": d($0.date), "sport": $0.sport, "water": $0.waterWithLemon, "journal": $0.journal, "english": $0.english, "finance": $0.financeTracking, "meditation": $0.meditation, "reading": $0.reading, "energy": $0.energyLevel ?? 0, "moods": $0.moods] as [String: Any] }
         root["lifeAreas"] = all(LifeArea.self).map { ["name": $0.name, "emoji": $0.emoji, "score": $0.score, "focus": $0.focus, "notes": $0.quickNotes, "answers": $0.answers, "cover": img($0.coverData)] as [String: Any] }
         root["notes"] = all(Note.self).map { ["title": $0.title, "body": $0.body, "category": $0.category, "favorite": $0.isFavorite, "date": d($0.createdAt)] as [String: Any] }
+        root["shoppingLists"] = all(ShoppingList.self).map { l -> [String: Any] in
+            let items = l.allItems.map { ["key": $0.key, "name": $0.name, "emoji": $0.emoji, "category": $0.categoryID, "frozen": $0.isFrozen, "qty": $0.quantity, "note": $0.note, "checked": $0.isChecked, "added": d($0.addedAt)] as [String: Any] }
+            return ["name": l.name, "emoji": l.emoji, "color": l.colorIndex, "order": l.sortOrder, "view": l.viewMode, "group": l.groupByCategory, "sort": l.sortMode, "reminder": d(l.reminder), "items": items]
+        }
+        root["shoppingTemplates"] = all(ShoppingTemplate.self).map { ["name": $0.name, "items": $0.items] as [String: Any] }
+        root["shoppingRecipes"] = all(ShoppingRecipe.self).map { ["title": $0.title, "photo": img($0.photoData), "ingredients": $0.ingredients, "steps": $0.steps] as [String: Any] }
+        root["customProducts"] = all(CustomProduct.self).map { ["id": $0.id.uuidString, "name": $0.name, "category": $0.categoryID, "emoji": $0.emoji, "photo": img($0.photoData)] as [String: Any] }
         root["wishlist"] = all(WishItem.self).map { ["title": $0.title, "category": $0.category, "price": $0.price ?? 0, "link": $0.link, "priority": $0.priority, "store": $0.store, "saved": $0.savedAmount, "archived": $0.isArchived, "reason": $0.archiveReason, "photo": img($0.photoData)] as [String: Any] }
         root["weeklyReflections"] = all(WeeklyReflection.self).map { ["weekStart": d($0.weekStart), "plus": $0.plus, "minus": $0.minus, "next": $0.next, "brainDump": $0.brainDump, "weekPlan": $0.weekPlan, "answers": $0.answers, "freeWriting": $0.freeWriting, "wishes": $0.wishes] as [String: Any] }
         root["monthlyReflections"] = all(MonthlyReflection.self).map { ["monthStart": d($0.monthStart), "score": $0.score, "focus": $0.focus, "answers": $0.answers] as [String: Any] }

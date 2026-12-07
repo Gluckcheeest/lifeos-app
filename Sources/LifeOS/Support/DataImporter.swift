@@ -110,6 +110,35 @@ enum DataImporter {
             if let d = date(n["date"]) { note.createdAt = d }
             add(note)
         }
+        let customIDs = Set(existing(CustomProduct.self).map { $0.id.uuidString })
+        for c in rows("customProducts") where !customIDs.contains(str(c["id"])) {
+            let cp = CustomProduct(name: str(c["name"]), categoryID: str(c["category"]))
+            if let u = UUID(uuidString: str(c["id"])) { cp.id = u }
+            cp.emoji = str(c["emoji"]); cp.photoData = img(c["photo"]); add(cp)
+        }
+        let listNames = Set(existing(ShoppingList.self).map(\.name))
+        for l in rows("shoppingLists") where !listNames.contains(str(l["name"])) {
+            let list = ShoppingList(name: str(l["name"]), colorIndex: int(l["color"]), emoji: str(l["emoji"]).isEmpty ? "🛒" : str(l["emoji"]))
+            list.sortOrder = int(l["order"]); list.viewMode = str(l["view"]).isEmpty ? "tiles" : str(l["view"])
+            list.groupByCategory = l["group"] as? Bool ?? false; list.sortMode = str(l["sort"]).isEmpty ? "added" : str(l["sort"])
+            list.reminder = date(l["reminder"])
+            add(list)
+            for it in (l["items"] as? [[String: Any]] ?? []) {
+                let p = ShopProduct(key: str(it["key"]), name: str(it["name"]), emoji: str(it["emoji"]), categoryID: str(it["category"]), frozen: it["frozen"] as? Bool ?? false, photo: nil)
+                let item = ShoppingItem(product: p, list: list)
+                item.quantity = str(it["qty"]); item.note = str(it["note"]); item.isChecked = it["checked"] as? Bool ?? false
+                if let d = date(it["added"]) { item.addedAt = d }
+                context.insert(item)
+            }
+        }
+        let tplNames = Set(existing(ShoppingTemplate.self).map(\.name))
+        for t in rows("shoppingTemplates") where !tplNames.contains(str(t["name"])) {
+            let tpl = ShoppingTemplate(name: str(t["name"])); tpl.items = strs(t["items"]); add(tpl)
+        }
+        let recipeTitles = Set(existing(ShoppingRecipe.self).map(\.title))
+        for rc in rows("shoppingRecipes") where !recipeTitles.contains(str(rc["title"])) {
+            let rec = ShoppingRecipe(title: str(rc["title"])); rec.photoData = img(rc["photo"]); rec.ingredients = strs(rc["ingredients"]); rec.steps = strs(rc["steps"]); add(rec)
+        }
         let wishTitles = Set(existing(WishItem.self).map(\.title))
         for w in rows("wishlist") where !wishTitles.contains(str(w["title"])) {
             let item = WishItem(title: str(w["title"]), category: str(w["category"]))

@@ -110,3 +110,19 @@ final class NotificationManager {
         for client in clients { scheduleClientContact(id: client.id, name: client.name, date: client.nextContactDate) }
     }
 }
+
+extension NotificationManager {
+    /// Напоминание о списке покупок. Передай `date: nil`, чтобы отменить.
+    func scheduleShoppingReminder(listID: UUID, title: String, date: Date?) {
+        let identifier = "shopping-\(listID.uuidString)"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard let date, date > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Список покупок"
+        content.body = title
+        content.sound = .default
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+}
