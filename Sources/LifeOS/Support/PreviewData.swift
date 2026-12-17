@@ -12,6 +12,8 @@ enum PreviewData {
             PersonalAssistant.self,
             Idea.self,
             ShoppingList.self,
+            Pet.self,
+            PetRecord.self,
             ShoppingItem.self,
             CustomProduct.self,
             ShoppingTemplate.self,

@@ -126,3 +126,25 @@ extension NotificationManager {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }
 }
+
+extension NotificationManager {
+    /// Напоминание о записи питомца (в 9:00 дня события, если время не указано). `date: nil` отменяет.
+    func schedulePetReminder(recordID: UUID, petName: String, title: String, date: Date?) {
+        let identifier = "pet-\(recordID.uuidString)"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard let date else { return }
+        var parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        if parts.hour == 0 && parts.minute == 0 { parts.hour = 9; parts.minute = 0 }
+        guard let fire = Calendar.current.date(from: parts), fire > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = petName
+        content.body = title
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    func cancelPetReminder(recordID: UUID) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pet-\(recordID.uuidString)"])
+    }
+}

@@ -42,6 +42,7 @@ struct MoreMenuView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: MoreDestination.self) { destination in
             switch destination {
+            case .pets: PetsHomeView().warmScreen()
             case .shopping: ShoppingHomeView().warmScreen()
             case .habits: HabitsTodayView().warmScreen()
             case .library: LibraryView().warmScreen()
@@ -70,13 +71,14 @@ struct MoreMenuView: View {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
+    case pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
 
     var title: String {
         switch self {
+        case .pets: return "Питомцы"
         case .shopping: return "Покупки"
         case .habits: return "Привычки"
         case .library: return "Библиотека"
@@ -104,6 +106,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
+        case .pets: return "Здоровье, рутина, паспорт"
         case .shopping: return "Списки, рецепты, шаблоны"
         case .habits: return "Чек-ин, энергия, настроение"
         case .library: return "Ресурсы и книги"
@@ -131,6 +134,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .pets: return "pawprint"
         case .shopping: return "cart"
         case .habits: return "flame"
         case .library: return "books.vertical"
@@ -158,6 +162,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
+        case .pets: return DS.accent
         case .shopping: return DS.green
         case .habits: return DS.accent
         case .library: return DS.blue

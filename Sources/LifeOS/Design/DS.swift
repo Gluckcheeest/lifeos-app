@@ -391,7 +391,7 @@ enum Gamma {
         return all[sum % all.count]
     }
 
-    case habits, tasks, goals, ideas, energy, money, trips
+    case habits, tasks, goals, ideas, energy, money, trips, pets
 
     var colors: [Color] {
         switch self {
@@ -402,6 +402,7 @@ enum Gamma {
         case .energy: return [Color(red: 0.90, green: 0.45, blue: 0.20), Color(red: 0.95, green: 0.72, blue: 0.30)]
         case .money: return [Color(red: 0.10, green: 0.50, blue: 0.40), Color(red: 0.55, green: 0.80, blue: 0.40)]
         case .trips: return [Color(red: 0.45, green: 0.30, blue: 0.80), Color(red: 0.25, green: 0.70, blue: 0.85)]
+        case .pets: return [Color(red: 0.85, green: 0.45, blue: 0.20), Color(red: 0.96, green: 0.70, blue: 0.35)]
         }
     }
 
@@ -414,6 +415,7 @@ enum Gamma {
         case .energy: return Color(red: 0.30, green: 0.08, blue: 0.02)
         case .money: return Color(red: 0.02, green: 0.14, blue: 0.10)
         case .trips: return Color(red: 0.08, green: 0.05, blue: 0.20)
+        case .pets: return Color(red: 0.28, green: 0.07, blue: 0.10)
         }
     }
 }
