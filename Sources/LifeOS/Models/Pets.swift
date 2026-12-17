@@ -93,7 +93,7 @@ final class PetRecord {
 
 enum PetKind: String, CaseIterable {
     case weight, vaccine, parasite, visit, illness, medication, surgery, symptom, chip, vet, care, document
-    case routine, habit, habitLog, sleep, note, moment, memory
+    case routine, routineLog, habit, habitLog, sleep, note, moment, memory
 
     var title: String {
         switch self {
@@ -110,6 +110,7 @@ enum PetKind: String, CaseIterable {
         case .care: return "Уход"
         case .document: return "Документы"
         case .routine: return "Рутина"
+        case .routineLog: return "Выполнено"
         case .habit: return "Привычки"
         case .habitLog: return "Отметки привычек"
         case .sleep: return "Сон"
@@ -134,6 +135,7 @@ enum PetKind: String, CaseIterable {
         case .care: return "Уход"
         case .document: return "Документ"
         case .routine: return "Рутина"
+        case .routineLog: return "Отметка"
         case .habit: return "Привычка"
         case .habitLog: return "Отметка"
         case .sleep: return "Сон"
@@ -158,6 +160,7 @@ enum PetKind: String, CaseIterable {
         case .care: return "scissors"
         case .document: return "doc.text"
         case .routine: return "clock"
+        case .routineLog: return "checkmark.circle.fill"
         case .habit: return "checkmark.seal"
         case .habitLog: return "checkmark.circle"
         case .sleep: return "moon.zzz"
@@ -191,6 +194,7 @@ struct PetFormConfig {
     var hasPhoto = false
     var tags: [String] = []
     var fixedTitle: String? = nil
+    var repeatOptions: [(String, Int)] = []
 }
 
 extension PetKind {
@@ -245,6 +249,27 @@ extension PetKind {
         case .document:
             c.titleLabel = "Название"; c.titlePlaceholder = "Например, ветпаспорт"
             c.categoryLabel = "Раздел"; c.categories = PetCatalog.documentSections; c.hasPhoto = true
+        case .routine:
+            c.titleLabel = "Название"; c.titlePlaceholder = "Например, завтрак"
+            c.suggestions = ["Завтрак", "Ужин", "Утренняя прогулка", "Вечерняя прогулка", "Таблетка", "Чистка зубов"]
+            c.categoryLabel = "Тип"; c.categories = ["Еда", "Прогулка", "Уход", "Лакомство"]
+            c.subtitleLabel = "Что и как"; c.subtitlePlaceholder = "Корм, маршрут, описание"
+            c.valueLabel = "Порция"; c.unit = "г"
+            c.repeatOptions = [("Один раз", 0), ("Каждый день", 1), ("Раз в неделю", 7)]
+        case .habit:
+            c.titleLabel = "Привычка"; c.titlePlaceholder = "Например, вода"
+            c.suggestions = ["Прогулка", "Вода", "Игра", "Тренировка", "Туалет", "Груминг", "Кормление", "Лекарство"]
+            c.categoryLabel = "Режим"; c.categories = ["Выполнение", "Длительность", "Количество"]
+            c.valueLabel = "Цель в день"; c.unit = "раз"
+        case .sleep:
+            c.fixedTitle = "Сон"; c.valueLabel = "Всего сна"; c.unit = "ч"
+            c.categoryLabel = "Качество"; c.categories = ["Спокойный", "Смешанный", "Беспокойный"]
+            c.subtitleLabel = "Относительно обычного"; c.subtitlePlaceholder = "Менее сонный, как обычно, более сонный"
+            c.notesLabel = "Обстановка и заметки"
+        case .note:
+            c.titleLabel = "Заголовок"; c.titlePlaceholder = "О чём заметка"; c.hasPhoto = true
+        case .moment:
+            c.titleLabel = "Подпись"; c.titlePlaceholder = "Что за момент"; c.hasPhoto = true
         default:
             break
         }

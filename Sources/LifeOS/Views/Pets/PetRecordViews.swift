@@ -19,6 +19,24 @@ extension PetRecord {
     }
 
     var kindValue: PetKind { PetKind(rawValue: kind) ?? .note }
+
+    /// Минуты от начала суток (для сортировки расписания).
+    var minuteOfDay: Int {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    /// Попадает ли пункт рутины на этот день.
+    func occurs(on day: Date) -> Bool {
+        let cal = Calendar.current
+        let d0 = cal.startOfDay(for: day)
+        let s0 = cal.startOfDay(for: date)
+        switch repeatDays {
+        case 1: return d0 >= s0
+        case 7: return d0 >= s0 && cal.component(.weekday, from: day) == cal.component(.weekday, from: date)
+        default: return d0 == s0
+        }
+    }
 }
 
 /// Кнопка «назад» в стиле раздела.
@@ -80,6 +98,8 @@ struct PetRecordListView: View {
                 if kind == .weight { weightSection }
                 if records.isEmpty {
                     EmptyHint(systemImage: kind.icon, text: "Пока пусто. Нажми «+», чтобы добавить запись.")
+                } else if kind == .moment {
+                    momentsGrid
                 } else {
                     ForEach(Array(records.enumerated()), id: \.element.id) { i, r in
                         Button { editing = r } label: { PetRecordRow(record: r, index: i) }
@@ -103,6 +123,27 @@ struct PetRecordListView: View {
         NotificationManager.shared.cancelPetReminder(recordID: r.id)
         modelContext.delete(r)
         try? modelContext.save()
+    }
+
+    private var momentsGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(records) { r in
+                Button { editing = r } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        if let d = r.photoData { CoverImage(data: d, height: 170) } else { Color.white.opacity(0.1).frame(height: 170) }
+                        LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+                        VStack(alignment: .leading, spacing: 2) {
+                            if !r.title.isEmpty { Text(r.title).font(.system(.footnote, weight: .semibold)).lineLimit(2) }
+                            Text(r.date.formatted(.dateTime.day().month(.abbreviated).locale(DS.ru))).font(.caption2).opacity(0.85)
+                        }
+                        .foregroundStyle(.white).padding(10)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                }
+                .buttonStyle(PressStyle())
+                .contextMenu { Button("Удалить", role: .destructive) { delete(r) } }
+            }
+        }
     }
 
     @ViewBuilder
@@ -194,9 +235,11 @@ struct PetRecordEditView: View {
     let pet: Pet
     let kind: PetKind
     let record: PetRecord?
+    var preset: String? = nil
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
+    @State private var repeatDays = 0
     @State private var date = Date.now
     @State private var title = ""
     @State private var category = ""
@@ -242,6 +285,7 @@ struct PetRecordEditView: View {
                 if !cfg.extraLabel.isEmpty {
                     FieldCard(title: cfg.extraLabel) { TextField(cfg.extraPlaceholder, text: $extra) }
                 }
+                if !cfg.repeatOptions.isEmpty { repeatCard }
                 if cfg.hasDone || cfg.hasNext || cfg.hasDuration { planCard }
                 FieldCard(title: cfg.notesLabel) { TextField("Необязательно", text: $notes, axis: .vertical).lineLimit(2...6) }
                 if cfg.hasPhoto { photoCard }
@@ -301,6 +345,16 @@ struct PetRecordEditView: View {
         }
     }
 
+    private var repeatCard: some View {
+        FieldCard(title: "Повтор") {
+            FlowLayout(spacing: 8) {
+                ForEach(cfg.repeatOptions, id: \.1) { opt in
+                    Button { repeatDays = opt.1 } label: { AuroraChip(text: opt.0, active: repeatDays == opt.1) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
     private var planCard: some View {
         FieldCard(title: "План") {
             if cfg.hasDone { Toggle(cfg.doneLabel, isOn: $isDone.animation()) }
@@ -343,11 +397,13 @@ struct PetRecordEditView: View {
         if let r = record {
             date = r.date; title = r.title; category = r.category; subtitle = r.subtitle
             valueText = r.value == 0 ? "" : String(format: "%g", r.value)
-            extra = r.extra; notes = r.notes; isDone = r.isDone; photo = r.photoData
+            extra = r.extra; notes = r.notes; isDone = r.isDone; photo = r.photoData; repeatDays = r.repeatDays
             if r.durationDays > 0 { duration = r.durationDays }
             if let n = r.nextDate { hasNext = true; nextDate = n; autoNext = false }
         } else {
             if kind == .parasite { category = PetCatalog.parasiteCategories[0] }
+            if let preset { category = preset; if kind == .routine { title = preset; repeatDays = 0 } }
+            if kind == .routine && preset == nil { repeatDays = 1 }
             if cfg.hasNext && kind != .visit && kind != .medication { hasNext = true }
             if kind == .visit { isDone = true }
             recomputeNext()
@@ -366,6 +422,7 @@ struct PetRecordEditView: View {
         r.unit = cfg.unit
         r.isDone = cfg.hasDone ? isDone : true
         r.durationDays = cfg.hasDuration ? duration : 0
+        r.repeatDays = repeatDays
         r.nextDate = (cfg.hasNext && hasNext) ? nextDate : nil
         r.photoData = photo
         if record == nil {
@@ -373,7 +430,7 @@ struct PetRecordEditView: View {
             supersedeOlder(than: r)
         }
         try? modelContext.save()
-        scheduleReminder(for: r)
+        if kind == .routine { scheduleRoutine(r) } else { scheduleReminder(for: r) }
         FlightCenter.shared.fire(kind.single + " сохранён" + (kind == .vaccine || kind == .parasite ? "а" : ""), icon: kind.icon)
         dismiss()
     }
@@ -399,6 +456,11 @@ struct PetRecordEditView: View {
         let label = r.title.isEmpty ? kind.single : r.title
         NotificationManager.shared.requestAuthorizationIfNeeded()
         NotificationManager.shared.schedulePetReminder(recordID: r.id, petName: pet.name, title: label, date: due)
+    }
+
+    private func scheduleRoutine(_ r: PetRecord) {
+        NotificationManager.shared.requestAuthorizationIfNeeded()
+        NotificationManager.shared.schedulePetRoutine(recordID: r.id, petName: pet.name, title: r.title, time: r.date, repeatDays: r.repeatDays)
     }
 
     private func delete(_ r: PetRecord) {

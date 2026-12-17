@@ -148,3 +148,26 @@ extension NotificationManager {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pet-\(recordID.uuidString)"])
     }
 }
+
+extension NotificationManager {
+    /// Повторяющееся напоминание рутины: каждый день или раз в неделю в то же время.
+    func schedulePetRoutine(recordID: UUID, petName: String, title: String, time: Date, repeatDays: Int) {
+        let identifier = "pet-\(recordID.uuidString)"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+        let cal = Calendar.current
+        var parts: DateComponents
+        switch repeatDays {
+        case 1: parts = cal.dateComponents([.hour, .minute], from: time)
+        case 7: parts = cal.dateComponents([.weekday, .hour, .minute], from: time)
+        default:
+            parts = cal.dateComponents([.year, .month, .day, .hour, .minute], from: time)
+            if time <= .now { return }
+        }
+        let content = UNMutableNotificationContent()
+        content.title = petName
+        content.body = title
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: repeatDays > 0)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+}

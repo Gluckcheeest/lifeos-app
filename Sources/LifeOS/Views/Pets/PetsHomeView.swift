@@ -28,8 +28,14 @@ struct PetsHomeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: PetListRoute.self) { route in
-            if let pet = pets.first(where: { $0.id == route.petID }), let kind = PetKind(rawValue: route.kind) {
-                PetRecordListView(pet: pet, kind: kind).warmScreen()
+            if let pet = pets.first(where: { $0.id == route.petID }) {
+                if route.kind == "calendar" {
+                    PetCalendarView(pet: pet).warmScreen()
+                } else if route.kind == "timeline" {
+                    PetTimelineView(pet: pet).warmScreen()
+                } else if let kind = PetKind(rawValue: route.kind) {
+                    PetRecordListView(pet: pet, kind: kind).warmScreen()
+                }
             }
         }
         .sheet(isPresented: $newPet) { NavigationStack { PetEditView(pet: nil, nextOrder: (pets.last?.sortOrder ?? -1) + 1) } }
@@ -83,6 +89,7 @@ struct PetDashboard: View {
     @Query private var records: [PetRecord]
     @State private var tab = 0
     @State private var addKind: PetKind?
+    @State private var preset: String?
     @State private var editing: PetRecord?
     @State private var editPet = false
 
@@ -99,14 +106,15 @@ struct PetDashboard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s16) {
             hero
-            AuroraSegmented(selection: $tab, items: [(0, "Сегодня"), (1, "Здоровье"), (2, "Паспорт")])
+            AuroraSegmented(selection: $tab, items: [(0, "Сегодня"), (1, "Рутина"), (2, "Здоровье"), (3, "Паспорт")])
             switch tab {
             case 0: todayTab
-            case 1: healthTab
+            case 1: PetRoutineTab(pet: pet, records: records, onAdd: { k, p in preset = p; addKind = k }, onEdit: { editing = $0 })
+            case 2: healthTab
             default: passportTab
             }
         }
-        .sheet(item: $addKind) { k in NavigationStack { PetRecordEditView(pet: pet, kind: k, record: nil) } }
+        .sheet(item: $addKind) { k in NavigationStack { PetRecordEditView(pet: pet, kind: k, record: nil, preset: preset) } }
         .sheet(item: $editing) { r in NavigationStack { PetRecordEditView(pet: pet, kind: r.kindValue, record: r) } }
         .sheet(isPresented: $editPet) { NavigationStack { PetEditView(pet: pet) } }
     }
@@ -153,7 +161,7 @@ struct PetDashboard: View {
             Text("БЫСТРАЯ ЗАПИСЬ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.s8), count: 3), spacing: DS.s8) {
                 ForEach(quickKinds) { k in
-                    Button { addKind = k } label: {
+                    Button { preset = nil; addKind = k } label: {
                         VStack(spacing: 6) {
                             Image(systemName: k.icon).font(.system(size: 20, weight: .semibold))
                             Text(k.single).font(.system(.caption, weight: .semibold)).lineLimit(1)
