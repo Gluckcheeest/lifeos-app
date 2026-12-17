@@ -17,6 +17,7 @@ enum WidgetSync {
             .sorted { ($0.publishDate ?? .distantFuture) < ($1.publishDate ?? .distantFuture) }
             .first
         let shopping = ((try? context.fetch(FetchDescriptor<ShoppingList>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []).first
+        let petInfo = petSummary(context)
         let today = tasks.filter { $0.isToday && $0.parentTask == nil }
         let open = today.filter { $0.status.group != .complete }
         let snapshot = WidgetSnapshot(
@@ -33,11 +34,28 @@ enum WidgetSync {
             nextPostDate: nextPost?.publishDate,
             shoppingListName: shopping?.name,
             shoppingOpen: shopping?.openCount ?? 0,
-            shoppingTitles: shopping?.allItems.filter { !$0.isChecked }.sorted { $0.addedAt < $1.addedAt }.prefix(6).map { $0.emoji + " " + $0.name } ?? []
+            shoppingTitles: shopping?.allItems.filter { !$0.isChecked }.sorted { $0.addedAt < $1.addedAt }.prefix(6).map { $0.emoji + " " + $0.name } ?? [],
+            petName: petInfo.name,
+            petOverdue: petInfo.overdue,
+            petLines: petInfo.lines
         )
         snapshot.save()
         NotificationManager.shared.rescheduleClientContacts((try? context.fetch(FetchDescriptor<Client>())) ?? [])
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private static func petSummary(_ context: ModelContext) -> (name: String?, overdue: Int, lines: [String]) {
+        let pets = (try? context.fetch(FetchDescriptor<Pet>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
+        guard let pet = pets.first else { return (nil, 0, []) }
+        let all = (try? context.fetch(FetchDescriptor<PetRecord>())) ?? []
+        let mine = all.filter { $0.petID == pet.id && $0.dueDate != nil }.sorted { ($0.dueDate ?? .now) < ($1.dueDate ?? .now) }
+        let start = Calendar.current.startOfDay(for: .now)
+        let overdue = mine.filter { ($0.dueDate ?? .now) < start }.count
+        let lines = mine.prefix(4).map { r -> String in
+            let d = (r.dueDate ?? .now).formatted(.dateTime.day().month(.abbreviated).locale(DS.ru))
+            return (r.title.isEmpty ? r.kindValue.single : r.title) + " · " + d
+        }
+        return (pet.name, overdue, Array(lines))
     }
 
     private static func reflectionFilled(_ context: ModelContext) -> Int? {

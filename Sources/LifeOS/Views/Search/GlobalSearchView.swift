@@ -16,6 +16,8 @@ struct GlobalSearchView: View {
     @Query private var areas: [LifeArea]
     @Query private var shopItems: [ShoppingItem]
     @Query private var shopRecipes: [ShoppingRecipe]
+    @Query private var petRecs: [PetRecord]
+    @Query private var allPets: [Pet]
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -36,15 +38,17 @@ struct GlobalSearchView: View {
     private var foundAreas: [LifeArea] { areas.filter { hit($0.name) } }
 
     private var foundShop: [ShoppingItem] { shopItems.filter { hit($0.name, $0.note) }.prefix(15).map { $0 } }
+    private var foundPets: [PetRecord] { petRecs.filter { !$0.title.isEmpty && hit($0.title, $0.subtitle, $0.notes) && $0.kind != PetKind.routineLog.rawValue && $0.kind != PetKind.habitLog.rawValue }.prefix(15).map { $0 } }
+    private func petName(_ r: PetRecord) -> String { allPets.first { $0.id == r.petID }?.name ?? "" }
     private var foundRecipes: [ShoppingRecipe] { shopRecipes.filter { hit($0.title) } }
 
     private var totalFound: Int {
-        foundShop.count + foundRecipes.count + foundNotes.count + foundWishes.count + foundCourses.count + foundContents.count + foundAreas.count + foundTasks.count
+        foundPets.count + foundShop.count + foundRecipes.count + foundNotes.count + foundWishes.count + foundCourses.count + foundContents.count + foundAreas.count + foundTasks.count
             + foundGoals.count + foundIdeas.count + foundResources.count + foundTrips.count + foundClients.count
     }
 
     private var isEmpty: Bool {
-        foundShop.isEmpty && foundRecipes.isEmpty && foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
+        foundPets.isEmpty && foundShop.isEmpty && foundRecipes.isEmpty && foundNotes.isEmpty && foundWishes.isEmpty && foundCourses.isEmpty && foundContents.isEmpty && foundAreas.isEmpty && foundTasks.isEmpty && foundGoals.isEmpty && foundIdeas.isEmpty && foundResources.isEmpty && foundTrips.isEmpty && foundClients.isEmpty
     }
 
     var body: some View {
@@ -86,6 +90,7 @@ struct GlobalSearchView: View {
                         if let l = i.list { NavigationLink(value: l) { line(i.emoji + " " + i.name, l.name) } }
                         else { line(i.emoji + " " + i.name, nil) }
                     }
+                    group("Питомцы", "pawprint", DS.accent, foundPets) { r in line(r.title, petName(r) + " · " + r.kindValue.single) }
                     group("Рецепты", "fork.knife", DS.green, foundRecipes) { r in line(r.title, nil) }
                     group("Заметки", "note.text", DS.blue, foundNotes) { n in line(n.title.isEmpty ? "Без названия" : n.title, n.category) }
                     group("Wishlist", "gift", DS.pink, foundWishes) { w in line(w.title, w.category) }

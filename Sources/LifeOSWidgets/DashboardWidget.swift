@@ -282,3 +282,64 @@ struct ShoppingWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
+
+
+// MARK: - Питомец
+
+struct PetWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    var body: some View {
+        let s = entry.snapshot
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(s.petName ?? "Питомец").font(.headline)
+                Text(s.petLines.first ?? "Дел нет").font(.caption).lineLimit(2)
+            }
+        case .systemMedium:
+            HStack(alignment: .top, spacing: 16) {
+                head(s)
+                lines(s, limit: 4)
+            }
+        default:
+            VStack(alignment: .leading, spacing: 4) {
+                head(s)
+                Spacer(minLength: 0)
+                Text(s.petLines.first ?? "Дел нет").font(.system(size: 12)).foregroundStyle(W.soft).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func head(_ s: WidgetSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("🐾 " + (s.petName ?? "Питомцы").uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft).lineLimit(1)
+            Text("\(s.petOverdue)").font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(s.petOverdue > 0 ? W.red : W.ink)
+            Text(s.petOverdue > 0 ? "просрочено" : "всё вовремя").font(.system(size: 12)).foregroundStyle(W.soft)
+        }
+    }
+
+    private func lines(_ s: WidgetSnapshot, limit: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(s.petLines.prefix(limit).enumerated()), id: \.offset) { _, t in
+                Text(t).font(.system(size: 13, weight: .medium)).foregroundStyle(W.ink).lineLimit(1)
+            }
+            if s.petLines.isEmpty { Text("Дел нет").font(.system(size: 13)).foregroundStyle(W.soft) }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct PetWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PetWidget", provider: DashboardProvider()) { entry in
+            PetWidgetView(entry: entry).containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Питомец")
+        .description("Ближайшие прививки, обработки и визиты.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}

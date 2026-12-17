@@ -111,7 +111,7 @@ struct PetDashboard: View {
             case 0: todayTab
             case 1: PetRoutineTab(pet: pet, records: records, onAdd: { k, p in preset = p; addKind = k }, onEdit: { editing = $0 })
             case 2: healthTab
-            default: passportTab
+            default: PetPassportTab(pet: pet, records: records, onEditPet: { editPet = true })
             }
         }
         .sheet(item: $addKind) { k in NavigationStack { PetRecordEditView(pet: pet, kind: k, record: nil, preset: preset) } }
@@ -173,7 +173,25 @@ struct PetDashboard: View {
                     .buttonStyle(PressStyle())
                 }
             }
+            insightsSection
             upcomingSection
+        }
+    }
+
+    @ViewBuilder
+    private var insightsSection: some View {
+        let tips = PetInsights.compute(pet: pet, records: records)
+        if !tips.isEmpty {
+            VStack(alignment: .leading, spacing: DS.s8) {
+                Label("Что заметил Life OS", systemImage: "sparkles").font(.system(.subheadline, weight: .bold))
+                ForEach(Array(tips.prefix(4).enumerated()), id: \.offset) { _, t in
+                    Text("• " + t).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(DS.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glowTile(.ideas, tl: 26, tr: 14, br: 26, bl: 26)
         }
     }
 
@@ -237,37 +255,6 @@ struct PetDashboard: View {
             return last.title
         default:
             return "\(items.count) \(PetStore.plural(items.count, "запись", "записи", "записей"))"
-        }
-    }
-
-    // MARK: Паспорт
-
-    private var passportTab: some View {
-        VStack(alignment: .leading, spacing: DS.s12) {
-            VStack(alignment: .leading, spacing: DS.s12) {
-                passportRow("Имя", pet.name)
-                passportRow("Вид", pet.speciesTitle)
-                passportRow("Порода", pet.breed)
-                passportRow("Пол", pet.sex)
-                passportRow("Родился", pet.birthDate?.formatted(.dateTime.day().month(.wide).year().locale(DS.ru)) ?? "")
-                passportRow("Окрас", pet.coat)
-                passportRow("Чип", pet.chipNumber)
-                passportRow("Паспорт №", pet.passportNumber)
-                passportRow("Владелец", pet.ownerName)
-            }
-            .padding(DS.s16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GlassSurface())
-            PillButton(title: "Редактировать профиль", systemImage: "pencil") { editPet = true }
-        }
-    }
-
-    @ViewBuilder
-    private func passportRow(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(title).font(.subheadline).foregroundStyle(DS.inkSoft).frame(width: 96, alignment: .leading)
-            Text(value.isEmpty ? "—" : value).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink)
-            Spacer(minLength: 0)
         }
     }
 }

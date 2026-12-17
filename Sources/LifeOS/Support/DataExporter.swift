@@ -29,6 +29,16 @@ enum DataExporter {
         }
         root["shoppingTemplates"] = all(ShoppingTemplate.self).map { ["name": $0.name, "items": $0.items] as [String: Any] }
         root["shoppingRecipes"] = all(ShoppingRecipe.self).map { ["title": $0.title, "photo": img($0.photoData), "ingredients": $0.ingredients, "steps": $0.steps] as [String: Any] }
+        root["pets"] = all(Pet.self).map { p -> [String: Any] in
+            ["id": p.id.uuidString, "name": p.name, "species": p.species, "breed": p.breed, "sex": p.sex, "birth": d(p.birthDate), "color": p.colorIndex, "order": p.sortOrder,
+             "chip": p.chipNumber, "passport": p.passportNumber, "owner": p.ownerName, "coat": p.coat, "neutered": p.isNeutered, "notes": p.notes, "photo": img(p.photoData),
+             "allergies": p.allergies, "chronic": p.chronic, "meds": p.permanentMeds, "surgeries": p.surgeries, "vetName": p.vetName, "vetPhone": p.vetPhone,
+             "backup": p.backupContact, "instructions": p.emergencyInstructions]
+        }
+        root["petRecords"] = all(PetRecord.self).map { r -> [String: Any] in
+            ["id": r.id.uuidString, "pet": r.petID.uuidString, "kind": r.kind, "date": d(r.date), "title": r.title, "subtitle": r.subtitle, "notes": r.notes, "value": r.value,
+             "unit": r.unit, "next": d(r.nextDate), "done": r.isDone, "category": r.category, "duration": r.durationDays, "tags": r.tags, "extra": r.extra, "repeat": r.repeatDays, "photo": img(r.photoData)]
+        }
         root["customProducts"] = all(CustomProduct.self).map { ["id": $0.id.uuidString, "name": $0.name, "category": $0.categoryID, "emoji": $0.emoji, "photo": img($0.photoData)] as [String: Any] }
         root["wishlist"] = all(WishItem.self).map { ["title": $0.title, "category": $0.category, "price": $0.price ?? 0, "link": $0.link, "priority": $0.priority, "store": $0.store, "saved": $0.savedAmount, "archived": $0.isArchived, "reason": $0.archiveReason, "photo": img($0.photoData)] as [String: Any] }
         root["weeklyReflections"] = all(WeeklyReflection.self).map { ["weekStart": d($0.weekStart), "plus": $0.plus, "minus": $0.minus, "next": $0.next, "brainDump": $0.brainDump, "weekPlan": $0.weekPlan, "answers": $0.answers, "freeWriting": $0.freeWriting, "wishes": $0.wishes] as [String: Any] }

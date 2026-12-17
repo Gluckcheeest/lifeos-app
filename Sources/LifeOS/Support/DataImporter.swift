@@ -110,6 +110,29 @@ enum DataImporter {
             if let d = date(n["date"]) { note.createdAt = d }
             add(note)
         }
+        let petIDs = Set(existing(Pet.self).map { $0.id.uuidString })
+        for pr in rows("pets") where !petIDs.contains(str(pr["id"])) {
+            let p = Pet(name: str(pr["name"]), species: str(pr["species"]).isEmpty ? "dog" : str(pr["species"]))
+            if let u = UUID(uuidString: str(pr["id"])) { p.id = u }
+            p.breed = str(pr["breed"]); p.sex = str(pr["sex"]); p.birthDate = date(pr["birth"])
+            p.colorIndex = int(pr["color"]); p.sortOrder = int(pr["order"])
+            p.chipNumber = str(pr["chip"]); p.passportNumber = str(pr["passport"]); p.ownerName = str(pr["owner"])
+            p.coat = str(pr["coat"]); p.isNeutered = pr["neutered"] as? Bool ?? false; p.notes = str(pr["notes"]); p.photoData = img(pr["photo"])
+            p.allergies = str(pr["allergies"]); p.chronic = str(pr["chronic"]); p.permanentMeds = str(pr["meds"]); p.surgeries = str(pr["surgeries"])
+            p.vetName = str(pr["vetName"]); p.vetPhone = str(pr["vetPhone"]); p.backupContact = str(pr["backup"]); p.emergencyInstructions = str(pr["instructions"])
+            add(p)
+        }
+        let recIDs = Set(existing(PetRecord.self).map { $0.id.uuidString })
+        for rr in rows("petRecords") where !recIDs.contains(str(rr["id"])) {
+            guard let pid = UUID(uuidString: str(rr["pet"])) else { continue }
+            let r = PetRecord(petID: pid, kind: str(rr["kind"]), date: date(rr["date"]) ?? .now)
+            if let u = UUID(uuidString: str(rr["id"])) { r.id = u }
+            r.title = str(rr["title"]); r.subtitle = str(rr["subtitle"]); r.notes = str(rr["notes"]); r.value = dbl(rr["value"])
+            r.unit = str(rr["unit"]); r.nextDate = date(rr["next"]); r.isDone = rr["done"] as? Bool ?? true
+            r.category = str(rr["category"]); r.durationDays = int(rr["duration"]); r.tags = strs(rr["tags"])
+            r.extra = str(rr["extra"]); r.repeatDays = int(rr["repeat"]); r.photoData = img(rr["photo"])
+            add(r)
+        }
         let customIDs = Set(existing(CustomProduct.self).map { $0.id.uuidString })
         for c in rows("customProducts") where !customIDs.contains(str(c["id"])) {
             let cp = CustomProduct(name: str(c["name"]), categoryID: str(c["category"]))
