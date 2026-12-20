@@ -225,10 +225,11 @@ extension NotificationManager {
 
 extension NotificationManager {
     /// Повторяющееся напоминание рутины: каждый день или раз в неделю в то же время.
-    func schedulePetRoutine(recordID: UUID, petName: String, title: String, time: Date, repeatDays: Int) {
+    func schedulePetRoutine(recordID: UUID, petName: String, title: String, time source: Date, repeatDays: Int, leadMinutes: Int = 0) {
         let identifier = "pet-\(recordID.uuidString)"
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
         let cal = Calendar.current
+        let time = source.addingTimeInterval(-Double(max(leadMinutes, 0)) * 60)
         var parts: DateComponents
         switch repeatDays {
         case 1: parts = cal.dateComponents([.hour, .minute], from: time)
@@ -239,7 +240,7 @@ extension NotificationManager {
         }
         let content = UNMutableNotificationContent()
         content.title = petName
-        content.body = title
+        content.body = leadMinutes > 0 ? "Через \(leadMinutes) мин: " + title : title
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: repeatDays > 0)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))

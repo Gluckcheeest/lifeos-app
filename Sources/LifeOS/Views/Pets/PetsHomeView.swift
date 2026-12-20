@@ -31,6 +31,10 @@ struct PetsHomeView: View {
             if let pet = pets.first(where: { $0.id == route.petID }) {
                 if route.kind == "calendar" {
                     PetCalendarView(pet: pet).warmScreen()
+                } else if route.kind == "feeding" {
+                    PetFeedingView(pet: pet).warmScreen()
+                } else if route.kind == "walks" {
+                    PetWalksView(pet: pet).warmScreen()
                 } else if route.kind == "timeline" {
                     PetTimelineView(pet: pet).warmScreen()
                 } else if let kind = PetKind(rawValue: route.kind) {

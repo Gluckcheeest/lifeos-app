@@ -260,9 +260,21 @@ struct PetRecordEditView: View {
     @State private var autoNext = true
     @State private var duration = 30
     @State private var photo: Data?
+    @State private var autoMark = false
+    @State private var routineLead = 0
     @State private var loaded = false
 
     private var cfg: PetFormConfig { kind.form }
+
+    private var valueTitle: String {
+        if kind == .routine { return category == "Прогулка" ? "Длительность" : "Порция" }
+        return cfg.valueLabel
+    }
+
+    private var valueUnit: String {
+        if kind == .routine { return category == "Прогулка" ? "мин" : "г" }
+        return cfg.unit
+    }
 
     private var canSave: Bool {
         if kind == .weight { return parsedValue > 0 }
@@ -294,6 +306,7 @@ struct PetRecordEditView: View {
                     FieldCard(title: cfg.extraLabel) { TextField(cfg.extraPlaceholder, text: $extra) }
                 }
                 if !cfg.repeatOptions.isEmpty { repeatCard }
+                if kind == .routine { routineExtraCard }
                 if cfg.hasDone || cfg.hasNext || cfg.hasDuration { planCard }
                 FieldCard(title: cfg.notesLabel) { TextField("Необязательно", text: $notes, axis: .vertical).lineLimit(2...6) }
                 if cfg.hasPhoto { photoCard }
@@ -345,10 +358,10 @@ struct PetRecordEditView: View {
     }
 
     private var valueCard: some View {
-        FieldCard(title: cfg.valueLabel) {
+        FieldCard(title: valueTitle) {
             HStack {
                 TextField("0.0", text: $valueText).keyboardType(.decimalPad).font(DS.number(28))
-                Text(cfg.unit).foregroundStyle(DS.inkSoft)
+                Text(valueUnit).foregroundStyle(DS.inkSoft)
             }
         }
     }
@@ -358,6 +371,19 @@ struct PetRecordEditView: View {
             FlowLayout(spacing: 8) {
                 ForEach(cfg.repeatOptions, id: \.1) { opt in
                     Button { repeatDays = opt.1 } label: { AuroraChip(text: opt.0, active: repeatDays == opt.1) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var routineExtraCard: some View {
+        FieldCard(title: "Напоминание и отметка") {
+            Toggle("Отмечать автоматически", isOn: $autoMark)
+            Text("Когда время наступит, пункт отметится сам. Снять отметку можно вручную.").font(.caption).foregroundStyle(DS.inkSoft)
+            Text("Напомнить").font(.footnote).foregroundStyle(DS.inkSoft)
+            FlowLayout(spacing: 8) {
+                ForEach([("Вовремя", 0), ("За 10 мин", 10), ("За 30 мин", 30), ("За 1 час", 60)], id: \.1) { opt in
+                    Button { routineLead = opt.1 } label: { AuroraChip(text: opt.0, active: routineLead == opt.1) }.buttonStyle(.plain)
                 }
             }
         }
@@ -406,12 +432,24 @@ struct PetRecordEditView: View {
             date = r.date; title = r.title; category = r.category; subtitle = r.subtitle
             valueText = r.value == 0 ? "" : String(format: "%g", r.value)
             extra = r.extra; notes = r.notes; isDone = r.isDone; photo = r.photoData; repeatDays = r.repeatDays
+            autoMark = r.tags.contains(PetCareLogic.autoTag); routineLead = max(r.leadMinutes, 0)
             if r.durationDays > 0 { duration = r.durationDays }
             if let n = r.nextDate { hasNext = true; nextDate = n; autoNext = false }
         } else {
             if kind == .parasite { category = PetCatalog.parasiteCategories[0] }
-            if let preset { category = preset; if kind == .routine { title = preset; repeatDays = 0 } }
-            if kind == .routine && preset == nil { repeatDays = 1 }
+            if kind == .routine {
+                if preset == "feed" {
+                    category = "Еда"; repeatDays = 1; autoMark = true
+                } else if preset == "walk" {
+                    category = "Прогулка"; repeatDays = 1; autoMark = true
+                } else if let preset {
+                    category = preset; title = preset; repeatDays = 0
+                } else {
+                    repeatDays = 1
+                }
+            } else if let preset {
+                category = preset
+            }
             if cfg.hasNext && kind != .visit && kind != .medication { hasNext = true }
             if kind == .visit { isDone = true }
             recomputeNext()
@@ -427,7 +465,11 @@ struct PetRecordEditView: View {
         r.extra = extra
         r.notes = notes
         r.value = parsedValue
-        r.unit = cfg.unit
+        r.unit = valueUnit
+        if kind == .routine {
+            r.tags = autoMark ? [PetCareLogic.autoTag] : []
+            r.leadMinutes = routineLead
+        }
         r.isDone = cfg.hasDone ? isDone : true
         r.durationDays = cfg.hasDuration ? duration : 0
         r.repeatDays = repeatDays
@@ -468,7 +510,7 @@ struct PetRecordEditView: View {
 
     private func scheduleRoutine(_ r: PetRecord) {
         NotificationManager.shared.requestAuthorizationIfNeeded()
-        NotificationManager.shared.schedulePetRoutine(recordID: r.id, petName: pet.name, title: r.title, time: r.date, repeatDays: r.repeatDays)
+        NotificationManager.shared.schedulePetRoutine(recordID: r.id, petName: pet.name, title: r.title, time: r.date, repeatDays: r.repeatDays, leadMinutes: r.leadMinutes)
     }
 
     private func delete(_ r: PetRecord) {

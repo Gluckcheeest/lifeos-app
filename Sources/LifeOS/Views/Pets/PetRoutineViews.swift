@@ -83,7 +83,7 @@ struct PetRoutineTab: View {
 
     private func logFor(_ r: PetRecord) -> PetRecord? {
         let id = r.id.uuidString
-        return list(.routineLog).first { $0.extra == id && cal.isDate($0.date, inSameDayAs: day) }
+        return list(.routineLog).first { $0.extra == id && $0.category != PetCareLogic.skipCategory && cal.isDate($0.date, inSameDayAs: day) }
     }
 
     private func routineRow(_ r: PetRecord, index: Int) -> some View {
@@ -115,22 +115,13 @@ struct PetRoutineTab: View {
     private func routineDetail(_ r: PetRecord) -> String {
         var parts: [String] = []
         if !r.category.isEmpty { parts.append(r.category) }
-        if r.value > 0 { parts.append(String(format: "%g г", r.value)) }
+        if r.value > 0 { parts.append(String(format: "%g ", r.value) + (r.unit.isEmpty ? "г" : r.unit)) }
         if !r.subtitle.isEmpty { parts.append(r.subtitle) }
         return parts.joined(separator: " · ")
     }
 
     private func toggle(_ r: PetRecord) {
-        if let existing = logFor(r) {
-            modelContext.delete(existing)
-        } else {
-            let log = PetRecord(petID: pet.id, kind: PetKind.routineLog.rawValue, date: day == cal.startOfDay(for: .now) ? .now : day)
-            log.extra = r.id.uuidString
-            log.title = r.title
-            modelContext.insert(log)
-            FlightCenter.shared.fire(r.title + " выполнено", icon: "checkmark")
-        }
-        try? modelContext.save()
+        PetCareLogic.toggle(r, pet: pet, day: day, records: records, context: modelContext)
     }
 
     // MARK: Привычки
@@ -205,6 +196,8 @@ struct PetRoutineTab: View {
         VStack(alignment: .leading, spacing: DS.s12) {
             Text("ЕЩЁ").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
+                link("Кормление", "fork.knife", "feeding", .pets, 6)
+                if pet.walksOutside { link("Прогулки", "figure.walk", "walks", .trips, 7) }
                 link("Календарь ухода", "calendar", "calendar", .ideas, 0)
                 link("Уход", "scissors", PetKind.care.rawValue, .energy, 1)
                 link("Сон", "moon.zzz", PetKind.sleep.rawValue, .trips, 2)
