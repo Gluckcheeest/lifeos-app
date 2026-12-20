@@ -43,6 +43,7 @@ final class Pet {
         switch species {
         case "cat": return "🐱"
         case "bird": return "🦜"
+        case "rabbit": return "🐰"
         case "rodent": return "🐹"
         case "reptile": return "🦎"
         case "fish": return "🐠"

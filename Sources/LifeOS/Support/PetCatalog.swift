@@ -3,7 +3,7 @@ import Foundation
 enum PetCatalog {
     static let species: [(String, String, String)] = [
         ("dog", "Собака", "🐶"), ("cat", "Кошка", "🐱"), ("bird", "Птица", "🦜"),
-        ("rodent", "Грызун", "🐹"), ("reptile", "Рептилия", "🦎"), ("fish", "Рыбки", "🐠")
+        ("rabbit", "Кролик", "🐰"), ("rodent", "Грызун", "🐹"), ("reptile", "Рептилия", "🦎"), ("fish", "Рыбки", "🐠")
     ]
 
     static func speciesTitle(_ key: String) -> String {

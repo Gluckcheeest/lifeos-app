@@ -42,7 +42,7 @@ struct PetsHomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $newPet) { NavigationStack { PetEditView(pet: nil, nextOrder: (pets.last?.sortOrder ?? -1) + 1) } }
+        .sheet(isPresented: $newPet) { NavigationStack { PetWizardView(nextOrder: (pets.last?.sortOrder ?? -1) + 1) } }
     }
 
     private var switcher: some View {
