@@ -255,9 +255,9 @@ struct PetCalendarView: View {
         switch filter {
         case "Прививки": return [PetKind.vaccine.rawValue]
         case "Обработка": return [PetKind.parasite.rawValue]
-        case "Уход": return [PetKind.care.rawValue]
+        case "Уход": return [PetKind.care.rawValue, PetKind.reminder.rawValue]
         case "Визиты": return [PetKind.visit.rawValue]
-        default: return [PetKind.vaccine, .parasite, .care, .visit, .medication].map(\.rawValue)
+        default: return [PetKind.vaccine, .parasite, .care, .visit, .reminder].map(\.rawValue)
         }
     }
 
@@ -303,8 +303,8 @@ struct PetCalendarView: View {
             .padding(.bottom, 130)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $adding) { NavigationStack { PetRecordEditView(pet: pet, kind: .care, record: nil) } }
-        .sheet(item: $editing) { r in NavigationStack { PetRecordEditView(pet: pet, kind: r.kindValue, record: r) } }
+        .sheet(isPresented: $adding) { NavigationStack { PetEditRouter(pet: pet, kind: .care, record: nil) } }
+        .sheet(item: $editing) { r in NavigationStack { PetEditRouter(pet: pet, kind: r.kindValue, record: r) } }
     }
 
     private var monthCard: some View {
@@ -399,7 +399,7 @@ struct PetTimelineView: View {
     }
 
     private var items: [PetRecord] {
-        let skip = Set([PetKind.routine, .routineLog, .habit, .habitLog, .weight].map { $0.rawValue })
+        let skip = Set([PetKind.routine, .routineLog, .habit, .habitLog, .weight, .courseLog, .food].map { $0.rawValue })
         return records.filter { !skip.contains($0.kind) }
     }
 
@@ -442,6 +442,6 @@ struct PetTimelineView: View {
             .padding(.bottom, 130)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $editing) { r in NavigationStack { PetRecordEditView(pet: pet, kind: r.kindValue, record: r) } }
+        .sheet(item: $editing) { r in NavigationStack { PetEditRouter(pet: pet, kind: r.kindValue, record: r) } }
     }
 }

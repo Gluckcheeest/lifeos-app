@@ -20,6 +20,8 @@ final class Pet {
     var coat: String = ""
     var isNeutered: Bool = false
     var notes: String = ""
+    /// Гуляет ли питомец на улице: влияет на подсказки и раздел прогулок.
+    var walksOutside: Bool = true
     // Экстренная карточка
     var allergies: String = ""
     var chronic: String = ""
@@ -79,6 +81,12 @@ final class PetRecord {
     var tags: [String] = []
     var extra: String = ""
     var repeatDays: Int = 0
+    /// Важность напоминания: 0 обычное, 1 важное, 2 критичное.
+    var importance: Int = 0
+    /// За сколько минут предупредить заранее (для курсов: -1 означает «не напоминать»).
+    var leadMinutes: Int = 0
+    var doctor: String = ""
+    var diagnosis: String = ""
     @Attribute(.externalStorage) var photoData: Data?
     var createdAt: Date = Date.now
 
@@ -94,6 +102,7 @@ final class PetRecord {
 enum PetKind: String, CaseIterable {
     case weight, vaccine, parasite, visit, illness, medication, surgery, symptom, chip, vet, care, document
     case routine, routineLog, habit, habitLog, sleep, note, moment, memory
+    case reminder, reminderLog, measure, food, courseLog
 
     var title: String {
         switch self {
@@ -117,6 +126,11 @@ enum PetKind: String, CaseIterable {
         case .note: return "Заметки"
         case .moment: return "Наши моменты"
         case .memory: return "Лента жизни"
+        case .reminder: return "Напоминания"
+        case .reminderLog: return "Выполнено"
+        case .measure: return "Замеры"
+        case .food: return "Корм"
+        case .courseLog: return "Приёмы лекарств"
         }
     }
 
@@ -142,6 +156,11 @@ enum PetKind: String, CaseIterable {
         case .note: return "Заметка"
         case .moment: return "Момент"
         case .memory: return "Воспоминание"
+        case .reminder: return "Напоминание"
+        case .reminderLog: return "Отметка"
+        case .measure: return "Замер"
+        case .food: return "Корм"
+        case .courseLog: return "Приём"
         }
     }
 
@@ -167,6 +186,11 @@ enum PetKind: String, CaseIterable {
         case .note: return "note.text"
         case .moment: return "photo.on.rectangle"
         case .memory: return "heart.text.square"
+        case .reminder: return "bell"
+        case .reminderLog: return "checkmark.circle"
+        case .measure: return "ruler"
+        case .food: return "fork.knife"
+        case .courseLog: return "pills.circle"
         }
     }
 }
@@ -266,6 +290,9 @@ extension PetKind {
             c.categoryLabel = "Качество"; c.categories = ["Спокойный", "Смешанный", "Беспокойный"]
             c.subtitleLabel = "Относительно обычного"; c.subtitlePlaceholder = "Менее сонный, как обычно, более сонный"
             c.notesLabel = "Обстановка и заметки"
+        case .measure:
+            c.titleLabel = "Что измеряем"; c.titlePlaceholder = "Например, обхват шеи"; c.suggestions = PetCatalog.measureParts
+            c.valueLabel = "Размер"; c.unit = "см"; c.notesLabel = "Комментарий"
         case .note:
             c.titleLabel = "Заголовок"; c.titlePlaceholder = "О чём заметка"; c.hasPhoto = true
         case .moment:

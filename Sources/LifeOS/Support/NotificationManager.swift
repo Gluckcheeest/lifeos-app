@@ -129,23 +129,97 @@ extension NotificationManager {
 
 extension NotificationManager {
     /// Напоминание о записи питомца (в 9:00 дня события, если время не указано). `date: nil` отменяет.
-    func schedulePetReminder(recordID: UUID, petName: String, title: String, date: Date?) {
-        let identifier = "pet-\(recordID.uuidString)"
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+    func schedulePetReminder(recordID: UUID, petName: String, title: String, date: Date?, importance: Int = 0, leadMinutes: Int = 0) {
+        cancelPetReminder(recordID: recordID)
         guard let date else { return }
-        var parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let cal = Calendar.current
+        var parts = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         if parts.hour == 0 && parts.minute == 0 { parts.hour = 9; parts.minute = 0 }
-        guard let fire = Calendar.current.date(from: parts), fire > .now else { return }
-        let content = UNMutableNotificationContent()
-        content.title = petName
-        content.body = title
-        content.sound = .default
-        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        guard let fire = cal.date(from: parts) else { return }
+        let base = "pet-\(recordID.uuidString)"
+        func add(_ suffix: String, _ when: Date, _ body: String) {
+            guard when > Date.now else { return }
+            let content = UNMutableNotificationContent()
+            content.title = petName
+            content.body = body
+            content.sound = .default
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: when)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: base + suffix, content: content, trigger: trigger))
+        }
+        func later(_ days: Int) -> Date { cal.date(byAdding: .day, value: days, to: fire) ?? fire }
+        add("", fire, title)
+        if leadMinutes > 0 { add("-lead", fire.addingTimeInterval(-Double(leadMinutes) * 60), "Скоро: " + title) }
+        if importance == 1 {
+            add("-r1", fire.addingTimeInterval(3600), "Не забыли? " + title)
+            add("-r2", later(1), "Напоминаем: " + title)
+        } else if importance >= 2 {
+            add("-r1", fire.addingTimeInterval(1800), "Не забыли? " + title)
+            add("-r2", fire.addingTimeInterval(7200), "Это важно: " + title)
+            add("-r3", later(1), "Всё ещё не отмечено: " + title)
+            add("-r4", later(2), "Всё ещё не отмечено: " + title)
+            add("-r5", later(3), "Всё ещё не отмечено: " + title)
+        }
     }
 
+    /// Снимает все уведомления записи: основное, «заранее», повторы важности и приёмы курса.
     func cancelPetReminder(recordID: UUID) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pet-\(recordID.uuidString)"])
+        let base = "pet-\(recordID.uuidString)"
+        var ids = [base, base + "-lead"]
+        for i in 1...5 { ids.append(base + "-r\(i)") }
+        for i in 0..<6 { ids.append(base + "-t\(i)") }
+        for i in 0..<24 { ids.append(base + "-d\(i)") }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// Приёмы лекарств: каждый день по времени (без конца) или отдельные уведомления на ближайшие дни.
+    func schedulePetCourse(recordID: UUID, petName: String, drug: String, dose: String, times: [String], start: Date, end: Date?, interval: Int) {
+        cancelPetReminder(recordID: recordID)
+        let cal = Calendar.current
+        let base = "pet-\(recordID.uuidString)"
+        let body = dose.isEmpty ? drug : drug + ", " + dose
+        let clock: [(Int, Int)] = times.prefix(6).compactMap { t in
+            let p = t.split(separator: ":").compactMap { Int($0) }
+            return p.count == 2 ? (p[0], p[1]) : nil
+        }
+        func request(_ id: String, _ comps: DateComponents, _ repeats: Bool) {
+            let content = UNMutableNotificationContent()
+            content.title = petName
+            content.body = body
+            content.sound = .default
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: repeats)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+        if interval == 1 && end == nil && start <= Date.now {
+            for (k, c) in clock.enumerated() {
+                var comps = DateComponents()
+                comps.hour = c.0
+                comps.minute = c.1
+                request(base + "-t\(k)", comps, true)
+            }
+            return
+        }
+        var counter = 0
+        var day = max(cal.startOfDay(for: start), cal.startOfDay(for: Date.now))
+        let first = cal.startOfDay(for: start)
+        while counter < 24 {
+            if let end, day > end { break }
+            let gap = cal.dateComponents([.day], from: first, to: day).day ?? 0
+            if interval <= 1 || gap % interval == 0 {
+                for c in clock where counter < 24 {
+                    var comps = cal.dateComponents([.year, .month, .day], from: day)
+                    comps.hour = c.0
+                    comps.minute = c.1
+                    if let when = cal.date(from: comps), when > Date.now {
+                        request(base + "-d\(counter)", comps, false)
+                        counter += 1
+                    }
+                }
+            }
+            guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+            if cal.dateComponents([.day], from: first, to: day).day ?? 0 > 400 { break }
+        }
     }
 }
 

@@ -110,12 +110,12 @@ struct PetDashboard: View {
             switch tab {
             case 0: todayTab
             case 1: PetRoutineTab(pet: pet, records: records, onAdd: { k, p in preset = p; addKind = k }, onEdit: { editing = $0 })
-            case 2: healthTab
+            case 2: PetHealthTab(pet: pet, records: records, onAdd: { k, p in preset = p; addKind = k }, onEdit: { editing = $0 })
             default: PetPassportTab(pet: pet, records: records, onEditPet: { editPet = true })
             }
         }
-        .sheet(item: $addKind) { k in NavigationStack { PetRecordEditView(pet: pet, kind: k, record: nil, preset: preset) } }
-        .sheet(item: $editing) { r in NavigationStack { PetRecordEditView(pet: pet, kind: r.kindValue, record: r) } }
+        .sheet(item: $addKind) { k in NavigationStack { PetEditRouter(pet: pet, kind: k, record: nil, preset: preset) } }
+        .sheet(item: $editing) { r in NavigationStack { PetEditRouter(pet: pet, kind: r.kindValue, record: r) } }
         .sheet(isPresented: $editPet) { NavigationStack { PetEditView(pet: pet) } }
     }
 
@@ -214,47 +214,6 @@ struct PetDashboard: View {
             ForEach(Array(upcoming.prefix(8).enumerated()), id: \.element.id) { i, r in
                 Button { editing = r } label: { PetRecordRow(record: r, index: i) }.buttonStyle(PressStyle())
             }
-        }
-    }
-
-    // MARK: Здоровье
-
-    private let healthKinds: [PetKind] = [.weight, .vaccine, .parasite, .visit, .illness, .medication, .surgery, .symptom, .chip, .vet, .document]
-    private let gammas: [Gamma] = [.pets, .goals, .ideas, .tasks, .energy, .trips, .money]
-
-    private var healthTab: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
-            ForEach(Array(healthKinds.enumerated()), id: \.element) { i, k in
-                NavigationLink(value: PetListRoute(petID: pet.id, kind: k.rawValue)) { healthCard(k, index: i) }
-                    .buttonStyle(PressStyle())
-            }
-        }
-    }
-
-    private func healthCard(_ k: PetKind, index: Int) -> some View {
-        VStack(alignment: .leading, spacing: DS.s8) {
-            Image(systemName: k.icon).font(.system(size: 20, weight: .semibold))
-                .frame(width: 40, height: 40).background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
-            Text(k.title).font(.system(.subheadline, weight: .bold)).lineLimit(2).multilineTextAlignment(.leading)
-            Text(summary(k)).font(.caption).opacity(0.88).lineLimit(2).multilineTextAlignment(.leading)
-        }
-        .foregroundStyle(.white)
-        .padding(DS.s12)
-        .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
-        .glowTile(gammas[index % gammas.count], tl: index % 2 == 0 ? 28 : 16, tr: index % 2 == 0 ? 16 : 28, br: 24, bl: 24)
-        .appear(index)
-    }
-
-    private func summary(_ k: PetKind) -> String {
-        let items = list(k)
-        guard let last = items.first else { return "Нет записей" }
-        switch k {
-        case .weight: return String(format: "%.2f кг", last.value)
-        case .vaccine, .parasite:
-            if let due = last.dueDate { return "Дальше: " + due.formatted(.dateTime.day().month(.abbreviated).locale(DS.ru)) }
-            return last.title
-        default:
-            return "\(items.count) \(PetStore.plural(items.count, "запись", "записи", "записей"))"
         }
     }
 }

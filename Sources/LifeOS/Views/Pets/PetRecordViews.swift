@@ -115,8 +115,8 @@ struct PetRecordListView: View {
             .padding(.bottom, 130)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $adding) { NavigationStack { PetRecordEditView(pet: pet, kind: kind, record: nil) } }
-        .sheet(item: $editing) { r in NavigationStack { PetRecordEditView(pet: pet, kind: kind, record: r) } }
+        .sheet(isPresented: $adding) { NavigationStack { PetEditRouter(pet: pet, kind: kind, record: nil) } }
+        .sheet(item: $editing) { r in NavigationStack { PetEditRouter(pet: pet, kind: kind, record: r) } }
     }
 
     private func delete(_ r: PetRecord) {
@@ -188,13 +188,20 @@ struct PetRecordRow: View {
 
     private var title: String {
         if kind == .weight { return String(format: "%.2f %@", record.value, record.unit.isEmpty ? "кг" : record.unit) }
+        if kind == .measure { return record.title + " · " + String(format: "%g", record.value) + " см" }
         return record.title.isEmpty ? kind.single : record.title
     }
 
     private var detail: String {
         var parts: [String] = []
         if !record.category.isEmpty { parts.append(record.category) }
+        if kind == .reminder {
+            parts.append(PetCatalog.intervalText(record.repeatDays))
+            if record.importance > 0 { parts.append(PetCatalog.importanceTitles[min(record.importance, 2)].lowercased()) }
+        }
+        if kind == .medication && record.isScheduledCourse { parts.append(record.tags.sorted().joined(separator: ", ")) }
         if !record.subtitle.isEmpty { parts.append(record.subtitle) }
+        if kind == .visit && !record.doctor.isEmpty { parts.append(record.doctor) }
         return parts.joined(separator: " · ")
     }
 
@@ -259,6 +266,7 @@ struct PetRecordEditView: View {
 
     private var canSave: Bool {
         if kind == .weight { return parsedValue > 0 }
+        if kind == .measure && parsedValue <= 0 { return false }
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
