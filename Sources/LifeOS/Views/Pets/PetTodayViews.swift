@@ -3,12 +3,15 @@ import SwiftData
 
 /// Дела по питомцам на сегодня: напоминания к сроку и невыполненные пункты режима.
 struct PetTodayItem: Identifiable {
-    let id: UUID
     let pet: Pet
     let record: PetRecord
     let isRoutine: Bool
     let time: Date
     let overdue: Bool
+    /// Время приёма для курса лечения («HH:mm»).
+    var intake: String? = nil
+
+    var id: String { record.id.uuidString + "|" + (intake ?? "") }
 
     var title: String { record.title.isEmpty ? record.kindValue.single : record.title }
 }
@@ -28,12 +31,22 @@ enum PetToday {
             let mine = records.filter { $0.petID == pet.id }
             for r in mine {
                 if dueKinds.contains(r.kind), let due = r.dueDate, due < endOfDay {
-                    result.append(PetTodayItem(id: r.id, pet: pet, record: r, isRoutine: false, time: due, overdue: due < startOfDay))
+                    result.append(PetTodayItem(pet: pet, record: r, isRoutine: false, time: due, overdue: due < startOfDay))
                 } else if r.kind == PetKind.routine.rawValue, r.occurs(on: now) {
                     if r.category == "Прогулка" && !pet.walksOutside { continue }
                     if PetCareLogic.log(for: r, on: now, in: mine) != nil { continue }
                     let at = PetClock.date(PetClock.hm(r.date), on: now)
-                    result.append(PetTodayItem(id: r.id, pet: pet, record: r, isRoutine: true, time: at, overdue: false))
+                    result.append(PetTodayItem(pet: pet, record: r, isRoutine: true, time: at, overdue: false))
+                } else if r.kind == PetKind.medication.rawValue, r.isScheduledCourse, r.courseIsActive, r.courseOccurs(on: now) {
+                    for t in r.tags {
+                        let key = r.id.uuidString + "|" + t
+                        let taken = mine.contains {
+                            $0.kind == PetKind.courseLog.rawValue && $0.extra == key && cal.isDate($0.date, inSameDayAs: now)
+                        }
+                        if taken { continue }
+                        let at = PetClock.date(t, on: now)
+                        result.append(PetTodayItem(pet: pet, record: r, isRoutine: false, time: at, overdue: false, intake: t))
+                    }
                 }
             }
         }
@@ -94,14 +107,21 @@ struct PetTodayCard: View {
         if item.overdue {
             parts.append("просрочено · " + item.time.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)))
         } else {
-            parts.append(PetClock.hm(item.time))
+            parts.append(item.intake != nil ? "приём лекарства · " + PetClock.hm(item.time) : PetClock.hm(item.time))
         }
         return parts.joined(separator: " · ")
     }
 
     private func complete(_ item: PetTodayItem) {
         withAnimation(DS.Motion.move) {
-            if item.isRoutine {
+            if let t = item.intake {
+                let log = PetRecord(petID: item.pet.id, kind: PetKind.courseLog.rawValue, date: Date.now)
+                log.extra = item.record.id.uuidString + "|" + t
+                log.title = item.record.title
+                modelContext.insert(log)
+                try? modelContext.save()
+                FlightCenter.shared.fire(item.record.title + ": приём отмечен", icon: "checkmark")
+            } else if item.isRoutine {
                 let mine = records.filter { $0.petID == item.pet.id }
                 PetCareLogic.toggle(item.record, pet: item.pet, day: .now, records: mine, context: modelContext)
             } else if item.record.kind == PetKind.reminder.rawValue {
