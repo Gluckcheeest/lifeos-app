@@ -46,16 +46,16 @@ enum WidgetSync {
 
     private static func petSummary(_ context: ModelContext) -> (name: String?, overdue: Int, lines: [String]) {
         let pets = (try? context.fetch(FetchDescriptor<Pet>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
-        guard let pet = pets.first else { return (nil, 0, []) }
+        guard let first = pets.first else { return (nil, 0, []) }
         let all = (try? context.fetch(FetchDescriptor<PetRecord>())) ?? []
-        let mine = all.filter { $0.petID == pet.id && $0.dueDate != nil }.sorted { ($0.dueDate ?? .now) < ($1.dueDate ?? .now) }
-        let start = Calendar.current.startOfDay(for: .now)
-        let overdue = mine.filter { ($0.dueDate ?? .now) < start }.count
-        let lines = mine.prefix(4).map { r -> String in
-            let d = (r.dueDate ?? .now).formatted(.dateTime.day().month(.abbreviated).locale(DS.ru))
-            return (r.title.isEmpty ? r.kindValue.single : r.title) + " · " + d
+        let items = PetToday.items(pets: pets, records: all)
+        let overdue = items.filter { $0.overdue }.count
+        let many = pets.count > 1
+        let lines = items.prefix(4).map { i -> String in
+            let when = i.overdue ? i.time.formatted(.dateTime.day().month(.abbreviated).locale(DS.ru)) : PetClock.hm(i.time)
+            return (many ? i.pet.name + ": " : "") + i.title + " · " + when
         }
-        return (pet.name, overdue, Array(lines))
+        return (many ? "Питомцы" : first.name, overdue, Array(lines))
     }
 
     private static func reflectionFilled(_ context: ModelContext) -> Int? {

@@ -37,6 +37,7 @@ struct DashboardView: View {
                 moodCard
                 if !overdueTasks.isEmpty { overdueCard }
                 todaySection
+                PetTodayCard()
                 if !focusGoals.isEmpty { goalsSection }
                 if !activeIdeas.isEmpty { ideasSection }
             }
