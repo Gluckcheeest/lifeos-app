@@ -9,7 +9,9 @@ struct LifeOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AdaptiveRootView()
+            Group {
+                if let scene = ShotMode.scene { ShotRootView(scene: scene) } else { AdaptiveRootView() }
+            }
                 .tint(DS.accent)
                 .preferredColorScheme(AppearanceChoice(rawValue: appearance)?.scheme)
                 .environment(\.locale, Locale(identifier: "ru_RU"))
@@ -18,6 +20,7 @@ struct LifeOSApp: App {
                     WatchBridge.shared.start()
                     DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)
                     DefaultsSeeder.ensureDefaults(AppModelContainer.shared.mainContext)
+                    if ShotMode.active { ShotSeeder.seed(AppModelContainer.shared.mainContext) }
                     WidgetSync.refresh(AppModelContainer.shared.mainContext)
                 }
                 .onChange(of: scenePhase) { _, phase in

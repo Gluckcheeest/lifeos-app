@@ -15,6 +15,7 @@ final class NotificationManager {
 
     /// Ask for permission once; safe to call repeatedly (no-op if already decided).
     func requestAuthorizationIfNeeded() {
+        if ShotMode.active { return }
         center.getNotificationSettings { settings in
             guard settings.authorizationStatus == .notDetermined else { return }
             self.center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }

@@ -1,0 +1,131 @@
+import SwiftUI
+import SwiftData
+import CoreLocation
+
+/// Режим для автоматических скриншотов в CI: приложение запускается с `-shot <экран>`
+/// и сразу показывает нужный экран на демо-данных.
+enum ShotMode {
+    static var scene: String? { UserDefaults.standard.string(forKey: "shot") }
+    static var petTab: Int { UserDefaults.standard.integer(forKey: "shotTab") }
+    static var active: Bool { scene != nil }
+}
+
+struct ShotRootView: View {
+    let scene: String
+    @Query(sort: \Pet.sortOrder) private var pets: [Pet]
+
+    var body: some View {
+        NavigationStack { content }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch scene {
+        case "today":
+            DashboardView()
+        case "pet-wizard":
+            PetWizardView(nextOrder: 2)
+        case "pet-walk-card":
+            PetWalkSummaryView(result: ShotSeeder.sampleWalk)
+        case "pet-walks":
+            if let p = pets.first { PetWalksView(pet: p).warmScreen() }
+        case "pet-feeding":
+            if let p = pets.first { PetFeedingView(pet: p).warmScreen() }
+        default:
+            PetsHomeView().warmScreen()
+        }
+    }
+}
+
+@MainActor
+enum ShotSeeder {
+    static func loop(scale: Double, phase: Double) -> [CLLocationCoordinate2D] {
+        (0..<140).map { i in
+            let t = Double(i) / 139 * 2 * Double.pi
+            let r = 0.0011 * scale * (1 + 0.35 * sin(3 * t + phase))
+            return CLLocationCoordinate2D(latitude: 44.4268 + r * sin(t) * 0.8, longitude: 26.1025 + r * cos(t) * 1.2)
+        }
+    }
+
+    static var sampleWalk: PetWalkResult {
+        PetWalkResult(names: ["Джек", "Сириус"], date: .now, minutes: 41, distance: 3120, coords: loop(scale: 1, phase: 0.4))
+    }
+
+    static func seed(_ c: ModelContext) {
+        let existing = (try? c.fetch(FetchDescriptor<Pet>())) ?? []
+        guard existing.isEmpty else { return }
+        let cal = Calendar.current
+        func day(_ off: Int, _ h: Int = 9, _ m: Int = 0) -> Date {
+            let base = cal.date(byAdding: .day, value: off, to: .now) ?? .now
+            return cal.date(bySettingHour: h, minute: m, second: 0, of: base) ?? base
+        }
+
+        let jack = Pet(name: "Джек", species: "dog")
+        jack.breed = "Гаванский бишон"
+        jack.sex = "Мальчик"
+        jack.birthDate = cal.date(byAdding: .year, value: -4, to: .now)
+        jack.sortOrder = 0
+        let sirius = Pet(name: "Сириус", species: "dog")
+        sirius.breed = "Чихуахуа"
+        sirius.sex = "Мальчик"
+        sirius.birthDate = cal.date(byAdding: .year, value: -2, to: .now)
+        sirius.sortOrder = 1
+        sirius.colorIndex = 1
+        c.insert(jack)
+        c.insert(sirius)
+
+        @discardableResult
+        func rec(_ pet: Pet, _ kind: PetKind, _ date: Date, _ f: (PetRecord) -> Void = { _ in }) -> PetRecord {
+            let r = PetRecord(petID: pet.id, kind: kind.rawValue, date: date)
+            f(r)
+            c.insert(r)
+            return r
+        }
+
+        for i in 0..<6 {
+            rec(jack, .weight, day(-150 + i * 30)) { $0.value = 5.2 + 0.12 * Double(i); $0.unit = "кг" }
+        }
+
+        var feeds: [PetRecord] = []
+        for (t, h, m) in [("Завтрак", 8, 0), ("Обед", 13, 0), ("Ужин", 18, 0)] {
+            feeds.append(rec(jack, .routine, day(-30, h, m)) {
+                $0.title = t; $0.category = "Еда"; $0.value = 55; $0.unit = "г"; $0.repeatDays = 1; $0.tags = [PetCareLogic.autoTag]
+            })
+        }
+        for (t, h, m) in [("Утренняя прогулка", 8, 30), ("Дневная прогулка", 14, 0), ("Вечерняя прогулка", 20, 0)] {
+            rec(jack, .routine, day(-30, h, m)) {
+                $0.title = t; $0.category = "Прогулка"; $0.value = 20; $0.unit = "мин"; $0.repeatDays = 1
+            }
+        }
+        if let first = feeds.first {
+            rec(jack, .routineLog, day(0, 8, 2)) {
+                $0.extra = first.id.uuidString; $0.category = "Еда"; $0.value = 55; $0.title = "Завтрак"
+            }
+        }
+        rec(jack, .food, .now) { $0.title = "Acana Light"; $0.value = 2400; $0.unit = "г"; $0.extra = "current" }
+
+        let minutes: [Int: Double] = [-6: 22, -5: 35, -4: 28, -2: 41, -1: 30, 0: 25]
+        for (off, mins) in minutes {
+            rec(jack, .routineLog, day(off, 8, 40)) {
+                $0.extra = "extra"; $0.category = "Прогулка"; $0.title = "Прогулка"
+                $0.value = mins; $0.unit = "мин"; $0.distance = mins * 75
+                $0.routeData = PetRouteStore.encode(loop(scale: 0.6 + mins / 60, phase: Double(off)))
+            }
+        }
+
+        rec(jack, .vaccine, day(3)) { $0.title = "Бешенство"; $0.isDone = false }
+        rec(jack, .reminder, day(-30)) {
+            $0.title = "Капли от блох"; $0.category = "Профилактика"; $0.isDone = true
+            $0.nextDate = day(-1); $0.repeatDays = 30
+        }
+        rec(jack, .reminder, day(-14)) {
+            $0.title = "Чистка ушей"; $0.category = "Гигиена"; $0.isDone = true
+            $0.nextDate = day(0, 19, 0); $0.repeatDays = 14
+        }
+        rec(jack, .medication, day(-2)) {
+            $0.title = "Синулокс"; $0.tags = ["09:00", "21:00"]; $0.durationDays = 7
+            $0.repeatDays = 1; $0.extra = "После еды"; $0.subtitle = "1 таблетка"
+        }
+        try? c.save()
+    }
+}

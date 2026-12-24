@@ -1,0 +1,65 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+
+      - name: Generate project and build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project LifeOS.xcodeproj -scheme LifeOS \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9] Pro \(" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+          [ -z "$UDID" ] && UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+
+      - name: Take screenshots
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p out
+          shot() {
+            xcrun simctl terminate "$UDID" com.stanislav.lifeos || true
+            xcrun simctl launch "$UDID" com.stanislav.lifeos -shot "$1" -shotTab "${3:-0}"
+            sleep 9
+            xcrun simctl io "$UDID" screenshot "out/$2.png"
+          }
+          shot today 01-today
+          shot pet-profile 02-pet-profile 0
+          shot pet-profile 03-pet-routine 1
+          shot pet-profile 04-pet-health 2
+          shot pet-walks 05-pet-walks
+          shot pet-feeding 06-pet-feeding
+          shot pet-walk-card 07-walk-card
+          shot pet-wizard 08-pet-wizard
+          ls -la out
+
+      - name: Publish to shots branch
+        run: |
+          cd out
+          git init -q -b shots
+          git config user.name "ci"; git config user.email "ci@example.com"
+          git add .
+          git commit -q -m "screenshots"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
