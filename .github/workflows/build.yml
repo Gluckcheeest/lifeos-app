@@ -40,14 +40,14 @@ jobs:
 
       - name: Inspect built app
         run: |
-          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Life OS.app" | head -1)
           echo "--- source plist"; grep -n -i "launch" Sources/LifeOS/Info.plist || echo none; echo "--- built plist"; plutil -p "$APP/Info.plist" | cut -c1-120
           ls "$APP" | grep -i "launch\|storyboard" || true
 
       - name: Package simulator app
         run: |
           find build -name "*.app" -maxdepth 6
-          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" | head -1)
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Life OS.app" | head -1)
           cd "$(dirname "$APP")"
           zip -r "$GITHUB_WORKSPACE/LifeOS.zip" "$(basename "$APP")"
 
