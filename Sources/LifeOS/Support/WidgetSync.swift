@@ -42,6 +42,7 @@ enum WidgetSync {
         snapshot.save()
         NotificationManager.shared.rescheduleClientContacts((try? context.fetch(FetchDescriptor<Client>())) ?? [])
         WidgetCenter.shared.reloadAllTimelines()
+        WatchBridge.shared.push(context)
     }
 
     private static func petSummary(_ context: ModelContext) -> (name: String?, overdue: Int, lines: [String]) {

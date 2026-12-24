@@ -15,6 +15,7 @@ struct LifeOSApp: App {
                 .environment(\.locale, Locale(identifier: "ru_RU"))
                 .onAppear {
                     NotificationManager.shared.requestAuthorizationIfNeeded()
+                    WatchBridge.shared.start()
                     DemoSeeder.seedIfNeeded(AppModelContainer.shared.mainContext)
                     DefaultsSeeder.ensureDefaults(AppModelContainer.shared.mainContext)
                     WidgetSync.refresh(AppModelContainer.shared.mainContext)

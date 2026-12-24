@@ -54,6 +54,30 @@ enum PetToday {
     }
 }
 
+extension PetToday {
+    /// Отмечает дело выполненным: приём лекарства, пункт режима или напоминание.
+    @MainActor
+    static func complete(_ item: PetTodayItem, records: [PetRecord], context: ModelContext) {
+        if let t = item.intake {
+            let log = PetRecord(petID: item.pet.id, kind: PetKind.courseLog.rawValue, date: Date.now)
+            log.extra = item.record.id.uuidString + "|" + t
+            log.title = item.record.title
+            context.insert(log)
+            try? context.save()
+            FlightCenter.shared.fire(item.record.title + ": приём отмечен", icon: "checkmark")
+        } else if item.isRoutine {
+            let mine = records.filter { $0.petID == item.pet.id }
+            PetCareLogic.toggle(item.record, pet: item.pet, day: .now, records: mine, context: context)
+        } else if item.record.kind == PetKind.reminder.rawValue {
+            PetReminderActions.complete(item.record, pet: item.pet, context: context)
+        } else {
+            item.record.isDone = true
+            item.record.date = .now
+            try? context.save()
+        }
+    }
+}
+
 /// Карточка «Питомцы сегодня» на главном экране.
 struct PetTodayCard: View {
     @Environment(\.modelContext) private var modelContext
@@ -114,23 +138,7 @@ struct PetTodayCard: View {
 
     private func complete(_ item: PetTodayItem) {
         withAnimation(DS.Motion.move) {
-            if let t = item.intake {
-                let log = PetRecord(petID: item.pet.id, kind: PetKind.courseLog.rawValue, date: Date.now)
-                log.extra = item.record.id.uuidString + "|" + t
-                log.title = item.record.title
-                modelContext.insert(log)
-                try? modelContext.save()
-                FlightCenter.shared.fire(item.record.title + ": приём отмечен", icon: "checkmark")
-            } else if item.isRoutine {
-                let mine = records.filter { $0.petID == item.pet.id }
-                PetCareLogic.toggle(item.record, pet: item.pet, day: .now, records: mine, context: modelContext)
-            } else if item.record.kind == PetKind.reminder.rawValue {
-                PetReminderActions.complete(item.record, pet: item.pet, context: modelContext)
-            } else {
-                item.record.isDone = true
-                item.record.date = .now
-                try? modelContext.save()
-            }
+            PetToday.complete(item, records: records, context: modelContext)
         }
         tick += 1
     }
