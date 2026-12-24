@@ -96,6 +96,7 @@ struct PetDashboard: View {
     @State private var preset: String?
     @State private var editing: PetRecord?
     @State private var editPet = false
+    @State private var tracking = false
 
     init(pet: Pet, pets: [Pet]) {
         self.pet = pet
@@ -121,39 +122,13 @@ struct PetDashboard: View {
         .sheet(item: $addKind) { k in NavigationStack { PetEditRouter(pet: pet, kind: k, record: nil, preset: preset) } }
         .sheet(item: $editing) { r in NavigationStack { PetEditRouter(pet: pet, kind: r.kindValue, record: r) } }
         .sheet(isPresented: $editPet) { NavigationStack { PetEditView(pet: pet) } }
+        .fullScreenCover(isPresented: $tracking) { PetWalkTrackerView(pets: pets, initial: pet) }
     }
 
     // MARK: Шапка
 
     private var hero: some View {
-        HStack(spacing: DS.s16) {
-            PetAvatar(pet: pet, size: 72)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(pet.name).font(DS.title(28)).lineLimit(1)
-                Text(heroSubtitle).font(.footnote).opacity(0.9).lineLimit(2)
-                if let w = lastWeight {
-                    Text(String(format: "%.2f кг", w.value)).font(DS.number(15)).opacity(0.95)
-                }
-            }
-            Spacer(minLength: 0)
-            Button { editPet = true } label: {
-                Image(systemName: "pencil").font(.system(size: 14, weight: .semibold))
-                    .frame(width: 36, height: 36).background(.white.opacity(0.2), in: Circle())
-            }
-            .buttonStyle(PressStyle())
-        }
-        .foregroundStyle(.white)
-        .padding(DS.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(.pets, tl: 34, tr: 34, br: 34, bl: 14)
-        .appear(0)
-    }
-
-    private var heroSubtitle: String {
-        var parts: [String] = []
-        if !pet.breed.isEmpty { parts.append(pet.breed) } else { parts.append(pet.speciesTitle) }
-        if !pet.ageText.isEmpty { parts.append(pet.ageText) }
-        return parts.joined(separator: " · ")
+        PetProfileHero(pet: pet, records: records, weight: lastWeight?.value, onEdit: { editPet = true }, onWalk: { tracking = true })
     }
 
     // MARK: Сегодня
