@@ -165,18 +165,50 @@ struct PetRecordListView: View {
             .glowTile(.pets, tl: 32, tr: 32, br: 32, bl: 14)
         }
         if points.count >= 2 {
-            Chart(points) { r in
-                LineMark(x: .value("Дата", r.date), y: .value("кг", r.value))
-                    .foregroundStyle(DS.accent)
-                    .interpolationMethod(.monotone)
-                PointMark(x: .value("Дата", r.date), y: .value("кг", r.value))
-                    .foregroundStyle(DS.accent)
+            PetWeightChart(points: points)
+        }
+    }
+}
+
+/// График веса: можно вести пальцем по датам.
+struct PetWeightChart: View {
+    let points: [PetRecord]
+    @State private var selectedDate: Date?
+
+    private var picked: PetRecord? {
+        guard let selectedDate else { return nil }
+        return points.min { abs($0.date.timeIntervalSince(selectedDate)) < abs($1.date.timeIntervalSince(selectedDate)) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            Text(label).font(.system(.footnote, weight: .semibold)).foregroundStyle(DS.inkSoft)
+            Chart {
+                ForEach(points) { r in
+                    LineMark(x: .value("Дата", r.date), y: .value("кг", r.value))
+                        .foregroundStyle(DS.accent)
+                        .interpolationMethod(.monotone)
+                    PointMark(x: .value("Дата", r.date), y: .value("кг", r.value))
+                        .foregroundStyle(DS.accent)
+                }
+                if let p = picked {
+                    RuleMark(x: .value("Дата", p.date)).foregroundStyle(DS.ink.opacity(0.25))
+                    PointMark(x: .value("Дата", p.date), y: .value("кг", p.value))
+                        .symbolSize(120).foregroundStyle(DS.lime)
+                }
             }
+            .chartXSelection(value: $selectedDate)
             .chartYScale(domain: .automatic(includesZero: false))
             .frame(height: 170)
-            .padding(DS.s16)
-            .background(GlassSurface())
         }
+        .padding(DS.s16)
+        .background(GlassSurface())
+        .sensoryFeedback(.selection, trigger: picked?.id)
+    }
+
+    private var label: String {
+        guard let p = picked else { return "Веди пальцем по графику" }
+        return String(format: "%.2f кг", p.value) + " · " + p.date.formatted(.dateTime.locale(DS.ru).day().month(.wide).year())
     }
 }
 
