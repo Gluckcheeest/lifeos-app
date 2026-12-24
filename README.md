@@ -55,3 +55,16 @@ project.yml             — конфигурация XcodeGen
 ## CI
 
 `.github/workflows/build.yml` на каждый push/PR в `main` генерирует проект через XcodeGen и собирает приложение под iOS Simulator без код-подписи (macOS runner GitHub Actions).
+
+## Связь со Spend
+
+Life OS и трекер трат Spend обмениваются данными о питомцах через общий App Group `group.com.gluckcheeest.shared`:
+
+- Life OS пишет `lifeos_pets.json` — имена и виды питомцев; Spend добавляет новых в «Мои питомцы».
+- Spend пишет `pets_spend.json` — траты на каждого питомца за текущий месяц; Life OS показывает их карточкой «Расходы в Spend» на вкладке «Сегодня» питомца, а касание открывает Spend (`spend://category/pets?pet=Имя`).
+
+Сейчас связь выключена (`SpendBridge.enabled = false` здесь и `LifeOSBridge.enabled = false` в Spend). Чтобы включить:
+
+1. Оба приложения — в одной команде Apple Developer.
+2. В правах обоих приложений добавить группу `group.com.gluckcheeest.shared` (в Life OS — рядом с `group.com.stanislav.lifeos`).
+3. Поставить `enabled = true` в обоих мостах и собрать.

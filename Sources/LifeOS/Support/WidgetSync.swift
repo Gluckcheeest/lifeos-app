@@ -6,6 +6,7 @@ import WidgetKit
 @MainActor
 enum WidgetSync {
     static func refresh(_ context: ModelContext) {
+        SpendBridge.push(context)
         let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(sortBy: [SortDescriptor(\.date)]))) ?? []
         let days = (try? context.fetch(FetchDescriptor<HabitDay>())) ?? []
         let assistants = (try? context.fetch(FetchDescriptor<PersonalAssistant>())) ?? []

@@ -177,6 +177,7 @@ struct PetDashboard: View {
                     .buttonStyle(PressStyle())
                 }
             }
+            SpendPetCard(pet: pet)
             insightsSection
             upcomingSection
         }
