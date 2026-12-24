@@ -668,7 +668,10 @@ struct PetWalksView: View {
     let pet: Pet
     @Environment(\.modelContext) private var modelContext
     @Query private var records: [PetRecord]
-    @AppStorage private var walkStart: Double
+    @AppStorage private var walkGoal: Int
+    @Query(sort: \Pet.sortOrder) private var allPets: [Pet]
+    @State private var tracking = false
+    @State private var shownWalk: PetWalkResult?
     @State private var day = Calendar.current.startOfDay(for: Date.now)
     @State private var editing: PetRecord?
     @State private var addingWalk = false
@@ -679,7 +682,7 @@ struct PetWalksView: View {
         self.pet = pet
         let pid = pet.id
         _records = Query(filter: #Predicate<PetRecord> { $0.petID == pid }, sort: \PetRecord.date)
-        _walkStart = AppStorage(wrappedValue: 0, "petWalkStart-" + pet.id.uuidString)
+        _walkGoal = AppStorage(wrappedValue: 40, "petWalkGoal-" + pet.id.uuidString)
     }
 
     private var cal: Calendar { Calendar.current }
@@ -734,19 +737,33 @@ struct PetWalksView: View {
         .sheet(isPresented: $addingWalk) { NavigationStack { PetEditRouter(pet: pet, kind: .routine, record: nil, preset: "walk") } }
         .sheet(item: $typical) { m in PetTypicalScheduleSheet(pet: pet, mode: m, records: records) }
         .sheet(item: $extra) { m in PetExtraLogSheet(pet: pet, mode: m, records: records) }
+        .sheet(item: $shownWalk) { r in PetWalkSummaryView(result: r) }
+        .fullScreenCover(isPresented: $tracking) { PetWalkTrackerView(pets: allPets, initial: pet) }
     }
 
+    private var dayDistance: Double { logs(on: day).reduce(0) { $0 + $1.distance } }
+
     private var summary: some View {
-        VStack(alignment: .leading, spacing: DS.s8) {
-            Text("АКТИВНОСТЬ ЗА ДЕНЬ").font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(String(format: "%g", dayMinutes)).font(DS.number(40))
-                Text("мин").font(.system(.title3, weight: .semibold)).opacity(0.9)
-                Spacer()
+        HStack(alignment: .center, spacing: DS.s16) {
+            VStack(alignment: .leading, spacing: DS.s8) {
+                Text("АКТИВНОСТЬ ЗА ДЕНЬ").font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(String(format: "%g", dayMinutes)).font(DS.number(40))
+                    Text("мин").font(.system(.title3, weight: .semibold)).opacity(0.9)
+                }
+                if dayDistance > 0 {
+                    Text(String(format: "%.2f км", dayDistance / 1000).replacingOccurrences(of: ".", with: ","))
+                        .font(.system(.subheadline, weight: .semibold)).opacity(0.95)
+                }
                 Text("Прогулок: \(doneCount) из \(max(walks.count, doneCount))")
-                    .font(.system(.footnote, weight: .semibold)).opacity(0.95)
+                    .font(.system(.footnote, weight: .semibold)).opacity(0.85)
             }
-            ProgressView(value: plannedMinutes > 0 ? min(dayMinutes / plannedMinutes, 1) : 0).tint(DS.lime)
+            Spacer(minLength: 0)
+            Menu {
+                ForEach([20, 30, 40, 60, 90], id: \.self) { g in Button("Цель \(g) мин") { walkGoal = g } }
+            } label: {
+                PetGoalRing(progress: dayMinutes / Double(max(walkGoal, 1)), value: "\(Int(dayMinutes))", caption: "из \(walkGoal) мин")
+            }
         }
         .foregroundStyle(.white)
         .padding(DS.s16)
@@ -754,49 +771,17 @@ struct PetWalksView: View {
         .glowTile(.trips, tl: 32, tr: 32, br: 32, bl: 14)
     }
 
-    @ViewBuilder
     private var liveWalk: some View {
-        if walkStart > 0 {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                let elapsed = max(0, Int(ctx.date.timeIntervalSince1970 - walkStart))
-                HStack(spacing: DS.s12) {
-                    Image(systemName: "figure.walk").font(.system(size: 22, weight: .semibold)).foregroundStyle(DS.onLime)
-                    Text(String(format: "%02d:%02d", elapsed / 60, elapsed % 60)).font(DS.number(28)).foregroundStyle(DS.onLime)
-                    Spacer()
-                    Button { finishWalk() } label: {
-                        Text("Завершить").font(.system(.footnote, weight: .bold)).foregroundStyle(.white)
-                            .padding(.horizontal, 16).padding(.vertical, 10).background(DS.onLime, in: Capsule())
-                    }
-                    .buttonStyle(PressStyle())
-                }
-                .padding(DS.s16)
-                .background(DS.lime, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+        Button { tracking = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "location.fill")
+                Text("Начать прогулку с GPS").font(.system(.subheadline, weight: .bold))
             }
-        } else if cal.isDateInToday(day) {
-            Button { walkStart = Date.now.timeIntervalSince1970 } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "play.fill")
-                    Text("Начать прогулку").font(.system(.subheadline, weight: .bold))
-                }
-                .foregroundStyle(DS.onLime)
-                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(DS.lime, in: Capsule())
-            }
-            .buttonStyle(PressStyle())
+            .foregroundStyle(DS.onLime)
+            .frame(maxWidth: .infinity).padding(.vertical, 16)
+            .background(DS.lime, in: Capsule())
         }
-    }
-
-    private func finishWalk() {
-        let minutes = max(1, Int((Date.now.timeIntervalSince1970 - walkStart) / 60))
-        let log = PetRecord(petID: pet.id, kind: PetKind.routineLog.rawValue, date: Date.now)
-        log.extra = "extra"
-        log.category = "Прогулка"
-        log.title = "Прогулка"
-        log.value = Double(minutes)
-        modelContext.insert(log)
-        try? modelContext.save()
-        walkStart = 0
-        FlightCenter.shared.fire("Прогулка \(minutes) мин", icon: "figure.walk")
+        .buttonStyle(PressStyle())
     }
 
     @ViewBuilder
@@ -856,18 +841,35 @@ struct PetWalksView: View {
     }
 
     private func extraRow(_ l: PetRecord) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "plus.circle.fill").font(.system(size: 24)).foregroundStyle(DS.accent)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(l.title).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink)
-                Text(String(format: "%g мин · вне графика", l.value)).font(.caption).foregroundStyle(DS.inkSoft)
+        let coords = PetRouteStore.decode(l.routeData)
+        var detail = String(format: "%g мин", l.value)
+        if l.distance > 0 { detail += String(format: " · %.2f км", l.distance / 1000).replacingOccurrences(of: ".", with: ",") }
+        if coords.isEmpty { detail += " · вне графика" }
+        return Button {
+            if !coords.isEmpty { shownWalk = PetWalkResult(record: l, name: pet.name) }
+        } label: {
+            HStack(spacing: 12) {
+                if coords.count > 1 {
+                    PetRouteShape(coords: coords)
+                        .stroke(DS.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        .padding(4)
+                        .frame(width: 48, height: 48)
+                        .background(DS.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                } else {
+                    Image(systemName: "plus.circle.fill").font(.system(size: 24)).foregroundStyle(DS.accent).frame(width: 48, height: 48)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l.title).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink)
+                    Text(detail).font(.caption).foregroundStyle(DS.inkSoft)
+                }
+                Spacer(minLength: 0)
+                Text(PetClock.hm(l.date)).font(DS.number(15)).foregroundStyle(DS.ink)
             }
-            Spacer(minLength: 0)
-            Text(PetClock.hm(l.date)).font(DS.number(15)).foregroundStyle(DS.ink)
+            .padding(DS.s12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GlassSurface())
         }
-        .padding(DS.s12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GlassSurface())
+        .buttonStyle(.plain)
         .contextMenu {
             Button("Удалить", role: .destructive) { modelContext.delete(l); try? modelContext.save() }
         }

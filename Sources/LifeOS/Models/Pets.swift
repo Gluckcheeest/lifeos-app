@@ -88,6 +88,10 @@ final class PetRecord {
     var leadMinutes: Int = 0
     var doctor: String = ""
     var diagnosis: String = ""
+    /// Дистанция прогулки по GPS, в метрах.
+    var distance: Double = 0
+    /// Маршрут прогулки: JSON-массив пар [широта, долгота].
+    @Attribute(.externalStorage) var routeData: Data?
     @Attribute(.externalStorage) var photoData: Data?
     var createdAt: Date = Date.now
 

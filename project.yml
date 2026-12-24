@@ -36,6 +36,9 @@ targets:
       properties:
         CFBundleDisplayName: Life OS
         NSCameraUsageDescription: Нужна, чтобы сфотографировать товар или рецепт
+        NSLocationWhenInUseUsageDescription: Нужна, чтобы записывать маршрут прогулки с питомцем
+        UIBackgroundModes:
+          - location
         CFBundleDevelopmentRegion: ru
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
