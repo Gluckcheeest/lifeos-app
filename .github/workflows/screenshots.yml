@@ -46,6 +46,7 @@ jobs:
             xcrun simctl io "$UDID" screenshot "out/$2.png"
           }
           shot today 01-today
+          shot today-pets 01b-today-pets
           shot pet-profile 02-pet-profile 0
           shot pet-profile 03-pet-routine 1
           shot pet-profile 04-pet-health 2

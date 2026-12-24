@@ -23,6 +23,8 @@ struct ShotRootView: View {
         switch scene {
         case "today":
             DashboardView()
+        case "today-pets":
+            ScrollView { PetTodayCard().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "pet-wizard":
             PetWizardView(nextOrder: 2)
         case "pet-walk-card":

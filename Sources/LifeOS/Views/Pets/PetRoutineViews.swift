@@ -10,7 +10,7 @@ struct PetRoutineTab: View {
     @Environment(\.modelContext) private var modelContext
     @State private var day = Calendar.current.startOfDay(for: .now)
 
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
 
     private func list(_ k: PetKind) -> [PetRecord] { records.filter { $0.kind == k.rawValue } }
 
@@ -236,7 +236,7 @@ struct PetCalendarView: View {
     @State private var adding = false
 
     private let filters = ["Все", "Прививки", "Обработка", "Уход", "Визиты"]
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
 
     init(pet: Pet) {
         self.pet = pet

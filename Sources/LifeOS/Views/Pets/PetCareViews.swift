@@ -109,7 +109,7 @@ enum PetCareLogic {
 
 struct PetWeekStrip: View {
     @Binding var day: Date
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
 
     private var weekDays: [Date] {
         let start = cal.dateInterval(of: .weekOfYear, for: day)?.start ?? cal.startOfDay(for: day)
@@ -478,7 +478,7 @@ struct PetFeedingView: View {
         _records = Query(filter: #Predicate<PetRecord> { $0.petID == pid }, sort: \PetRecord.date)
     }
 
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
     private var allMeals: [PetRecord] { PetCareLogic.routines(records, category: "Еда") }
     private var meals: [PetRecord] { allMeals.filter { $0.occurs(on: day) }.sorted { $0.minuteOfDay < $1.minuteOfDay } }
 
@@ -685,7 +685,7 @@ struct PetWalksView: View {
         _walkGoal = AppStorage(wrappedValue: 40, "petWalkGoal-" + pet.id.uuidString)
     }
 
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
     private var allWalks: [PetRecord] { PetCareLogic.routines(records, category: "Прогулка") }
     private var walks: [PetRecord] { allWalks.filter { $0.occurs(on: day) }.sorted { $0.minuteOfDay < $1.minuteOfDay } }
 

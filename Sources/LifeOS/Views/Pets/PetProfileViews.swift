@@ -19,7 +19,7 @@ struct PetProfileHero: View {
         _goal = AppStorage(wrappedValue: 40, "petWalkGoal-" + pet.id.uuidString)
     }
 
-    private var cal: Calendar { Calendar.current }
+    private var cal: Calendar { Calendar.mondayFirst }
 
     private var walkLogs: [PetRecord] {
         records.filter { $0.kind == PetKind.routineLog.rawValue && $0.category == "Прогулка" }
@@ -133,7 +133,7 @@ struct PetProfileHero: View {
                             .frame(width: 26, height: 26)
                             .overlay(Circle().strokeBorder(.white.opacity(today ? 0.9 : 0), lineWidth: 1.5))
                             .overlay { if m > 0 { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(DS.onLime) } }
-                        Text(d.formatted(.dateTime.weekday(.narrow).locale(DS.ru))).font(.system(size: 10, weight: .semibold)).opacity(0.85)
+                        Text(d.formatted(.dateTime.weekday(.abbreviated).locale(DS.ru))).font(.system(size: 10, weight: .semibold)).opacity(0.85)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -167,5 +167,15 @@ struct PetProfileHero: View {
             .shadow(color: DS.lime.opacity(0.35), radius: 12, y: 5)
         }
         .buttonStyle(PressStyle())
+    }
+}
+
+extension Calendar {
+    /// Календарь с неделей, начинающейся в понедельник (для экранов питомцев).
+    static var mondayFirst: Calendar {
+        var c = Calendar.current
+        c.firstWeekday = 2
+        c.minimumDaysInFirstWeek = 4
+        return c
     }
 }
