@@ -78,7 +78,7 @@ struct WatchContentView: View {
         NavigationStack {
             List {
                 if model.payload.items.isEmpty {
-                    Text("Открой Life OS на телефоне, чтобы загрузить дела.")
+                    Text("Открой Aurova на телефоне, чтобы загрузить дела.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 section("Питомцы")

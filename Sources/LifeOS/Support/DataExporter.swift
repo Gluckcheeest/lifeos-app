@@ -15,7 +15,7 @@ enum DataExporter {
 
         var root: [String: Any] = [
             "exportedAt": iso.string(from: .now),
-            "app": "Life OS"
+            "app": "Aurova"
         ]
         root["tasks"] = all(TaskItem.self).map { ["title": $0.title, "notes": $0.notes, "status": $0.statusRaw, "date": d($0.date), "tags": $0.tags, "stage": $0.stage, "estimateMinutes": $0.timeEstimateMinutes ?? 0, "complexity": $0.complexityRaw ?? "", "goal": $0.goal?.title ?? "", "idea": $0.idea?.title ?? "", "client": $0.client?.name ?? "", "trip": $0.trip?.title ?? "", "parent": $0.parentTask?.title ?? "", "blockedBy": blockers($0)] as [String: Any] }
         root["goals"] = all(Goal.self).map { ["title": $0.title, "status": $0.statusRaw, "scope": $0.scopeRaw, "deadline": d($0.deadline), "milestones": $0.milestones, "area": $0.lifeArea?.name ?? "", "cover": img($0.coverData)] as [String: Any] }

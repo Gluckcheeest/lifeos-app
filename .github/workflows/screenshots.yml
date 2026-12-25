@@ -36,7 +36,7 @@ jobs:
 
       - name: Take screenshots
         run: |
-          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Life OS.app" | head -1)
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "Aurova.app" | head -1)
           xcrun simctl install "$UDID" "$APP"
           mkdir -p out
           shot() {

@@ -7,7 +7,7 @@ import Foundation
 /// container directly, since intents can run without the app's UI on screen.
 
 struct AddTaskIntent: AppIntent {
-    static var title: LocalizedStringResource = "Добавить задачу в Life OS"
+    static var title: LocalizedStringResource = "Добавить задачу в Aurova"
     static var description = IntentDescription("Быстро создаёт новую задачу без открытия приложения.")
 
     @Parameter(title: "Название задачи")
@@ -32,7 +32,7 @@ struct AddTaskIntent: AppIntent {
 }
 
 struct TodaysTasksIntent: AppIntent {
-    static var title: LocalizedStringResource = "Что у меня сегодня — Life OS"
+    static var title: LocalizedStringResource = "Что у меня сегодня — Aurova"
     static var description = IntentDescription("Озвучивает список незавершённых задач на сегодня.")
 
     @MainActor

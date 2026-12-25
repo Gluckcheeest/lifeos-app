@@ -55,7 +55,7 @@ struct AdaptiveRootView: View {
                     Label(section.title, systemImage: section.systemImage)
                         .tag(section)
                 }
-                .navigationTitle("Life OS")
+                .navigationTitle("Aurova")
             } detail: {
                 NavigationStack {
                     detailView(for: selection ?? .today)

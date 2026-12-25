@@ -120,7 +120,7 @@ struct DashboardWidget: Widget {
             DashboardWidgetView(entry: entry)
                 .containerBackground(for: .widget) { W.background }
         }
-        .configurationDisplayName("Life OS — Сегодня")
+        .configurationDisplayName("Aurova — Сегодня")
         .description("Задачи на сегодня, просроченные и прогресс привычек.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }

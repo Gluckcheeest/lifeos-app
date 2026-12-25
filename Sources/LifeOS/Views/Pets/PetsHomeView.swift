@@ -162,7 +162,7 @@ struct PetDashboard: View {
         let tips = PetInsights.compute(pet: pet, records: records)
         if !tips.isEmpty {
             VStack(alignment: .leading, spacing: DS.s8) {
-                Label("Что заметил Life OS", systemImage: "sparkles").font(.system(.subheadline, weight: .bold))
+                Label("Что заметила Aurova", systemImage: "sparkles").font(.system(.subheadline, weight: .bold))
                 ForEach(Array(tips.prefix(4).enumerated()), id: \.offset) { _, t in
                     Text("• " + t).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 }

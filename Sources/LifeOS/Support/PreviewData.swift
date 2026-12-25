@@ -48,7 +48,7 @@ enum PreviewData {
         )
         context.insert(assistant)
 
-        let goal = Goal(title: "Запустить MVP Life OS", status: .inProgress, scope: .month, isFocus: true)
+        let goal = Goal(title: "Запустить MVP Aurova", status: .inProgress, scope: .month, isFocus: true)
         context.insert(goal)
 
         let today = TaskItem(title: "Проверить дашборд", status: .notStarted, date: .now, goal: goal)
