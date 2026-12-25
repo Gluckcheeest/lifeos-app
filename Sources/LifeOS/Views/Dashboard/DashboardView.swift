@@ -10,9 +10,6 @@ struct DashboardView: View {
     @Query private var goals: [Goal]
     @Query private var ideas: [Idea]
     @Query private var days: [HabitDay]
-    @Query private var allBooks: [Book]
-    @Query private var reflections: [WeeklyReflection]
-    @Query private var contents: [ContentItem]
 
     @State private var tick = 0
     @State private var quickTitle = ""
@@ -21,9 +18,6 @@ struct DashboardView: View {
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
     private var todayTasks: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group != .complete } }
     private var doneToday: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group == .complete } }
-    private var booksThisYear: Int {
-        allBooks.filter { $0.progress == .finished && ($0.finishedDate.map { Calendar.current.isDate($0, equalTo: .now, toGranularity: .year) } ?? false) }.count
-    }
     private var overdueTasks: [TaskItem] { allTasks.filter { $0.deadlineBadge == .overdue } }
     private var focusGoals: [Goal] { goals.filter { $0.isFocus && $0.status.group != .complete } }
     private var activeIdeas: [Idea] { ideas.filter { $0.status.group == .inProgress } }
@@ -32,14 +26,16 @@ struct DashboardView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s24) {
-                hero
-                bentoRow
-                moodCard
+                header
+                summaryCard.appear(0)
                 if !overdueTasks.isEmpty { overdueCard }
                 todaySection
+                habitsCard
+                moodCard
                 PetTodayCard()
                 if !focusGoals.isEmpty { goalsSection }
                 if !activeIdeas.isEmpty { ideasSection }
+                shortcutsSection
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)
@@ -54,28 +50,38 @@ struct DashboardView: View {
         .onAppear(perform: ensureAssistantExists)
     }
 
-    // MARK: Hero
+    // MARK: Шапка
 
-    private var hero: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 30, style: .continuous).fill(DS.accentGradient)
-            Circle().fill(.white.opacity(0.22)).frame(width: 220).blur(radius: 40).offset(x: 150, y: -70)
-            Circle().fill(Color(red: 0.55, green: 0.25, blue: 0.95).opacity(0.45)).frame(width: 200).blur(radius: 50).offset(x: -80, y: 90)
-            VStack(alignment: .leading, spacing: 10) {
+    private var header: some View {
+        HStack(alignment: .center, spacing: DS.s12) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).uppercased())
-                    .font(.system(.caption, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.8))
+                    .font(.system(.caption, weight: .semibold)).tracking(0.8)
+                    .foregroundStyle(DS.inkSoft)
                 Text(greeting)
-                    .font(DS.display(38)).tracking(-1).foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(assistant.quote.isEmpty ? "Один шаг сегодня лучше десяти планов на завтра." : assistant.quote)
-                    .font(.system(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.88))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(DS.title(30)).tracking(-0.6)
+                    .foregroundStyle(DS.ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(DS.s24)
+            Spacer(minLength: 0)
+            NavigationLink { GlobalSearchView().warmScreen() } label: { headerIcon("magnifyingglass") }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Поиск")
+            NavigationLink { SettingsView().warmScreen() } label: { headerIcon("gearshape") }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Настройки")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .shadow(color: DS.accent.opacity(0.35), radius: 24, y: 12)
         .padding(.top, DS.s8)
+    }
+
+    private func headerIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(DS.ink)
+            .frame(width: 40, height: 40)
+            .background(.ultraThinMaterial, in: Circle())
+            .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.8))
     }
 
     private var greeting: String {
@@ -87,70 +93,159 @@ struct DashboardView: View {
         case 18..<23: part = "Добрый вечер"
         default: part = "Доброй ночи"
         }
-        return assistant.name.isEmpty ? part : "\(part),\n\(assistant.name)"
+        return assistant.name.isEmpty ? part : "\(part), \(assistant.name)"
     }
 
-    // MARK: Bento
+    // MARK: Итог дня
 
-    private var bentoRow: some View {
-        let total = doneToday.count + todayTasks.count
-        let taskProgress = total == 0 ? 0 : Double(doneToday.count) / Double(total)
-        return VStack(spacing: DS.s12) {
-            HStack(spacing: DS.s12) {
+    private var tasksTotal: Int { doneToday.count + todayTasks.count }
+    private var tasksProgress: Double { tasksTotal == 0 ? 0 : Double(doneToday.count) / Double(tasksTotal) }
+
+    private var summaryTitle: String {
+        if tasksTotal == 0 { return "На сегодня пока пусто" }
+        if todayTasks.isEmpty { return "Всё сделано!" }
+        let n = todayTasks.count
+        return "Осталось \(n) \(PetStore.plural(n, "задача", "задачи", "задач"))"
+    }
+
+    private var summarySubtitle: String {
+        if tasksTotal == 0 { return "Добавь первую задачу ниже или отметь привычки." }
+        if todayTasks.isEmpty { return "Выполнено \(doneToday.count). Можно выдохнуть." }
+        return "Выполнено \(doneToday.count) из \(tasksTotal)."
+    }
+
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: DS.s16) {
+            HStack(spacing: DS.s16) {
+                ZStack {
+                    ProgressRing(value: tasksProgress, lineWidth: 8, color: .white)
+                    Text("\(Int(tasksProgress * 100))%")
+                        .font(DS.number(18)).foregroundStyle(.white)
+                }
+                .frame(width: 76, height: 76)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(summaryTitle)
+                        .font(.system(.title3, weight: .bold))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(summarySubtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.88))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: DS.s8) {
                 NavigationLink { HabitsTodayView().warmScreen() } label: {
-                    tile(title: "Привычки", value: Int((habitToday?.progress ?? 0) * 100), unit: "%", progress: habitToday?.progress ?? 0, gamma: .habits, icon: "flame.fill", tl: 30, tr: 30, br: 30, bl: 14)
-                }.buttonStyle(PressStyle())
-                tile(title: "Задачи", value: doneToday.count, unit: "/\(total)", progress: taskProgress, gamma: .tasks, icon: "checkmark.seal.fill", tl: 30, tr: 14, br: 44, bl: 30)
+                    summaryStat(icon: "flame.fill", title: "Привычки", value: "\(Int((habitToday?.progress ?? 0) * 100))%")
+                }
+                .buttonStyle(PressStyle())
+                NavigationLink { HabitsTodayView().warmScreen() } label: {
+                    summaryStat(icon: "bolt.fill", title: "Энергия", value: EnergyLevel.emoji(habitToday?.energyLevel))
+                }
+                .buttonStyle(PressStyle())
+                summaryStat(icon: "target", title: "Цели", value: "\(focusGoals.count)")
             }
-            HStack(spacing: DS.s12) {
-                miniStat(icon: "bolt.fill", title: "Энергия", value: EnergyLevel.emoji(habitToday?.energyLevel), gamma: .energy, tl: 22, tr: 22, br: 22, bl: 36)
-                miniStat(icon: "target", title: "В фокусе", value: "\(focusGoals.count)", gamma: .goals, tl: 22, tr: 36, br: 22, bl: 22)
-                miniStat(icon: "lightbulb.fill", title: "Идеи", value: "\(activeIdeas.count)", gamma: .ideas, tl: 36, tr: 22, br: 22, bl: 22)
-            }
-            HStack(spacing: DS.s12) {
-                NavigationLink { ReflectionsView().warmScreen() } label: { reflectionTile }.buttonStyle(PressStyle())
-                NavigationLink { ContentPlanView().warmScreen() } label: { nextPostTile }.buttonStyle(PressStyle())
-            }
-            Label("Прочитано книг за год: \(booksThisYear)", systemImage: "books.vertical")
-                .font(.footnote).foregroundStyle(DS.inkSoft)
         }
-    }
-
-    // MARK: Рефлексия недели и ближайшая публикация
-
-    private var reflectionFilled: Int {
-        reflections.first(where: { $0.weekStart == WeeklyReflection.monday(of: .now) })?.filledCount ?? 0
-    }
-
-    private var reflectionTile: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "square.and.pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            Text("\(reflectionFilled)/11").font(DS.number(24)).foregroundStyle(.white)
-            Text("Рефлексия недели").font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
-        }
-        .padding(DS.s12)
+        .padding(DS.s16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(.habits, tl: 26, tr: 14, br: 26, bl: 26)
+        .glowTile(.tasks, tl: 30, tr: 30, br: 30, bl: 14)
     }
 
-    private var nextPost: ContentItem? {
-        let start = Calendar.current.startOfDay(for: .now)
-        return contents
-            .filter { $0.status != "Опубликовано" && ($0.publishDate ?? .distantPast) >= start }
-            .min { ($0.publishDate ?? .distantFuture) < ($1.publishDate ?? .distantFuture) }
-    }
-
-    private var nextPostTile: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            Text(nextPost.map { $0.topic.isEmpty ? "Без темы" : $0.topic } ?? "Ничего не запланировано")
-                .font(.system(.subheadline, weight: .semibold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
-            Text(nextPost?.publishDate.map { $0.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)) } ?? "Контент-план")
-                .font(.caption).foregroundStyle(.white.opacity(0.85))
+    private func summaryStat(icon: String, title: String, value: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(value).font(DS.number(16)).lineLimit(1)
+                Text(title).font(.system(size: 11, weight: .medium)).opacity(0.85).lineLimit(1)
+            }
         }
-        .padding(DS.s12)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(.tasks, tl: 14, tr: 26, br: 26, bl: 26)
+        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+    }
+
+    // MARK: Привычки
+
+    private var habitsCard: some View {
+        let value = habitToday?.progress ?? 0
+        return NavigationLink { HabitsTodayView().warmScreen() } label: {
+            HStack(spacing: DS.s12) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(LinearGradient(colors: Gamma.habits.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Привычки на сегодня")
+                        .font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(DS.ink.opacity(0.1))
+                            Capsule().fill(DS.lime).frame(width: max(8, proxy.size.width * value))
+                        }
+                    }
+                    .frame(height: 8)
+                    Text(value >= 1 ? "Все привычки отмечены" : "Выполнено \(Int(value * 100))%. Нажми, чтобы отметить")
+                        .font(.footnote).foregroundStyle(DS.inkSoft)
+                }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.inkSoft)
+            }
+            .card()
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    // MARK: Разделы под рукой
+
+    private struct Shortcut: Identifiable {
+        let id: String
+        let title: String
+        let icon: String
+        let tint: Color
+        let destination: AnyView
+    }
+
+    private var shortcuts: [Shortcut] {
+        [
+            Shortcut(id: "calendar", title: "Календарь", icon: "calendar", tint: DS.red, destination: AnyView(MonthCalendarView().warmScreen())),
+            Shortcut(id: "focus", title: "Фокус", icon: "timer", tint: DS.accent, destination: AnyView(FocusTimerView().warmScreen())),
+            Shortcut(id: "notes", title: "Заметки", icon: "note.text", tint: DS.blue, destination: AnyView(NotesView().warmScreen())),
+            Shortcut(id: "shopping", title: "Покупки", icon: "cart", tint: DS.green, destination: AnyView(ShoppingHomeView().warmScreen())),
+            Shortcut(id: "pets", title: "Питомцы", icon: "pawprint", tint: DS.accent, destination: AnyView(PetsHomeView().warmScreen())),
+            Shortcut(id: "trips", title: "Поездки", icon: "airplane", tint: DS.purple, destination: AnyView(TripsView().warmScreen())),
+            Shortcut(id: "library", title: "Библиотека", icon: "books.vertical", tint: DS.blue, destination: AnyView(LibraryView().warmScreen()))
+        ]
+    }
+
+    private var shortcutsSection: some View {
+        VStack(alignment: .leading, spacing: DS.s12) {
+            SectionHeader("Быстрый доступ", subtitle: "остальное во вкладке «Ещё»")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DS.s12) {
+                    ForEach(shortcuts) { item in
+                        NavigationLink { item.destination } label: {
+                            VStack(spacing: 8) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 22, weight: .semibold))
+                                    .foregroundStyle(item.tint)
+                                    .frame(width: 60, height: 60)
+                                    .background(GlassSurface())
+                                Text(item.title)
+                                    .font(.system(.caption, weight: .medium))
+                                    .foregroundStyle(DS.ink)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 72)
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
     }
 
     // MARK: Чек-ин настроения
@@ -191,40 +286,6 @@ struct DashboardView: View {
             if day.moods.contains(name) { day.moods.removeAll { $0 == name } } else { day.moods.append(name) }
         }
         try? modelContext.save()
-    }
-
-    private func tile(title: String, value: Int, unit: String, progress: Double, gamma: Gamma, icon: String, tl: CGFloat, tr: CGFloat, br: CGFloat, bl: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: DS.s12) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).symbolEffect(.bounce, value: value)
-                Text(title).font(.system(.footnote, weight: .semibold))
-            }
-            .foregroundStyle(.white.opacity(0.9))
-            ZStack {
-                ProgressRing(value: progress, lineWidth: 9, color: .white)
-                HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    DotNumber(text: "\(value)", dot: 5, color: .white)
-                    Text(unit).font(.system(.caption, weight: .semibold)).opacity(0.8)
-                }
-                .foregroundStyle(.white)
-            }
-            .frame(height: 104)
-            .frame(maxWidth: .infinity)
-        }
-        .padding(DS.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(gamma, tl: tl, tr: tr, br: br, bl: bl)
-    }
-
-    private func miniStat(icon: String, title: String, value: String, gamma: Gamma, tl: CGFloat, tr: CGFloat, br: CGFloat, bl: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-            Text(value).font(DS.number(24)).foregroundStyle(.white).lineLimit(1)
-            Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
-        }
-        .padding(DS.s12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glowTile(gamma, tl: tl, tr: tr, br: br, bl: bl)
     }
 
     // MARK: Просроченные

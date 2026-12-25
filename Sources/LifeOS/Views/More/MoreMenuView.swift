@@ -4,35 +4,53 @@ import SwiftUI
 struct MoreMenuView: View {
     @AppStorage("crmEnabled") private var crmEnabled = false
 
-    private var items: [MoreDestination] {
-        MoreDestination.allCases.filter { !$0.needsCRM || crmEnabled }
+    private struct MenuGroup: Identifiable {
+        let id: String
+        let title: String
+        let items: [MoreDestination]
+    }
+
+    private var sections: [MenuGroup] {
+        let all: [MenuGroup] = [
+            MenuGroup(id: "daily", title: "Каждый день", items: [.habits, .calendar, .focus, .notes, .shopping]),
+            MenuGroup(id: "home", title: "Дом и жизнь", items: [.pets, .trips, .wishlist, .lifeAreas, .files]),
+            MenuGroup(id: "growth", title: "Рост и итоги", items: [.achievements, .reflections, .review, .library, .courses, .lectures]),
+            MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
+            MenuGroup(id: "other", title: "Прочее", items: [.access, .settings])
+        ]
+        return all.map { MenuGroup(id: $0.id, title: $0.title, items: $0.items.filter { !$0.needsCRM || crmEnabled }) }
+            .filter { !$0.items.isEmpty }
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Ещё", subtitle: "Разделы")
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        NavigationLink(value: item) {
-                            VStack(alignment: .leading, spacing: DS.s12) {
-                                Image(systemName: item.icon)
-                                    .font(.system(size: 22, weight: .semibold))
-                                    .frame(width: 44, height: 44)
-                                    .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title).font(.system(.headline, weight: .semibold))
-                                    Text(item.subtitle).font(.footnote).opacity(0.85).lineLimit(2).multilineTextAlignment(.leading)
-                                }
-                            }
-                            .foregroundStyle(.white)
-                            .padding(DS.s16)
-                            .frame(maxWidth: .infinity, minHeight: 138, alignment: .topLeading)
-                            .glowTile(Gamma.forName(item.title), tl: index % 3 == 0 ? 34 : 18, tr: index % 3 == 1 ? 34 : 18, br: index % 3 == 2 ? 34 : 22, bl: 24)
-                            .appear(index)
-                        }
-                        .buttonStyle(PressStyle())
+            VStack(alignment: .leading, spacing: DS.s24) {
+                ScreenHeader(title: "Все разделы", subtitle: "Ещё")
+
+                NavigationLink(value: MoreDestination.search) {
+                    HStack(spacing: DS.s12) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
+                        Text("Найти задачу, заметку, идею…").foregroundStyle(DS.inkSoft)
+                        Spacer(minLength: 0)
                     }
+                    .font(.subheadline)
+                    .padding(.horizontal, DS.s16)
+                    .frame(height: 48)
+                    .background(GlassSurface(radius: 24))
+                }
+                .buttonStyle(PressStyle())
+
+                ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
+                    VStack(alignment: .leading, spacing: DS.s12) {
+                        SectionHeader(section.title)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
+                            ForEach(section.items) { item in
+                                NavigationLink(value: item) { tile(item) }
+                                    .buttonStyle(PressStyle())
+                            }
+                        }
+                    }
+                    .appear(index)
                 }
             }
             .padding(.horizontal, DS.s16)
@@ -67,6 +85,33 @@ struct MoreMenuView: View {
             case .settings: SettingsView().warmScreen()
             }
         }
+    }
+}
+
+extension MoreMenuView {
+    fileprivate func tile(_ item: MoreDestination) -> some View {
+        HStack(spacing: DS.s12) {
+            Image(systemName: item.icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(item.tint)
+                .frame(width: 40, height: 40)
+                .background(item.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(DS.ink)
+                    .lineLimit(1)
+                Text(item.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(DS.inkSoft)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+        .background(GlassSurface(radius: DS.rM))
     }
 }
 

@@ -41,7 +41,7 @@ jobs:
           mkdir -p out
           shot() {
             xcrun simctl terminate "$UDID" com.stanislav.lifeos || true
-            xcrun simctl launch "$UDID" com.stanislav.lifeos -shot "$1" -shotTab "${3:-0}"
+            xcrun simctl launch "$UDID" com.stanislav.lifeos -shot "$1" -shotTab "${3:-0}" -shotApp "${4:-today}"
             sleep 9
             xcrun simctl io "$UDID" screenshot "out/$2.png"
           }
@@ -54,6 +54,12 @@ jobs:
           shot pet-feeding 06-pet-feeding
           shot pet-walk-card 07-walk-card
           shot pet-wizard 08-pet-wizard
+          shot root 10-root-today 0 today
+          shot root 11-root-tasks 0 tasks
+          shot root 12-root-goals 0 goals
+          shot root 13-root-ideas 0 ideas
+          shot root 14-root-more 0 more
+          shot habits 15-habits
           ls -la out
 
       - name: Publish to shots branch

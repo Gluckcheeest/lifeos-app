@@ -15,7 +15,11 @@ struct ShotRootView: View {
     @Query(sort: \Pet.sortOrder) private var pets: [Pet]
 
     var body: some View {
-        NavigationStack { content }
+        if scene == "root" {
+            RootTabView()
+        } else {
+            NavigationStack { content }
+        }
     }
 
     @ViewBuilder
@@ -23,6 +27,8 @@ struct ShotRootView: View {
         switch scene {
         case "today":
             DashboardView()
+        case "habits":
+            HabitsTodayView().warmScreen()
         case "today-pets":
             ScrollView { PetTodayCard().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "pet-wizard":

@@ -38,7 +38,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// Своя оболочка: у каждой вкладки собственный NavigationStack
 /// (экраны внутри больше не создают вложенные стеки) и своя нижняя панель.
 struct RootTabView: View {
-    @State private var selection: AppTab = .today
+    @State private var selection: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: "shotApp") ?? "") ?? .today
     @State private var quickAdd: QuickAdd?
 
     var body: some View {
