@@ -15,11 +15,14 @@ struct HabitsTodayView: View {
     }
 
     @State private var tab: Tab = .today
+    @State private var showSettings = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)))
+                ScreenHeader(title: "Привычки", subtitle: Date.now.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide))) {
+                    CircleIconButton(systemImage: "slider.horizontal.3") { showSettings = true }
+                }
 
                 AuroraHero(gamma: .habits, caption: "Серия", value: "\(streak)", subtitle: streak == 0 ? "отметь привычки сегодня" : "дней подряд · 50%+ привычек", icon: "flame.fill")
                     .appear(0)
@@ -41,6 +44,7 @@ struct HabitsTodayView: View {
             .padding(.bottom, 120)
         }
         .warmScreen()
+        .sheet(isPresented: $showSettings) { HabitSettingsView() }
         .onAppear { _ = day(for: .now) }
     }
 

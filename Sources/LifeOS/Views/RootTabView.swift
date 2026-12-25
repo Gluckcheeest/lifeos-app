@@ -1,13 +1,34 @@
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, tasks, goals, ideas, more
+    case today, tasks, calendar, habits, matrix, capture, goals, ideas, more
     var id: String { rawValue }
+
+    static let storageKey = "barTabs"
+    static let defaultRaw = "today,tasks,goals,ideas"
+    /// Сколько вкладок можно держать в панели (кроме «Ещё»).
+    static let maxBar = 4
+
+    /// Вкладки панели из сохранённой строки; «Ещё» всегда последняя.
+    static func parse(_ raw: String, includeMore: Bool = true) -> [AppTab] {
+        var result: [AppTab] = []
+        for part in raw.split(separator: ",") {
+            if let t = AppTab(rawValue: String(part)), t != .more, !result.contains(t), result.count < maxBar {
+                result.append(t)
+            }
+        }
+        if result.isEmpty { result = [.today, .tasks, .goals, .ideas] }
+        return includeMore ? result + [.more] : result
+    }
 
     var title: String {
         switch self {
         case .today: return "Сегодня"
         case .tasks: return "Задачи"
+        case .calendar: return "Календарь"
+        case .habits: return "Привычки"
+        case .matrix: return "Матрица"
+        case .capture: return "Мысли"
         case .goals: return "Цели"
         case .ideas: return "Идеи"
         case .more: return "Ещё"
@@ -18,9 +39,13 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: return "sun.max"
         case .tasks: return "checklist"
+        case .calendar: return "calendar"
+        case .habits: return "flame"
+        case .matrix: return "square.grid.2x2"
+        case .capture: return "sparkles"
         case .goals: return "target"
         case .ideas: return "lightbulb"
-        case .more: return "square.grid.2x2"
+        case .more: return "ellipsis"
         }
     }
 
@@ -28,9 +53,13 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: return "sun.max.fill"
         case .tasks: return "checklist"
+        case .calendar: return "calendar"
+        case .habits: return "flame.fill"
+        case .matrix: return "square.grid.2x2.fill"
+        case .capture: return "sparkles"
         case .goals: return "target"
         case .ideas: return "lightbulb.fill"
-        case .more: return "square.grid.2x2.fill"
+        case .more: return "ellipsis"
         }
     }
 }
@@ -40,10 +69,13 @@ enum AppTab: String, CaseIterable, Identifiable {
 struct RootTabView: View {
     @State private var selection: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: "shotApp") ?? "") ?? .today
     @State private var quickAdd: QuickAdd?
+    @AppStorage(AppTab.storageKey) private var barRaw = AppTab.defaultRaw
+
+    private var tabs: [AppTab] { AppTab.parse(barRaw) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ForEach(AppTab.allCases) { tab in
+            ForEach(tabs) { tab in
                 NavigationStack {
                     content(for: tab)
                 }
@@ -53,7 +85,7 @@ struct RootTabView: View {
             }
 
             quickAddButton
-            TabBar(selection: $selection)
+            TabBar(selection: $selection, tabs: tabs)
             FlightOverlay()
         }
         .sheet(item: $quickAdd) { kind in
@@ -67,6 +99,9 @@ struct RootTabView: View {
         }
         .background(WarmBackground())
         .tint(DS.accent)
+        .onChange(of: barRaw) { _, _ in
+            if !tabs.contains(selection) { selection = tabs.first ?? .today }
+        }
     }
 
     private var quickAddButton: some View {
@@ -95,6 +130,10 @@ struct RootTabView: View {
         switch tab {
         case .today: DashboardView()
         case .tasks: TasksListView()
+        case .calendar: MonthCalendarView().warmScreen()
+        case .habits: HabitsTodayView().warmScreen()
+        case .matrix: EisenhowerView().warmScreen()
+        case .capture: CaptureView().warmScreen()
         case .goals: GoalsListView()
         case .ideas: IdeasBoardView()
         case .more: MoreMenuView()
@@ -109,6 +148,7 @@ enum QuickAdd: String, Identifiable {
 
 private struct TabBar: View {
     @Binding var selection: AppTab
+    let tabs: [AppTab]
     @Namespace private var ns
     @Environment(\.colorScheme) private var scheme
 
@@ -126,7 +166,7 @@ private struct TabBar: View {
     var body: some View {
         let rim = LinearGradient(colors: rimColors, startPoint: .top, endPoint: .bottom)
         HStack(spacing: 4) {
-            ForEach(AppTab.allCases) { tab in
+            ForEach(tabs) { tab in
                 tabButton(tab)
             }
         }

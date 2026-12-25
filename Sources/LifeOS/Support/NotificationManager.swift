@@ -109,6 +109,22 @@ final class NotificationManager {
         center.add(request)
     }
 
+    func scheduleHabitReminder(hour: Int, minute: Int, sound: Bool) {
+        let content = UNMutableNotificationContent()
+        content.title = "Привычки"
+        content.body = "Отметь, что сегодня получилось"
+        content.sound = sound ? .default : nil
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        center.add(UNNotificationRequest(identifier: "habit-daily", content: content, trigger: trigger))
+    }
+
+    func cancelHabitReminder() {
+        center.removePendingNotificationRequests(withIdentifiers: ["habit-daily"])
+    }
+
     func cancelDailyReview() {
         center.removePendingNotificationRequests(withIdentifiers: ["daily-review"])
     }

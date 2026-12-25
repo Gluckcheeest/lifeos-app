@@ -55,6 +55,18 @@ struct SettingsView: View {
                     .sensoryFeedback(.selection, trigger: appearance)
                 }
 
+                card("Нижняя панель") {
+                    NavigationLink { TabBarSettingsView().warmScreen() } label: {
+                        HStack {
+                            Label("Вкладки и порядок", systemImage: "rectangle.3.group")
+                                .foregroundStyle(DS.ink)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 card("Уведомления") {
                     Toggle(isOn: Binding(
                         get: { dailyReviewEnabled },

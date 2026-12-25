@@ -12,9 +12,9 @@ struct MoreMenuView: View {
 
     private var sections: [MenuGroup] {
         let all: [MenuGroup] = [
-            MenuGroup(id: "daily", title: "Каждый день", items: [.habits, .calendar, .focus, .notes, .shopping]),
+            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .shopping]),
             MenuGroup(id: "home", title: "Дом и жизнь", items: [.pets, .trips, .wishlist, .lifeAreas, .files]),
-            MenuGroup(id: "growth", title: "Рост и итоги", items: [.achievements, .reflections, .review, .library, .courses, .lectures]),
+            MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
             MenuGroup(id: "other", title: "Прочее", items: [.access, .settings])
         ]
@@ -60,6 +60,10 @@ struct MoreMenuView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: MoreDestination.self) { destination in
             switch destination {
+            case .matrix: EisenhowerView().warmScreen()
+            case .capture: CaptureView().warmScreen()
+            case .goals: GoalsListView().warmScreen()
+            case .ideas: IdeasBoardView().warmScreen()
             case .pets: PetsHomeView().warmScreen()
             case .shopping: ShoppingHomeView().warmScreen()
             case .habits: HabitsTodayView().warmScreen()
@@ -116,13 +120,17 @@ extension MoreMenuView {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
+    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
 
     var title: String {
         switch self {
+        case .matrix: return "Матрица"
+        case .capture: return "Мысли"
+        case .goals: return "Цели"
+        case .ideas: return "Идеи"
         case .pets: return "Питомцы"
         case .shopping: return "Покупки"
         case .habits: return "Привычки"
@@ -151,6 +159,10 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
+        case .matrix: return "Срочное и важное"
+        case .capture: return "Быстрый ввод и разбор"
+        case .goals: return "Что движет вперёд"
+        case .ideas: return "Банк идей"
         case .pets: return "Здоровье, рутина, паспорт"
         case .shopping: return "Списки, рецепты, шаблоны"
         case .habits: return "Чек-ин, энергия, настроение"
@@ -179,6 +191,10 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .matrix: return "square.grid.2x2"
+        case .capture: return "sparkles"
+        case .goals: return "target"
+        case .ideas: return "lightbulb"
         case .pets: return "pawprint"
         case .shopping: return "cart"
         case .habits: return "flame"
@@ -207,6 +223,10 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
+        case .matrix: return DS.red
+        case .capture: return DS.purple
+        case .goals: return DS.green
+        case .ideas: return DS.yellow
         case .pets: return DS.accent
         case .shopping: return DS.green
         case .habits: return DS.accent

@@ -8,8 +8,13 @@ struct CustomHabitsSection: View {
     @Query(sort: \CustomHabit.createdAt) private var all: [CustomHabit]
     @State private var showGallery = false
     @State private var showArchive = false
+    @AppStorage("habitSortDone") private var sortDoneLast = true
 
-    private var active: [CustomHabit] { all.filter { !$0.isArchived } }
+    private var active: [CustomHabit] {
+        let list = all.filter { !$0.isArchived }
+        guard sortDoneLast else { return list }
+        return list.filter { !$0.isDone(on: date) } + list.filter { $0.isDone(on: date) }
+    }
     private var archived: [CustomHabit] { all.filter { $0.isArchived } }
 
     var body: some View {

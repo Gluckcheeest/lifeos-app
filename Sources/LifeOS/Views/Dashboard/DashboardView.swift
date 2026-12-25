@@ -13,6 +13,8 @@ struct DashboardView: View {
 
     @State private var tick = 0
     @State private var quickTitle = ""
+    @AppStorage("habitShowToday") private var habitShowToday = true
+    @Query(filter: #Predicate<CustomHabit> { !$0.isArchived }) private var customHabits: [CustomHabit]
     @FocusState private var quickFocused: Bool
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
@@ -196,6 +198,10 @@ struct DashboardView: View {
                     .frame(height: 8)
                     Text(value >= 1 ? "Все привычки отмечены" : "Выполнено \(Int(value * 100))%. Нажми, чтобы отметить")
                         .font(.footnote).foregroundStyle(DS.inkSoft)
+                    if habitShowToday && !customHabits.isEmpty {
+                        Text("Мои: \(customHabits.filter { $0.isDone(on: .now) }.count) из \(customHabits.count)")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(DS.inkSoft)
+                    }
                 }
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.inkSoft)
             }
