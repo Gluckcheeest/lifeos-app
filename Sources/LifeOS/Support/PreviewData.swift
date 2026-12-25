@@ -37,6 +37,7 @@ enum PreviewData {
         ContentPlatform.self,
         ContentItem.self,
             Trip.self,
+            CustomHabit.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [configuration])

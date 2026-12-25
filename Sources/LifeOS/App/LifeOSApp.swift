@@ -67,6 +67,7 @@ enum AppModelContainer {
         ContentPlatform.self,
         ContentItem.self,
         Trip.self,
+        CustomHabit.self,
     ])
 
     /// Memoized so App Intents and the app's own `WindowGroup` share a single

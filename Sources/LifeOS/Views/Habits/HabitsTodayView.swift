@@ -28,8 +28,10 @@ struct HabitsTodayView: View {
                 switch tab {
                 case .today:
                     DayCard(day: day(for: .now))
+                    CustomHabitsSection(date: .now)
                 case .yesterday:
                     DayCard(day: day(for: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now))
+                    CustomHabitsSection(date: Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now)
                 case .history:
                     HabitCharts(days: allDays)
                     HabitHistory(days: allDays)
