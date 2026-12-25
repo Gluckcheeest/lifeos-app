@@ -41,16 +41,27 @@ jobs:
         run: |
           mkdir -p "$HOME/private_keys"
           KEY="$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
-            printf '%s\n' "$ASC_KEY_P8" > "$KEY"
-          else
-            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$KEY"
-          fi
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, base64
+          raw = os.environ["ASC_KEY_P8"].strip()
+          if "BEGIN" not in raw:
+              try:
+                  raw = base64.b64decode(raw).decode()
+              except Exception:
+                  pass
+          body = re.sub(r"-----[A-Z ]+-----", "", raw)
+          body = re.sub(r"\s+", "", body)
+          lines = [body[i:i+64] for i in range(0, len(body), 64)]
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE KEY-----\n")
+          print("key lines:", len(lines), "body chars:", len(body))
+          PY
           chmod 600 "$KEY"
+          openssl pkey -in "$KEY" -noout && echo "key parses OK"
           echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
       - name: Archive
         run: |
+          set -o pipefail
           xcodebuild archive \
             -project LifeOS.xcodeproj \
             -scheme LifeOS \
@@ -68,6 +79,7 @@ jobs:
 
       - name: Export and upload to TestFlight
         run: |
+          set -o pipefail
           cat > ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
