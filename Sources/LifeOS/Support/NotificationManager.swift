@@ -49,6 +49,33 @@ final class NotificationManager {
         center.add(request)
     }
 
+    /// Планирует напоминание по настройкам задачи (время, «за N минут»).
+    func scheduleTask(_ task: TaskItem) {
+        let identifier = "task-\(task.id.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard let date = task.date, task.status.group != .complete, task.reminderMinutes != -2 else { return }
+        let cal = Calendar.current
+        var fire: Date
+        if task.reminderMinutes < 0 {
+            if task.hasTime {
+                fire = date
+            } else {
+                fire = cal.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
+            }
+        } else {
+            let base = task.hasTime ? date : (cal.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date)
+            fire = base.addingTimeInterval(-Double(task.reminderMinutes) * 60)
+        }
+        guard fire > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = task.priority == 3 ? "Важная задача" : "Напоминание"
+        content.body = task.title
+        content.sound = .default
+        let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
     /// Daily morning nudge to open "Сегодня" (ТЗ §6). Repeats every day at the given time.
     func scheduleDailyReview(hour: Int = 8, minute: Int = 30) {
         let identifier = "daily-review"

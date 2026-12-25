@@ -16,7 +16,13 @@ struct DashboardView: View {
     @FocusState private var quickFocused: Bool
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
-    private var todayTasks: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group != .complete } }
+    private var todayTasks: [TaskItem] {
+        allTasks.filter { $0.isToday && $0.status.group != .complete }.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            if $0.priority != $1.priority { return $0.priority > $1.priority }
+            return ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture)
+        }
+    }
     private var doneToday: [TaskItem] { allTasks.filter { $0.isToday && $0.status.group == .complete } }
     private var overdueTasks: [TaskItem] { allTasks.filter { $0.deadlineBadge == .overdue } }
     private var focusGoals: [Goal] { goals.filter { $0.isFocus && $0.status.group != .complete } }
@@ -333,7 +339,7 @@ struct DashboardView: View {
 
             HStack(spacing: DS.s8) {
                 Image(systemName: "plus").foregroundStyle(DS.inkSoft)
-                TextField("Быстро добавить задачу", text: $quickTitle)
+                TextField("Задача: завтра 18:30 !3 #личное", text: $quickTitle)
                     .focused($quickFocused)
                     .submitLabel(.done)
                     .onSubmit(addQuick)
@@ -365,12 +371,16 @@ struct DashboardView: View {
     }
 
     private func addQuick() {
-        let title = quickTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
+        let raw = quickTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return }
+        let parsed = QuickAddParser.parse(raw)
         withAnimation(DS.Motion.move) {
-            let task = TaskItem(title: title, date: .now)
+            let task = TaskItem(title: parsed.title, date: parsed.date, tags: parsed.tags)
+            task.priority = parsed.priority
+            task.hasTime = parsed.hasTime
             modelContext.insert(task)
             try? modelContext.save()
+            NotificationManager.shared.scheduleTask(task)
         }
         quickTitle = ""
         tick += 1
@@ -470,6 +480,18 @@ struct TaskLine: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     HStack(spacing: 6) {
+                        if task.priority > 0 {
+                            Image(systemName: "flag.fill")
+                                .font(.caption)
+                                .foregroundStyle(task.priority == 3 ? DS.red : (task.priority == 2 ? DS.yellow : DS.green))
+                        }
+                        if task.isPinned {
+                            Image(systemName: "pin.fill").font(.caption).foregroundStyle(DS.inkSoft)
+                        }
+                        if task.hasTime, let d = task.date {
+                            Label(d.formatted(date: .omitted, time: .shortened), systemImage: "clock.badge")
+                                .font(.caption).foregroundStyle(DS.inkSoft)
+                        }
                         ForEach(task.tags.prefix(3), id: \.self) { tag in
                             Chip(text: tag.capitalized, color: TaskTag.color(tag))
                         }

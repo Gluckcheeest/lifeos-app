@@ -30,6 +30,10 @@ struct TaskEditView: View {
     @State private var newSubtask = ""
     @State private var blockedBy: Set<UUID>
     @State private var repeatRule: TaskRepeat?
+    @State private var priority: Int
+    @State private var hasTime: Bool
+    @State private var reminderMinutes: Int
+    @State private var isPinned: Bool
 
     init(task: TaskItem?, defaultDate: Date? = nil) {
         self.existingTask = task
@@ -48,6 +52,10 @@ struct TaskEditView: View {
         _selectedTrip = State(initialValue: task?.trip)
         _blockedBy = State(initialValue: Set(task?.blockedByIDs ?? []))
         _repeatRule = State(initialValue: task?.repeatRule)
+        _priority = State(initialValue: task?.priority ?? 0)
+        _hasTime = State(initialValue: task?.hasTime ?? false)
+        _reminderMinutes = State(initialValue: task?.reminderMinutes ?? -1)
+        _isPinned = State(initialValue: task?.isPinned ?? false)
     }
 
     var body: some View {
@@ -56,6 +64,7 @@ struct TaskEditView: View {
                 AuroraBanner(gamma: .tasks, icon: "checklist", caption: "Задача", title: title.isEmpty ? "Новая задача" : title)
                 titleCard
                 statusCard
+                priorityCard
                 dateCard
                 tagsCard
                 detailsCard
@@ -151,6 +160,23 @@ struct TaskEditView: View {
                     .datePickerStyle(.graphical)
                     .tint(DS.accent)
                 Divider().overlay(DS.line)
+                Toggle(isOn: $hasTime.animation(DS.Motion.tap)) { label("Время") }
+                    .tint(DS.accent)
+                if hasTime {
+                    DatePicker("Время", selection: $date, displayedComponents: [.hourAndMinute])
+                        .datePickerStyle(.compact)
+                        .labelsHidden()
+                        .tint(DS.accent)
+                }
+                HStack {
+                    label("Напомнить")
+                    Spacer()
+                    Picker("Напомнить", selection: $reminderMinutes) {
+                        ForEach(ReminderChoice.options, id: \.minutes) { Text($0.title).tag($0.minutes) }
+                    }
+                    .labelsHidden().tint(DS.inkSoft)
+                }
+                Divider().overlay(DS.line)
                 HStack {
                     label("Повтор")
                     Spacer()
@@ -163,6 +189,32 @@ struct TaskEditView: View {
             }
         }
         .card().appear(3)
+    }
+
+    private var priorityCard: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            label("Приоритет")
+            HStack(spacing: 6) {
+                ForEach(TaskPriority.allCases) { p in
+                    Button {
+                        withAnimation(DS.Motion.tap) { priority = p.rawValue }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if p != .none { Image(systemName: "flag.fill").font(.caption) }
+                            Text(p.title).font(.system(.footnote, weight: .semibold))
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .foregroundStyle(priority == p.rawValue ? DS.bg : DS.ink)
+                        .background(priority == p.rawValue ? DS.accent : DS.surfaceHigh, in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+            .sensoryFeedback(.selection, trigger: priority)
+            Toggle(isOn: $isPinned) { label("Закрепить вверху") }
+                .tint(DS.accent)
+        }
+        .card().appear(2)
     }
 
     private func quickDate(_ title: String, _ days: Int) -> some View {
@@ -353,13 +405,14 @@ struct TaskEditView: View {
         task.stage = stage
         task.blockedByIDs = Array(blockedBy)
         task.repeatRule = hasDate ? repeatRule : nil
+        task.priority = priority
+        task.hasTime = hasDate && hasTime
+        task.reminderMinutes = reminderMinutes
+        task.isPinned = isPinned
 
         if existingTask == nil { modelContext.insert(task) }
         try? modelContext.save()
-        NotificationManager.shared.scheduleTaskReminder(
-            taskID: task.id, title: task.title,
-            date: task.status.group == .complete ? nil : task.date
-        )
+        NotificationManager.shared.scheduleTask(task)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         FlightCenter.shared.fire("Задача добавлена", icon: "checkmark")
         dismiss()

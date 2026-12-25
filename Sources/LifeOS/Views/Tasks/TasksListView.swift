@@ -64,7 +64,10 @@ struct TasksListView: View {
     private var filtered: [TaskItem] {
         let items = baseFiltered.filter(matches)
         switch sort {
-        case .date: return items.sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }
+        case .date: return items.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            return ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture)
+        }
         case .title: return items.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
         case .created: return items.sorted { $0.createdAt > $1.createdAt }
         case .complexity: return items.sorted { ($0.complexity?.sortOrder ?? 9) < ($1.complexity?.sortOrder ?? 9) }

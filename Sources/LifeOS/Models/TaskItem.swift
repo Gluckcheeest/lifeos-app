@@ -22,6 +22,15 @@ final class TaskItem {
     /// Повтор: daily / weekdays / weekly / monthly (nil — не повторяется).
     var repeatRaw: String?
 
+    /// Приоритет: 0 — нет, 1 — низкий, 2 — средний, 3 — высокий.
+    var priority: Int = 0
+    /// У даты есть время (иначе — весь день).
+    var hasTime: Bool = false
+    /// Напоминание: -1 — по умолчанию (в 9:00 / в момент), -2 — выключено, 0+ — за N минут до срока.
+    var reminderMinutes: Int = -1
+    /// Закреплена вверху списков.
+    var isPinned: Bool = false
+
     var goal: Goal?
 
     /// "Идея / проект" (ТЗ §3.1) — link back to the Idea Bank (§3.3).
@@ -99,7 +108,7 @@ final class TaskItem {
 
 
 enum TaskRepeat: String, CaseIterable, Identifiable {
-    case daily, weekdays, weekly, monthly
+    case daily, weekdays, weekly, monthly, yearly
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -107,6 +116,7 @@ enum TaskRepeat: String, CaseIterable, Identifiable {
         case .weekdays: return "По будням"
         case .weekly: return "Каждую неделю"
         case .monthly: return "Каждый месяц"
+        case .yearly: return "Каждый год"
         }
     }
 
@@ -116,6 +126,7 @@ enum TaskRepeat: String, CaseIterable, Identifiable {
         case .daily: return cal.date(byAdding: .day, value: 1, to: d) ?? d
         case .weekly: return cal.date(byAdding: .weekOfYear, value: 1, to: d) ?? d
         case .monthly: return cal.date(byAdding: .month, value: 1, to: d) ?? d
+        case .yearly: return cal.date(byAdding: .year, value: 1, to: d) ?? d
         case .weekdays:
             var n = cal.date(byAdding: .day, value: 1, to: d) ?? d
             while cal.isDateInWeekend(n) { n = cal.date(byAdding: .day, value: 1, to: n) ?? n }
@@ -138,14 +149,52 @@ extension TaskItem {
             status = .complete
             if let rule = repeatRule {
                 let base = max(date ?? .now, Calendar.current.startOfDay(for: .now))
-                let copy = TaskItem(title: title, notes: notes, date: rule.next(after: base),
+                var nextDate = rule.next(after: base)
+                if hasTime, let original = date {
+                    let t = Calendar.current.dateComponents([.hour, .minute], from: original)
+                    nextDate = Calendar.current.date(bySettingHour: t.hour ?? 9, minute: t.minute ?? 0, second: 0, of: nextDate) ?? nextDate
+                }
+                let copy = TaskItem(title: title, notes: notes, date: nextDate,
                                     complexity: complexity, tags: tags, timeEstimateMinutes: timeEstimateMinutes,
                                     goal: goal, idea: idea, trip: trip)
                 copy.repeatRule = rule
+                copy.priority = priority
+                copy.hasTime = hasTime
+                copy.reminderMinutes = reminderMinutes
                 context.insert(copy)
-                NotificationManager.shared.scheduleTaskReminder(taskID: copy.id, title: copy.title, date: copy.date)
+                NotificationManager.shared.scheduleTask(copy)
             }
         }
         try? context.save()
+    }
+}
+
+/// Приоритеты задач.
+enum TaskPriority: Int, CaseIterable, Identifiable {
+    case none = 0, low, medium, high
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .none: return "Нет"
+        case .low: return "Низкий"
+        case .medium: return "Средний"
+        case .high: return "Высокий"
+        }
+    }
+}
+
+/// Варианты напоминания (минуты до срока).
+enum ReminderChoice {
+    static let options: [(minutes: Int, title: String)] = [
+        (-2, "Без напоминания"),
+        (-1, "Утром в 9:00"),
+        (0, "В момент срока"),
+        (5, "За 5 минут"),
+        (30, "За 30 минут"),
+        (60, "За 1 час"),
+        (1440, "За 1 день")
+    ]
+    static func title(_ minutes: Int) -> String {
+        options.first { $0.minutes == minutes }?.title ?? "За \(minutes) мин"
     }
 }

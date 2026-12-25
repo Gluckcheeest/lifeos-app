@@ -26,7 +26,7 @@ struct AddTaskIntent: AppIntent {
         let task = TaskItem(title: title_, date: date)
         context.insert(task)
         try? context.save()
-        NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: task.date)
+        NotificationManager.shared.scheduleTask(task)
         return .result(dialog: "Добавил задачу «\(title_)»")
     }
 }
