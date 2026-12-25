@@ -42,7 +42,7 @@ struct AuroraHero: View {
                     Text(caption.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.8)
                 }
                 .foregroundStyle(.white.opacity(0.9))
-                DotNumber(text: value, dot: 5, color: .white)
+                Text(value).font(DS.number(44)).foregroundStyle(.white).contentTransition(.numericText())
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.footnote).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                 }

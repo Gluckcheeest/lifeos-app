@@ -86,7 +86,7 @@ struct EisenhowerView: View {
                             Text(q.subtitle).font(.caption2).foregroundStyle(DS.inkSoft).lineLimit(1)
                         }
                         .padding(DS.s12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
                         .background(q.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
                     }
                 }

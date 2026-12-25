@@ -200,13 +200,15 @@ private struct TabBar: View {
                 Text(tab.title)
                     .font(.system(size: 13, weight: .bold))
                     .lineLimit(1)
+                    .fixedSize()
                     .transition(.blurReplace)
             }
         }
         .foregroundStyle(isOn ? Color.white : DS.inkSoft)
-        .padding(.horizontal, isOn ? 16 : 12)
+        .padding(.horizontal, isOn ? 14 : 8)
         .frame(height: 46)
         .frame(maxWidth: isOn ? nil : .infinity)
+        .layoutPriority(isOn ? 1 : 0)
         .background {
             if isOn {
                 Capsule().fill(DS.accentGradient)

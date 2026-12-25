@@ -167,7 +167,7 @@ struct TasksListView: View {
                     .font(.system(size: 11, weight: .bold)).tracking(1.2)
                     .foregroundStyle(.white.opacity(0.75))
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    DotNumber(text: "\(todayDone)", dot: 5, color: .white)
+                    Text("\(todayDone)").font(DS.number(44)).foregroundStyle(.white)
                     Text("из \(total)")
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))

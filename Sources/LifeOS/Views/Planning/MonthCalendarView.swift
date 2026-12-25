@@ -33,7 +33,7 @@ struct CalendarMonthPane: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
                 HStack {
-                    twoTone(month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).capitalized).font(DS.title(26))
+                    twoTone(month.formatted(.dateTime.locale(DS.ru).month(.wide)).capitalized + " " + month.formatted(.dateTime.year())).font(DS.title(26))
                         .contentTransition(.opacity)
                     Spacer()
                     CircleIconButton(systemImage: "chevron.left") { shift(-1) }
