@@ -86,6 +86,15 @@ jobs:
               print("placeholder device registered")
           PY
 
+      - name: Clean old CI development certificates
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_PATH: ${{ env.ASC_KEY_PATH }}
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography || pip3 install --quiet pyjwt cryptography
+          python3 .github/scripts/cleanup_certs.py --older-than 120 || echo "::warning::cleanup failed"
+
       - name: Archive
         run: |
           set -o pipefail
@@ -130,6 +139,26 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | tee export.log | tail -n 60
+
+      - name: Remove this run's development certificate
+        if: always()
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_PATH: ${{ env.ASC_KEY_PATH }}
+        run: |
+          [ -n "$KEY_PATH" ] || exit 0
+          pip3 install --quiet --break-system-packages pyjwt cryptography || pip3 install --quiet pyjwt cryptography
+          rm -rf /tmp/certs && mkdir -p /tmp/certs
+          security find-certificate -a -c "Apple Development" -p 2>/dev/null | awk '/BEGIN CERT/{n++} {print > ("/tmp/certs/c" n ".pem")}'
+          SERIALS=""
+          for f in /tmp/certs/*.pem; do
+            [ -f "$f" ] || continue
+            S=$(openssl x509 -in "$f" -noout -serial 2>/dev/null | sed 's/serial=//')
+            [ -n "$S" ] && SERIALS="${SERIALS:+$SERIALS,}$S"
+          done
+          echo "serials: $SERIALS"
+          if [ -n "$SERIALS" ]; then python3 .github/scripts/cleanup_certs.py --serials "$SERIALS" || echo "::warning::cleanup failed"; fi
 
       - name: Upload logs
         if: always()
