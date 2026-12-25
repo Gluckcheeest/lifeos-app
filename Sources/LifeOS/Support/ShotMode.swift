@@ -29,6 +29,14 @@ struct ShotRootView: View {
             DashboardView()
         case "habits":
             HabitsTodayView().warmScreen()
+        case "calendar":
+            MonthCalendarView().warmScreen()
+        case "matrix":
+            EisenhowerView().warmScreen()
+        case "capture":
+            CaptureView().warmScreen()
+        case "tabsettings":
+            TabBarSettingsView().warmScreen()
         case "today-pets":
             ScrollView { PetTodayCard().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "pet-wizard":

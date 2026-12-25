@@ -60,6 +60,10 @@ jobs:
           shot root 13-root-ideas 0 ideas
           shot root 14-root-more 0 more
           shot habits 15-habits
+          shot calendar 16-calendar
+          shot matrix 17-matrix
+          shot capture 18-capture
+          shot tabsettings 19-tabsettings
           ls -la out
 
       - name: Publish to shots branch
