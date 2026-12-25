@@ -2,10 +2,11 @@ import SwiftUI
 import SwiftData
 
 /// Месячный календарь: точки у дней с задачами, ниже — задачи выбранного дня.
-struct MonthCalendarView: View {
+struct CalendarMonthPane: View {
     @Query private var tasks: [TaskItem]
     @Environment(\.modelContext) private var modelContext
-    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: .now))!
+    @Binding var anchor: Date
+    private var month: Date { cal.date(from: cal.dateComponents([.year, .month], from: anchor)) ?? anchor }
     @State private var selected = Calendar.current.startOfDay(for: .now)
     @State private var tick = 0
 
@@ -77,9 +78,6 @@ struct MonthCalendarView: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)
         }
-        .navigationTitle("Календарь")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(for: TaskItem.self) { TaskEditView(task: $0) }
     }
 
     private func cell(_ d: Date) -> some View {
@@ -112,6 +110,6 @@ struct MonthCalendarView: View {
     }
 
     private func shift(_ n: Int) {
-        withAnimation(DS.Motion.move) { month = cal.date(byAdding: .month, value: n, to: month) ?? month }
+        withAnimation(DS.Motion.move) { anchor = cal.date(byAdding: .month, value: n, to: month) ?? month }
     }
 }

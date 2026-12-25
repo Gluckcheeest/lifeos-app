@@ -37,6 +37,7 @@ targets:
       path: Sources/LifeOS/Info.plist
       properties:
         CFBundleDisplayName: Aurova
+        NSMicrophoneUsageDescription: Нужен, чтобы записывать голосовые заметки к задачам
         NSCameraUsageDescription: Нужна, чтобы сфотографировать товар или рецепт
         NSLocationWhenInUseUsageDescription: Нужна, чтобы записывать маршрут прогулки с питомцем
         UIBackgroundModes:

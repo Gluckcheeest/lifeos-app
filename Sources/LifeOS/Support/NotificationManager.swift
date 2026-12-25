@@ -26,7 +26,7 @@ final class NotificationManager {
     /// Fires at 9:00 on the task's date. Pass `date: nil` to cancel.
     func scheduleTaskReminder(taskID: UUID, title: String, date: Date?) {
         let identifier = "task-\(taskID.uuidString)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingNotificationRequests(withIdentifiers: taskIdentifiers(taskID))
 
         guard let date else { return }
 
@@ -50,9 +50,13 @@ final class NotificationManager {
     }
 
     /// Планирует напоминание по настройкам задачи (время, «за N минут»).
+    private func taskIdentifiers(_ id: UUID) -> [String] {
+        ["task-\(id.uuidString)"] + (1...5).map { "task-\(id.uuidString)-r\($0)" }
+    }
+
     func scheduleTask(_ task: TaskItem) {
         let identifier = "task-\(task.id.uuidString)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingNotificationRequests(withIdentifiers: taskIdentifiers(task.id))
         guard let date = task.date, task.status.group != .complete, task.reminderMinutes != -2 else { return }
         let cal = Calendar.current
         var fire: Date
@@ -74,6 +78,18 @@ final class NotificationManager {
         let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+
+        if task.persistentReminder {
+            for i in 1...5 {
+                let again = fire.addingTimeInterval(Double(i) * 5 * 60)
+                let c = UNMutableNotificationContent()
+                c.title = "Напоминаю ещё раз"
+                c.body = task.title
+                c.sound = .default
+                let t = UNCalendarNotificationTrigger(dateMatching: cal.dateComponents([.year, .month, .day, .hour, .minute], from: again), repeats: false)
+                center.add(UNNotificationRequest(identifier: "\(identifier)-r\(i)", content: c, trigger: t))
+            }
+        }
     }
 
     /// Daily morning nudge to open "Сегодня" (ТЗ §6). Repeats every day at the given time.

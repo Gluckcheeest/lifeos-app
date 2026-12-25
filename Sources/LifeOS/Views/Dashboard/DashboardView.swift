@@ -485,6 +485,10 @@ struct TaskLine: View {
                                 .font(.caption)
                                 .foregroundStyle(task.priority == 3 ? DS.red : (task.priority == 2 ? DS.yellow : DS.green))
                         }
+                        if task.wontDo {
+                            Label("Не буду", systemImage: "xmark.circle")
+                                .font(.caption).foregroundStyle(DS.inkSoft)
+                        }
                         if task.isPinned {
                             Image(systemName: "pin.fill").font(.caption).foregroundStyle(DS.inkSoft)
                         }
@@ -503,7 +507,10 @@ struct TaskLine: View {
                             Label("\(minutes) мин", systemImage: "clock")
                                 .font(.caption).foregroundStyle(DS.inkSoft)
                         }
-                        if !task.subtasks.isEmpty {
+                        if let next = task.nextSubtask {
+                            Label("Далее: \(next.title)", systemImage: "arrow.right")
+                                .font(.caption).foregroundStyle(DS.accent).lineLimit(1)
+                        } else if !task.subtasks.isEmpty {
                             Label("\(task.subtasks.filter { $0.status.group == .complete }.count)/\(task.subtasks.count)", systemImage: "list.bullet")
                                 .font(.caption).foregroundStyle(DS.inkSoft)
                         }

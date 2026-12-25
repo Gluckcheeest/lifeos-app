@@ -10,6 +10,8 @@ struct TasksListView: View {
 
     @State private var filter: TaskFilter = .today
     @State private var tag: String?
+    @State private var listFilter: String?
+    @AppStorage(TaskLists.storageKey) private var storedLists = ""
     @State private var isPresentingNewTask = false
     @State private var tick = 0
     @State private var weekOffset = 0
@@ -52,8 +54,9 @@ struct TasksListView: View {
         case .all: base = roots.filter { $0.status.group != .complete }
         case .archive: base = roots.filter { $0.status.group == .complete }
         }
-        guard let tag else { return base }
-        return base.filter { $0.tags.contains(tag) }
+        let byList = listFilter.map { name in base.filter { $0.listName == name } } ?? base
+        guard let tag else { return byList }
+        return byList.filter { $0.tags.contains(tag) }
     }
 
     private func matches(_ t: TaskItem) -> Bool {
@@ -95,9 +98,7 @@ struct TasksListView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Задачи", subtitle: mode == .board ? "\(boardTasks.count) всего" : "\(filtered.count) в списке") {
-                    CircleIconButton(systemImage: "plus") { isPresentingNewTask = true }
-                }
+                ScreenHeader(title: "Задачи", subtitle: mode == .board ? "\(boardTasks.count) всего" : "\(filtered.count) в списке")
 
                 if mode == .list { progressHero }
 
@@ -129,6 +130,7 @@ struct TasksListView: View {
 
                 if mode == .list { filterBar }
                 if mode == .list && filter == .week { weekStrip }
+                listBar
                 tagBar
 
                 if mode == .board {
@@ -280,6 +282,27 @@ struct TasksListView: View {
             }
             .sensoryFeedback(.selection, trigger: selectedDay)
         }
+    }
+
+    private var listBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TaskLists.all(storedLists), id: \.self) { name in
+                    let on = listFilter == name
+                    Button {
+                        withAnimation(DS.Motion.tap) { listFilter = on ? nil : name }
+                    } label: {
+                        Label(name, systemImage: "tray")
+                            .font(.system(.footnote, weight: .semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .foregroundStyle(on ? DS.bg : DS.ink)
+                            .background(on ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+        }
+        .scrollClipDisabled()
     }
 
     private var tagBar: some View {

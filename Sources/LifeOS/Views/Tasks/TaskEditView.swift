@@ -34,6 +34,12 @@ struct TaskEditView: View {
     @State private var hasTime: Bool
     @State private var reminderMinutes: Int
     @State private var isPinned: Bool
+    @State private var listName: String
+    @State private var repeatInterval: Int
+    @State private var persistentReminder: Bool
+    @State private var newListName = ""
+    @State private var showNewList = false
+    @AppStorage(TaskLists.storageKey) private var storedLists = ""
 
     init(task: TaskItem?, defaultDate: Date? = nil) {
         self.existingTask = task
@@ -56,6 +62,9 @@ struct TaskEditView: View {
         _hasTime = State(initialValue: task?.hasTime ?? false)
         _reminderMinutes = State(initialValue: task?.reminderMinutes ?? -1)
         _isPinned = State(initialValue: task?.isPinned ?? false)
+        _listName = State(initialValue: task?.listName ?? "Входящие")
+        _repeatInterval = State(initialValue: max(1, task?.repeatInterval ?? 1))
+        _persistentReminder = State(initialValue: task?.persistentReminder ?? false)
     }
 
     var body: some View {
@@ -72,6 +81,8 @@ struct TaskEditView: View {
                 blockersCard
                 subtasksCard
                 if let existingTask {
+                    TaskAttachmentsSection(task: existingTask).appear(9)
+                    activityCard(existingTask)
                     Button(role: .destructive) {
                         NotificationManager.shared.scheduleTaskReminder(taskID: existingTask.id, title: existingTask.title, date: nil)
                         modelContext.delete(existingTask)
@@ -97,6 +108,15 @@ struct TaskEditView: View {
         .toolbar {
             if existingTask == nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+            }
+            if let existingTask {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { isPinned.toggle() } label: { Label(isPinned ? "Открепить" : "Закрепить", systemImage: isPinned ? "pin.slash" : "pin") }
+                        Button { markWontDo(existingTask) } label: { Label("Не буду делать", systemImage: "xmark.circle") }
+                        Button { convertToNote(existingTask) } label: { Label("Преобразовать в заметку", systemImage: "note.text") }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Готово", action: save)
@@ -176,6 +196,10 @@ struct TaskEditView: View {
                     }
                     .labelsHidden().tint(DS.inkSoft)
                 }
+                if reminderMinutes != -2 {
+                    Toggle(isOn: $persistentReminder) { label("Постоянное напоминание") }
+                        .tint(DS.accent)
+                }
                 Divider().overlay(DS.line)
                 HStack {
                     label("Повтор")
@@ -185,6 +209,12 @@ struct TaskEditView: View {
                         ForEach(TaskRepeat.allCases) { Text($0.title).tag(TaskRepeat?.some($0)) }
                     }
                     .labelsHidden().tint(DS.inkSoft)
+                }
+                if repeatRule == .custom {
+                    Stepper(value: $repeatInterval, in: 1...365) {
+                        Text("Каждые \(repeatInterval) \(PetStore.plural(repeatInterval, "день", "дня", "дней"))")
+                            .font(.subheadline).foregroundStyle(DS.ink)
+                    }
                 }
             }
         }
@@ -213,6 +243,35 @@ struct TaskEditView: View {
             .sensoryFeedback(.selection, trigger: priority)
             Toggle(isOn: $isPinned) { label("Закрепить вверху") }
                 .tint(DS.accent)
+            Divider().overlay(DS.line)
+            HStack {
+                label("Список")
+                Spacer()
+                Menu {
+                    ForEach(TaskLists.all(storedLists), id: \.self) { name in
+                        Button { listName = name } label: {
+                            if name == listName { Label(name, systemImage: "checkmark") } else { Text(name) }
+                        }
+                    }
+                    Divider()
+                    Button { showNewList = true } label: { Label("Новый список…", systemImage: "plus") }
+                } label: {
+                    Label(listName, systemImage: "tray")
+                        .font(.subheadline).foregroundStyle(DS.inkSoft)
+                }
+            }
+        }
+        .alert("Новый список", isPresented: $showNewList) {
+            TextField("Название", text: $newListName)
+            Button("Создать") {
+                let name = newListName.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty {
+                    storedLists = TaskLists.adding(name, to: storedLists)
+                    listName = name.replacingOccurrences(of: ",", with: " ")
+                }
+                newListName = ""
+            }
+            Button("Отмена", role: .cancel) { newListName = "" }
         }
         .card().appear(2)
     }
@@ -360,8 +419,13 @@ struct TaskEditView: View {
 
     private var subtasksCard: some View {
         VStack(alignment: .leading, spacing: DS.s8) {
-            label("Подзадачи")
+            label("Чек-лист")
             if let existingTask {
+                if let next = existingTask.nextSubtask {
+                    Label("Далее: \(next.title)", systemImage: "arrow.right.circle.fill")
+                        .font(.system(.footnote, weight: .semibold))
+                        .foregroundStyle(DS.accent)
+                }
                 ForEach(existingTask.subtasks.sorted { $0.createdAt < $1.createdAt }) { sub in
                     SubtaskRow(subtask: sub)
                 }
@@ -391,6 +455,17 @@ struct TaskEditView: View {
 
     private func save() {
         let task = existingTask ?? TaskItem(title: title)
+        if existingTask == nil {
+            task.log("Создана")
+        } else {
+            if task.status != status { task.log("Статус: \(status.title)") }
+            if task.priority != priority { task.log("Приоритет: \(TaskPriority(rawValue: priority)?.title ?? "—")") }
+            if task.listName != listName { task.log("Список: \(listName)") }
+            let newDate: Date? = hasDate ? date : nil
+            if task.date != newDate {
+                task.log(newDate.map { "Срок: \($0.formatted(date: .abbreviated, time: hasTime ? .shortened : .omitted))" } ?? "Срок убран")
+            }
+        }
         task.title = title.trimmingCharacters(in: .whitespaces)
         task.notes = notes
         task.status = status
@@ -409,12 +484,57 @@ struct TaskEditView: View {
         task.hasTime = hasDate && hasTime
         task.reminderMinutes = reminderMinutes
         task.isPinned = isPinned
+        task.listName = listName
+        task.repeatInterval = repeatInterval
+        task.persistentReminder = persistentReminder
 
         if existingTask == nil { modelContext.insert(task) }
         try? modelContext.save()
         NotificationManager.shared.scheduleTask(task)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         FlightCenter.shared.fire("Задача добавлена", icon: "checkmark")
+        dismiss()
+    }
+
+    private func activityCard(_ task: TaskItem) -> some View {
+        let entries = task.activityEntries.reversed()
+        return VStack(alignment: .leading, spacing: DS.s8) {
+            label("Журнал")
+            if entries.isEmpty {
+                Text("Пока пусто.").font(.footnote).foregroundStyle(DS.inkSoft)
+            }
+            ForEach(Array(entries.prefix(12).enumerated()), id: \.offset) { _, entry in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(entry.text).font(.footnote).foregroundStyle(DS.ink)
+                    Spacer()
+                    Text(entry.date.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption).foregroundStyle(DS.inkSoft)
+                }
+            }
+        }
+        .card()
+    }
+
+    private func markWontDo(_ task: TaskItem) {
+        task.status = .complete
+        task.wontDo = true
+        task.log("Не буду делать")
+        try? modelContext.save()
+        NotificationManager.shared.scheduleTask(task)
+        dismiss()
+    }
+
+    private func convertToNote(_ task: TaskItem) {
+        var body = task.notes
+        let items = task.subtasks.sorted { $0.createdAt < $1.createdAt }
+        if !items.isEmpty {
+            body += (body.isEmpty ? "" : "\n\n") + items.map { "• \($0.title)" }.joined(separator: "\n")
+        }
+        modelContext.insert(Note(title: task.title, body: body))
+        NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: nil)
+        modelContext.delete(task)
+        try? modelContext.save()
+        FlightCenter.shared.fire("Заметка создана", icon: "note.text")
         dismiss()
     }
 

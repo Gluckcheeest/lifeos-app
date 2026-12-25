@@ -38,6 +38,7 @@ enum PreviewData {
         ContentItem.self,
             Trip.self,
             CustomHabit.self,
+        TaskAttachment.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [configuration])
