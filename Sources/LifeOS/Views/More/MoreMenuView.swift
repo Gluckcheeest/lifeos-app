@@ -12,8 +12,9 @@ struct MoreMenuView: View {
 
     private var sections: [MenuGroup] {
         let all: [MenuGroup] = [
-            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .shopping, .water, .steps, .lastTime]),
-            MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .weather, .pets, .trips, .wishlist, .lifeAreas, .files]),
+            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes]),
+            MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .steps, .lastTime, .weather]),
+            MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .pets, .shopping, .trips, .wishlist, .lifeAreas, .files]),
             MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
             MenuGroup(id: "other", title: "Прочее", items: [.wallpaper, .access, .settings])
@@ -100,28 +101,32 @@ struct MoreMenuView: View {
 
 extension MoreMenuView {
     fileprivate func tile(_ item: MoreDestination) -> some View {
-        HStack(spacing: DS.s12) {
+        VStack(alignment: .leading, spacing: 10) {
             Image(systemName: item.icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(item.tint)
-                .frame(width: 40, height: 40)
-                .background(item.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: DS.rS, style: .continuous))
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: 42, height: 42)
+                .background(
+                    LinearGradient(colors: [item.tint.opacity(0.28), item.tint.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                )
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(DS.ink)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(item.subtitle)
                     .font(.caption)
                     .foregroundStyle(DS.inkSoft)
-                    .lineLimit(2)
+                    .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
             }
-            Spacer(minLength: 0)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-        .background(GlassSurface(radius: DS.rM))
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GlassSurface(radius: DS.rL))
     }
 }
 

@@ -84,6 +84,14 @@ struct RootTabView: View {
                 .accessibilityHidden(selection != tab)
             }
 
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                .frame(height: 150)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
             quickAddButton
             TabBar(selection: $selection, tabs: tabs)
             FlightOverlay()
