@@ -15,7 +15,7 @@ struct MoreMenuView: View {
             MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes]),
             MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .steps, .lastTime, .weather]),
             MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .pets, .shopping, .trips, .wishlist, .lifeAreas, .files]),
-            MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
+            MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .plan12, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
             MenuGroup(id: "other", title: "Прочее", items: [.wallpaper, .access, .settings])
         ]
@@ -94,6 +94,7 @@ struct MoreMenuView: View {
             case .steps: StepsView()
             case .weather: WeatherScreen()
             case .wallpaper: WallpaperSetupView()
+            case .plan12: Plan12View().warmScreen()
             }
         }
     }
@@ -131,7 +132,7 @@ extension MoreMenuView {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper
+    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper, plan12
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -171,6 +172,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .steps: return "Шаги"
         case .weather: return "Погода"
         case .wallpaper: return "Обои с задачами"
+        case .plan12: return "План на 12 недель"
         }
     }
 
@@ -209,6 +211,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .steps: return "Цель и неделя"
         case .weather: return "Что надеть сегодня"
         case .wallpaper: return "Экран блокировки"
+        case .plan12: return "Видение и недельный разбор"
         }
     }
 
@@ -247,6 +250,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .steps: return "figure.walk"
         case .weather: return "cloud.sun.fill"
         case .wallpaper: return "iphone.gen3"
+        case .plan12: return "flag.checkered"
         }
     }
 
@@ -285,6 +289,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .steps: return DS.green
         case .weather: return DS.blue
         case .wallpaper: return DS.purple
+        case .plan12: return DS.blue
         }
     }
 }

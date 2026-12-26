@@ -51,6 +51,8 @@ struct ShotRootView: View {
             PersonalizationView()
         case "onboarding":
             OnboardingView()
+        case "plan12":
+            Plan12View().warmScreen()
         case "settings":
             SettingsView().warmScreen()
         case "set-appearance":
@@ -130,6 +132,14 @@ enum ShotSeeder {
     static func seedTaskTools(_ c: ModelContext) {
         let have = (try? c.fetch(FetchDescriptor<TaskTemplate>())) ?? []
         guard have.isEmpty else { return }
+        let plan = Plan12()
+        plan.title = "Запустить курс"
+        plan.vision = "Через 12 недель курс записан, лендинг работает, первые 30 учеников прошли уроки."
+        plan.startDate = Calendar.current.date(byAdding: .day, value: -24, to: .now) ?? .now
+        plan.tactics = ["Записать два урока", "Три часа глубокой работы без телефона", "Опубликовать пост о курсе"]
+        plan.checks = ["1|0", "1|1", "1|2", "2|0", "2|1", "3|0", "3|2", "4|0", "4|1"]
+        plan.reviews = ["4|Уроки идут быстрее, мешали созвоны по вечерам."]
+        c.insert(plan)
         let cal = Calendar.current
         let specs: [(String, Int, Bool, Int, [String])] = [
             ("Собрать чемодан в поездку", 0, false, 2, ["Документы и карты", "Зарядки", "Одежда по погоде", "Аптечка"]),

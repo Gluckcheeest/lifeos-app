@@ -72,6 +72,15 @@ enum DataImporter {
                 if let b = pool.first(where: { $0.title == name && $0.id != task.id }), !task.blockedByIDs.contains(b.id) { task.blockedByIDs.append(b.id) }
             }
         }
+        let planKeys = Set(existing(Plan12.self).map { "\($0.title)|\($0.startDate.timeIntervalSince1970)" })
+        for p in rows("plans12") {
+            let start = date(p["start"]) ?? Date()
+            guard !planKeys.contains("\(str(p["title"]))|\(start.timeIntervalSince1970)") else { continue }
+            let plan = Plan12()
+            plan.title = str(p["title"]); plan.vision = str(p["vision"]); plan.startDate = start
+            plan.tactics = strs(p["tactics"]); plan.checks = strs(p["checks"]); plan.reviews = strs(p["reviews"])
+            add(plan)
+        }
         let templateTitles = Set(existing(TaskTemplate.self).map(\.title))
         for t in rows("taskTemplates") where !templateTitles.contains(str(t["title"])) {
             let tpl = TaskTemplate()
