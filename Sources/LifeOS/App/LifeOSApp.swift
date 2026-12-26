@@ -26,9 +26,16 @@ struct LifeOSApp: App {
                     DefaultsSeeder.ensureDefaults(AppModelContainer.shared.mainContext)
                     if ShotMode.active { ShotSeeder.seed(AppModelContainer.shared.mainContext) }
                     WidgetSync.refresh(AppModelContainer.shared.mainContext)
+                    TaskTrash.purgeExpired(in: AppModelContainer.shared.mainContext)
+                    BadgeManager.refresh(AppModelContainer.shared.mainContext)
+                    Task {
+                        try? await Task.sleep(for: .seconds(6))
+                        await MainActor.run { AutoBackup.runIfNeeded(AppModelContainer.shared.mainContext) }
+                    }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase != .active { WidgetSync.refresh(AppModelContainer.shared.mainContext) }
+                    BadgeManager.refresh(AppModelContainer.shared.mainContext)
                 }
         }
         .modelContainer(sharedModelContainer)
@@ -76,6 +83,8 @@ enum AppModelContainer {
         Birthday.self,
         LastTimeItem.self,
         WaterEntry.self,
+        TrashedTask.self,
+        TaskTemplate.self,
     ])
 
     /// Memoized so App Intents and the app's own `WindowGroup` share a single

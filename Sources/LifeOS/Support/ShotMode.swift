@@ -51,6 +51,22 @@ struct ShotRootView: View {
             PersonalizationView()
         case "onboarding":
             OnboardingView()
+        case "settings":
+            SettingsView().warmScreen()
+        case "set-appearance":
+            AppearanceSettingsView().warmScreen()
+        case "set-reminders":
+            TaskRemindersSettingsView().warmScreen()
+        case "templates":
+            TaskTemplatesView().warmScreen()
+        case "trash":
+            TaskTrashView().warmScreen()
+        case "stats":
+            TaskStatsView().warmScreen()
+        case "backup":
+            BackupView().warmScreen()
+        case "storage":
+            StorageView().warmScreen()
         case "life-cards":
             ScrollView { LifeCards().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "today-pets":
@@ -111,8 +127,52 @@ enum ShotSeeder {
         try? c.save()
     }
 
+    static func seedTaskTools(_ c: ModelContext) {
+        let have = (try? c.fetch(FetchDescriptor<TaskTemplate>())) ?? []
+        guard have.isEmpty else { return }
+        let cal = Calendar.current
+        let specs: [(String, Int, Bool, Int, [String])] = [
+            ("Собрать чемодан в поездку", 0, false, 2, ["Документы и карты", "Зарядки", "Одежда по погоде", "Аптечка"]),
+            ("Утренняя планёрка", 3, true, 0, []),
+            ("Уборка перед гостями", 3 + 0, false, 1, ["Пропылесосить", "Протереть пыль", "Вынести мусор"])
+        ]
+        for (i, spec) in specs.enumerated() {
+            let t = TaskTemplate()
+            t.title = spec.0
+            t.colorIndex = [1, 0, 3][i]
+            t.hasTime = spec.2
+            t.timeMinutes = 9 * 60 + 30
+            t.priority = spec.3
+            t.subtaskTitles = spec.4
+            c.insert(t)
+        }
+        for (title, ago) in [("Позвонить родителям", 0), ("Оплатить интернет", 3)] {
+            let tr = TrashedTask()
+            tr.title = title
+            tr.deletedAt = cal.date(byAdding: .day, value: -ago, to: .now) ?? .now
+            c.insert(tr)
+        }
+        let lists = ["Входящие", "Работа", "Дом", "Входящие", "Здоровье"]
+        for off in 0...20 {
+            if off % 7 == 4 { continue }
+            let n = 1 + (off * 5) % 4
+            for k in 0..<n {
+                let day = cal.date(byAdding: .day, value: -off, to: .now) ?? .now
+                let hour = [8, 11, 14, 17, 20][(off + k * 2) % 5]
+                let at = min(cal.date(bySettingHour: hour, minute: 10 + k * 7, second: 0, of: day) ?? day, .now)
+                let task = TaskItem(title: "Готовая задача \(off)-\(k)", date: at)
+                task.status = .complete
+                task.listName = lists[(off + k) % lists.count]
+                task.activity.append("\(Int(at.timeIntervalSince1970))|Выполнена")
+                c.insert(task)
+            }
+        }
+        try? c.save()
+    }
+
     static func seed(_ c: ModelContext) {
         seedLife(c)
+        seedTaskTools(c)
         let existing = (try? c.fetch(FetchDescriptor<Pet>())) ?? []
         guard existing.isEmpty else { return }
         let cal = Calendar.current

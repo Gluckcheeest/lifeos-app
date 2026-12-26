@@ -82,6 +82,7 @@ final class TaskItem {
         self.tags = tags
         self.timeEstimateMinutes = timeEstimateMinutes
         self.createdAt = .now
+        self.reminderMinutes = AppPrefs.defaultReminder
         self.goal = goal
         self.idea = idea
         self.trip = trip

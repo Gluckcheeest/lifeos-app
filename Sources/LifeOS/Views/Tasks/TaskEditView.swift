@@ -60,7 +60,7 @@ struct TaskEditView: View {
         _repeatRule = State(initialValue: task?.repeatRule)
         _priority = State(initialValue: task?.priority ?? 0)
         _hasTime = State(initialValue: task?.hasTime ?? false)
-        _reminderMinutes = State(initialValue: task?.reminderMinutes ?? -1)
+        _reminderMinutes = State(initialValue: task?.reminderMinutes ?? AppPrefs.defaultReminder)
         _isPinned = State(initialValue: task?.isPinned ?? false)
         _listName = State(initialValue: task?.listName ?? "Входящие")
         _repeatInterval = State(initialValue: max(1, task?.repeatInterval ?? 1))
@@ -84,9 +84,8 @@ struct TaskEditView: View {
                     TaskAttachmentsSection(task: existingTask).appear(9)
                     activityCard(existingTask)
                     Button(role: .destructive) {
-                        NotificationManager.shared.scheduleTaskReminder(taskID: existingTask.id, title: existingTask.title, date: nil)
-                        modelContext.delete(existingTask)
-                        try? modelContext.save()
+                        TaskTrash.trash(existingTask, in: modelContext)
+                        FlightCenter.shared.fire("В корзине", icon: "trash")
                         dismiss()
                     } label: {
                         Label("Удалить задачу", systemImage: "trash")

@@ -17,7 +17,7 @@ enum DataExporter {
             "exportedAt": iso.string(from: .now),
             "app": "Aurova"
         ]
-        root["tasks"] = all(TaskItem.self).map { ["title": $0.title, "notes": $0.notes, "status": $0.statusRaw, "date": d($0.date), "tags": $0.tags, "stage": $0.stage, "estimateMinutes": $0.timeEstimateMinutes ?? 0, "complexity": $0.complexityRaw ?? "", "goal": $0.goal?.title ?? "", "idea": $0.idea?.title ?? "", "client": $0.client?.name ?? "", "trip": $0.trip?.title ?? "", "parent": $0.parentTask?.title ?? "", "blockedBy": blockers($0)] as [String: Any] }
+        root["tasks"] = all(TaskItem.self).map { ["title": $0.title, "notes": $0.notes, "status": $0.statusRaw, "date": d($0.date), "tags": $0.tags, "stage": $0.stage, "estimateMinutes": $0.timeEstimateMinutes ?? 0, "complexity": $0.complexityRaw ?? "", "goal": $0.goal?.title ?? "", "idea": $0.idea?.title ?? "", "client": $0.client?.name ?? "", "trip": $0.trip?.title ?? "", "parent": $0.parentTask?.title ?? "", "blockedBy": blockers($0), "priority": $0.priority, "hasTime": $0.hasTime, "list": $0.listName, "repeat": $0.repeatRaw ?? "", "repeatInterval": $0.repeatInterval, "reminder": $0.reminderMinutes, "pinned": $0.isPinned] as [String: Any] }
         root["goals"] = all(Goal.self).map { ["title": $0.title, "status": $0.statusRaw, "scope": $0.scopeRaw, "deadline": d($0.deadline), "milestones": $0.milestones, "area": $0.lifeArea?.name ?? "", "cover": img($0.coverData)] as [String: Any] }
         root["ideas"] = all(Idea.self).map { ["title": $0.title, "status": $0.statusRaw, "description": $0.ideaDescription, "hypothesis": $0.hypothesis, "goal": $0.goal?.title ?? "", "area": $0.lifeArea?.name ?? ""] as [String: Any] }
         root["habitDays"] = all(HabitDay.self).map { ["date": d($0.date), "sport": $0.sport, "water": $0.waterWithLemon, "journal": $0.journal, "english": $0.english, "finance": $0.financeTracking, "meditation": $0.meditation, "reading": $0.reading, "energy": $0.energyLevel ?? 0, "moods": $0.moods] as [String: Any] }
@@ -55,6 +55,10 @@ enum DataExporter {
              "resources": c.resources.map { ["title": $0.title, "author": $0.author, "url": $0.urlString ?? "", "status": $0.statusRaw, "minutes": $0.durationMinutes ?? 0, "language": $0.language ?? "", "rating": $0.rating ?? 0, "favorite": $0.isFavorite] as [String: Any] }]
         }
         root["books"] = all(Book.self).map { ["title": $0.title, "author": $0.author, "progress": $0.progressRaw] as [String: Any] }
+        root["taskTemplates"] = all(TaskTemplate.self).map { ["title": $0.title, "notes": $0.notes, "color": $0.colorIndex, "hasTime": $0.hasTime, "time": $0.timeMinutes, "priority": $0.priority, "items": $0.subtaskTitles] as [String: Any] }
+        root["birthdays"] = all(Birthday.self).map { ["name": $0.name, "day": $0.day, "month": $0.month, "year": $0.year, "remind": $0.remind, "note": $0.note] as [String: Any] }
+        root["lastTime"] = all(LastTimeItem.self).map { ["title": $0.title, "icon": $0.icon, "last": d($0.lastDate), "every": $0.remindEveryDays] as [String: Any] }
+        root["water"] = all(WaterEntry.self).map { ["amount": $0.amount, "kind": $0.kind, "date": d($0.date)] as [String: Any] }
         root["accessServices"] = all(AccessItem.self).map { ["service": $0.service, "login": $0.login, "website": $0.website] as [String: Any] }
 
         guard JSONSerialization.isValidJSONObject(root),

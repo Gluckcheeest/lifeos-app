@@ -381,9 +381,8 @@ struct TasksListView: View {
     private func save() { try? modelContext.save() }
 
     private func delete(_ task: TaskItem) {
-        NotificationManager.shared.scheduleTaskReminder(taskID: task.id, title: task.title, date: nil)
-        withAnimation(DS.Motion.move) { modelContext.delete(task) }
-        save()
+        withAnimation(DS.Motion.move) { TaskTrash.trash(task, in: modelContext) }
+        FlightCenter.shared.fire("В корзине", icon: "trash")
     }
 }
 

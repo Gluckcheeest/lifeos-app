@@ -74,7 +74,7 @@ final class NotificationManager {
         let content = UNMutableNotificationContent()
         content.title = task.priority == 3 ? "Важная задача" : "Напоминание"
         content.body = task.title
-        content.sound = .default
+        content.sound = AppPrefs.reminderSoundOn ? .default : nil
         let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
@@ -85,7 +85,7 @@ final class NotificationManager {
                 let c = UNMutableNotificationContent()
                 c.title = "Напоминаю ещё раз"
                 c.body = task.title
-                c.sound = .default
+                c.sound = AppPrefs.reminderSoundOn ? .default : nil
                 let t = UNCalendarNotificationTrigger(dateMatching: cal.dateComponents([.year, .month, .day, .hour, .minute], from: again), repeats: false)
                 center.add(UNNotificationRequest(identifier: "\(identifier)-r\(i)", content: c, trigger: t))
             }

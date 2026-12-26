@@ -47,6 +47,13 @@ enum DataImporter {
             let task = TaskItem(title: str(t["title"]), notes: str(t["notes"]), date: date(t["date"]), tags: strs(t["tags"]))
             if !str(t["status"]).isEmpty { task.statusRaw = str(t["status"]) }
             task.stage = str(t["stage"])
+            task.priority = int(t["priority"])
+            task.hasTime = t["hasTime"] as? Bool ?? false
+            if !str(t["list"]).isEmpty { task.listName = str(t["list"]) }
+            if !str(t["repeat"]).isEmpty { task.repeatRaw = str(t["repeat"]) }
+            if t["repeatInterval"] != nil { task.repeatInterval = max(1, int(t["repeatInterval"])) }
+            if t["reminder"] != nil { task.reminderMinutes = int(t["reminder"]) }
+            task.isPinned = t["pinned"] as? Bool ?? false
             let m = int(t["estimateMinutes"]); task.timeEstimateMinutes = m == 0 ? nil : m
             if !str(t["complexity"]).isEmpty { task.complexityRaw = str(t["complexity"]) }
             task.goal = existing(Goal.self).first { $0.title == str(t["goal"]) && !str(t["goal"]).isEmpty }
@@ -64,6 +71,29 @@ enum DataImporter {
             for name in strs(t["blockedBy"]) {
                 if let b = pool.first(where: { $0.title == name && $0.id != task.id }), !task.blockedByIDs.contains(b.id) { task.blockedByIDs.append(b.id) }
             }
+        }
+        let templateTitles = Set(existing(TaskTemplate.self).map(\.title))
+        for t in rows("taskTemplates") where !templateTitles.contains(str(t["title"])) {
+            let tpl = TaskTemplate()
+            tpl.title = str(t["title"]); tpl.notes = str(t["notes"]); tpl.colorIndex = int(t["color"])
+            tpl.hasTime = t["hasTime"] as? Bool ?? false; tpl.timeMinutes = int(t["time"]); tpl.priority = int(t["priority"])
+            tpl.subtaskTitles = strs(t["items"])
+            add(tpl)
+        }
+        let birthdayKeys = Set(existing(Birthday.self).map { "\($0.name)|\($0.day)|\($0.month)" })
+        for b in rows("birthdays") where !birthdayKeys.contains("\(str(b["name"]))|\(int(b["day"]))|\(int(b["month"]))") {
+            let bd = Birthday(name: str(b["name"]), day: int(b["day"]), month: int(b["month"]), year: int(b["year"]))
+            bd.remind = b["remind"] as? Bool ?? true; bd.note = str(b["note"])
+            add(bd)
+        }
+        let lastKeys = Set(existing(LastTimeItem.self).map(\.title))
+        for l in rows("lastTime") where !lastKeys.contains(str(l["title"])) {
+            add(LastTimeItem(title: str(l["title"]), icon: str(l["icon"]).isEmpty ? "clock.arrow.circlepath" : str(l["icon"]), lastDate: date(l["last"]) ?? .now, remindEveryDays: int(l["every"])))
+        }
+        let waterKeys = Set(existing(WaterEntry.self).map { iso.string(from: $0.date) })
+        for w in rows("water") where !waterKeys.contains(str(w["date"])) {
+            guard let when = date(w["date"]) else { continue }
+            add(WaterEntry(amount: int(w["amount"]), kind: str(w["kind"]).isEmpty ? "water" : str(w["kind"]), date: when))
         }
         let ideaTitles = Set(existing(Idea.self).map(\.title))
         for i in rows("ideas") where !ideaTitles.contains(str(i["title"])) {

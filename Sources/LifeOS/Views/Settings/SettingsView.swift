@@ -1,183 +1,159 @@
 import SwiftUI
 import SwiftData
-import UniformTypeIdentifiers
 
-/// Настройки: профиль, оформление, уведомления, данные.
+/// Настройки: профиль и разделы по группам, с поиском.
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var assistants: [PersonalAssistant]
-    @AppStorage("dailyReviewEnabled") private var dailyReviewEnabled = false
-    @AppStorage("weeklyReflectionEnabled") private var weeklyReflectionEnabled = false
-    @AppStorage("crmEnabled") private var crmEnabled = false
-    @AppStorage("appearance") private var appearance = "dark"
-    @State private var confirmSeed = false
-    @State private var exportURL: URL?
-    @State private var importing = false
-    @State private var importMessage: String?
+    @Query private var trashed: [TrashedTask]
+    @State private var query = ""
 
     private var assistant: PersonalAssistant { assistants.first ?? PersonalAssistant() }
+
+    private struct Entry: Identifiable {
+        let id: String
+        let group: String
+        let icon: String
+        let color: Color
+        let title: String
+        let subtitle: String
+        let keywords: String
+        let destination: () -> AnyView
+    }
+
+    private let groups = ["Внешний вид", "Задачи", "Уведомления", "Данные"]
+
+    private var entries: [Entry] {
+        [
+            Entry(id: "theme", group: "Внешний вид", icon: "paintbrush.fill", color: DS.blue, title: "Тема и вид",
+                  subtitle: "Светлая, тёмная или как в системе", keywords: "оформление тема светлая тёмная темная авто",
+                  destination: { AnyView(AppearanceSettingsView()) }),
+            Entry(id: "font", group: "Внешний вид", icon: "textformat", color: DS.purple, title: "Шрифт и формат дня",
+                  subtitle: "Шрифт, город, темы главного экрана", keywords: "шрифт город погода формат дня главный экран персонализация",
+                  destination: { AnyView(PersonalizationView()) }),
+            Entry(id: "tabbar", group: "Внешний вид", icon: "rectangle.3.group", color: DS.pink, title: "Нижняя панель",
+                  subtitle: "Вкладки и их порядок", keywords: "таб бар вкладки панель порядок",
+                  destination: { AnyView(TabBarSettingsView()) }),
+
+            Entry(id: "reminders", group: "Задачи", icon: "bell.badge.fill", color: DS.red, title: "Задачи и напоминания",
+                  subtitle: "Напоминание по умолчанию, цифра на иконке, перенос", keywords: "напоминание звук значок иконка цифра бейдж перенос невыполненных",
+                  destination: { AnyView(TaskRemindersSettingsView()) }),
+            Entry(id: "templates", group: "Задачи", icon: "doc.on.doc.fill", color: DS.purple, title: "Шаблоны задач",
+                  subtitle: "Задача с чек-листом в одно касание", keywords: "шаблон шаблоны заготовка чек-лист",
+                  destination: { AnyView(TaskTemplatesView()) }),
+            Entry(id: "stats", group: "Задачи", icon: "chart.bar.fill", color: DS.green, title: "Статистика",
+                  subtitle: "Серия, динамика, когда вы успеваете", keywords: "статистика серия рекорд динамика график выполнено",
+                  destination: { AnyView(TaskStatsView()) }),
+            Entry(id: "trash", group: "Задачи", icon: "trash.fill", color: DS.gray, title: "Корзина",
+                  subtitle: "Удалённые задачи хранятся 14 дней", keywords: "корзина удалённые удаленные восстановить",
+                  destination: { AnyView(TaskTrashView()) }),
+
+            Entry(id: "notify", group: "Уведомления", icon: "bell.fill", color: DS.yellow, title: "Уведомления дня",
+                  subtitle: "Утренний обзор и рефлексия недели", keywords: "уведомления утро обзор рефлексия неделя",
+                  destination: { AnyView(NotificationsSettingsView()) }),
+
+            Entry(id: "backup", group: "Данные", icon: "externaldrive.fill", color: DS.blue, title: "Резервная копия",
+                  subtitle: "Файл, автокопии за 3 дня, восстановление", keywords: "резервная копия бэкап экспорт импорт восстановить сохранить файл",
+                  destination: { AnyView(BackupView()) }),
+            Entry(id: "storage", group: "Данные", icon: "internaldrive.fill", color: DS.green, title: "Хранилище",
+                  subtitle: "Сколько занимает приложение, кэш", keywords: "хранилище память место кэш очистить",
+                  destination: { AnyView(StorageView()) }),
+            Entry(id: "modules", group: "Данные", icon: "square.grid.2x2.fill", color: DS.accent, title: "Модули и демо",
+                  subtitle: "CRM, демо-данные", keywords: "модули crm клиенты демо данные",
+                  destination: { AnyView(ModulesSettingsView()) }),
+        ]
+    }
+
+    private var matches: [Entry] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        return entries.filter { ($0.title + " " + $0.subtitle + " " + $0.keywords).lowercased().contains(q) }
+    }
+
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                HStack(spacing: DS.s16) {
-                    Text(String((assistants.first?.name ?? "L").prefix(1)).uppercased())
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .frame(width: 64, height: 64).background(.white.opacity(0.22), in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("LIFE OS").font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
-                        Text(assistants.first?.name.isEmpty == false ? assistants.first!.name : "Профиль").font(.system(.title2, weight: .bold))
-                    }
-                    Spacer()
-                }
-                .foregroundStyle(.white)
-                .padding(DS.s16)
-                .glowTile(.habits, tl: 32, tr: 32, br: 32, bl: 14)
-                .appear(0)
+                hero.appear(0)
 
-                card("Профиль") {
+                VStack(spacing: 0) {
                     TextField("Имя", text: nameBinding).font(.system(.title3, weight: .semibold))
-                    Divider().overlay(DS.line)
+                        .padding(.horizontal, DS.s16).padding(.vertical, 12)
+                    Divider().overlay(DS.line).padding(.leading, DS.s16)
                     TextField("Цитата на главном экране", text: quoteBinding, axis: .vertical).lineLimit(1...4)
                         .font(.system(.body, weight: .semibold).italic())
+                        .padding(.horizontal, DS.s16).padding(.vertical, 12)
                 }
+                .background(GlassSurface())
+                .clipShape(RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+                .appear(1)
 
-                card("Оформление") {
-                    HStack(spacing: 6) {
-                        ForEach(AppearanceChoice.allCases) { c in
-                            Button { withAnimation(DS.Motion.tap) { appearance = c.rawValue } } label: {
-                                Text(c.title).font(.system(.footnote, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
-                                    .foregroundStyle(appearance == c.rawValue ? DS.bg : DS.ink)
-                                    .background(appearance == c.rawValue ? DS.ink : DS.surfaceHigh, in: Capsule())
-                            }.buttonStyle(PressStyle())
-                        }
+                searchField.appear(2)
+
+                if searching {
+                    if matches.isEmpty {
+                        EmptyHint(systemImage: "magnifyingglass", text: "Ничего не нашлось.\nПопробуй другое слово.")
+                            .frame(maxWidth: .infinity).padding(.top, 30)
+                    } else {
+                        SetGroup { rows(matches) }
                     }
-                    .sensoryFeedback(.selection, trigger: appearance)
-                }
-
-                card("Персонализация") {
-                    NavigationLink { PersonalizationView() } label: {
-                        HStack {
-                            Label("Темы, шрифт, формат дня, город", systemImage: "slider.horizontal.3")
-                                .foregroundStyle(DS.ink)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
-                        }
+                } else {
+                    ForEach(Array(groups.enumerated()), id: \.element) { index, group in
+                        SetGroup(title: group) { rows(entries.filter { $0.group == group }) }
+                            .appear(3 + index)
                     }
-                    .buttonStyle(.plain)
-                }
-
-                card("Нижняя панель") {
-                    NavigationLink { TabBarSettingsView().warmScreen() } label: {
-                        HStack {
-                            Label("Вкладки и порядок", systemImage: "rectangle.3.group")
-                                .foregroundStyle(DS.ink)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
-                        }
+                    SetGroup(footer: "Данные синхронизируются между устройствами через iCloud на реальном устройстве. В симуляторе всё хранится локально.") {
+                        SetRow(icon: "icloud.fill", color: DS.blue, title: "Синхронизация", subtitle: "iCloud, личная база") { EmptyView() }
                     }
-                    .buttonStyle(.plain)
-                }
-
-                card("Уведомления") {
-                    Toggle(isOn: Binding(
-                        get: { dailyReviewEnabled },
-                        set: { v in
-                            dailyReviewEnabled = v
-                            if v { NotificationManager.shared.scheduleDailyReview() } else { NotificationManager.shared.cancelDailyReview() }
-                        }
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Утренний обзор дня")
-                            Text("Напомнит о задачах и привычках утром").font(.caption).foregroundStyle(DS.inkSoft)
-                        }
-                    }.tint(DS.accent)
-                    Divider().overlay(DS.line)
-                    Toggle(isOn: Binding(
-                        get: { weeklyReflectionEnabled },
-                        set: { v in
-                            weeklyReflectionEnabled = v
-                            if v { NotificationManager.shared.scheduleWeeklyReflection() } else { NotificationManager.shared.cancelWeeklyReflection() }
-                        }
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Рефлексия недели")
-                            Text("По воскресеньям в 19:00").font(.caption).foregroundStyle(DS.inkSoft)
-                        }
-                    }.tint(DS.accent)
-                    Divider().overlay(DS.line)
-                    Label("Дата «следующий контакт» у клиента напомнит в 10:00", systemImage: "person.crop.circle.badge.clock")
-                        .font(.footnote).foregroundStyle(DS.inkSoft)
-                    Divider().overlay(DS.line)
-                    Label("Напоминания о задачах с датой включены", systemImage: "bell.badge")
-                        .font(.footnote).foregroundStyle(DS.inkSoft)
-                }
-
-                card("Модули") {
-                    Toggle(isOn: $crmEnabled) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Показывать CRM")
-                            Text("Клиенты и оплаты, скрыт по умолчанию").font(.caption).foregroundStyle(DS.inkSoft)
-                        }
-                    }.tint(DS.accent)
-                }
-
-                card("Синхронизация") {
-                    Label("iCloud (личная база)", systemImage: "icloud").foregroundStyle(DS.ink)
-                    Text("Данные синхронизируются между устройствами через iCloud на реальном устройстве. В симуляторе всё хранится локально.")
-                        .font(.footnote).foregroundStyle(DS.inkSoft)
-                }
-
-                card("Резервная копия") {
-                    if let url = exportURL {
-                        ShareLink(item: url) { Label("Поделиться файлом копии", systemImage: "square.and.arrow.up").foregroundStyle(DS.accent) }
-                    }
-                    Button { exportURL = DataExporter.export(modelContext) } label: {
-                        Label(exportURL == nil ? "Создать копию данных (JSON)" : "Обновить копию", systemImage: "externaldrive").foregroundStyle(DS.ink)
-                    }
-                    Button { importing = true } label: {
-                        Label("Восстановить из файла копии", systemImage: "arrow.down.doc").foregroundStyle(DS.ink)
-                    }
-                    if let importMessage { Text(importMessage).font(.footnote).foregroundStyle(DS.green) }
-                    Text("В копию входят задачи со связями, подзадачами и блокировками, цели, идеи, привычки, сферы, заметки, рефлексии, wishlist, клиенты и оплаты, поездки, курсы, контент, библиотека и обложки. Пароли из «Доступов» в копию не попадают.")
-                        .font(.footnote).foregroundStyle(DS.inkSoft)
-                }
-
-                card("Данные") {
-                    Button { confirmSeed = true } label: {
-                        Label(DemoSeeder.isSeeded ? "Демо-данные уже загружены" : "Загрузить демо-данные", systemImage: "sparkles").foregroundStyle(DS.accent)
-                    }
-                    .disabled(DemoSeeder.isSeeded)
+                    .appear(7)
                 }
             }
             .padding(.horizontal, DS.s16)
-            .padding(.bottom, DS.s32)
+            .padding(.bottom, 110)
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Добавить демо-данные к текущим?", isPresented: $confirmSeed, titleVisibility: .visible) {
-            Button("Добавить") { DemoSeeder.seed(modelContext) }
-            Button("Отмена", role: .cancel) {}
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            guard case .success(let url) = result else { return }
-            if let r = DataImporter.importBackup(from: url, into: modelContext) {
-                importMessage = "Добавлено: \(r.added), уже было: \(r.skipped)"
-                WidgetSync.refresh(modelContext)
-            } else {
-                importMessage = "Не удалось прочитать файл копии"
-            }
-        }
         .onAppear(perform: ensureAssistantExists)
     }
 
-    private func card<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: DS.s12) {
-            Text(title.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
-            content()
+    private var hero: some View {
+        HStack(spacing: DS.s16) {
+            Text(String((assistants.first?.name ?? "A").prefix(1)).uppercased())
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .frame(width: 64, height: 64).background(.white.opacity(0.22), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("AUROVA").font(.system(size: 11, weight: .semibold)).tracking(0.8).opacity(0.85)
+                Text(assistants.first?.name.isEmpty == false ? assistants.first!.name : "Профиль").font(.system(.title2, weight: .bold))
+            }
+            Spacer()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
+        .foregroundStyle(.white)
+        .padding(DS.s16)
+        .glowTile(.habits, tl: 32, tr: 32, br: 32, bl: 14)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(DS.inkSoft)
+            TextField("Найти настройку", text: $query).submitLabel(.search)
+            if searching {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(DS.inkSoft) }
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, DS.s12).padding(.vertical, 11)
+        .background(GlassSurface(radius: DS.rM))
+    }
+
+    @ViewBuilder
+    private func rows(_ list: [Entry]) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element.id) { index, e in
+            if index > 0 { SetDivider() }
+            SetLink(icon: e.icon, color: e.color, title: e.title, subtitle: e.subtitle,
+                    value: e.id == "trash" && !trashed.isEmpty ? "\(trashed.count)" : nil) { e.destination() }
+        }
     }
 
     private var nameBinding: Binding<String> {
