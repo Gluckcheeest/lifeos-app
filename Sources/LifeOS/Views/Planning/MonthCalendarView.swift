@@ -29,6 +29,37 @@ struct CalendarMonthPane: View {
     private var monthCount: Int { monthTasks.count }
     private var monthDone: Int { monthTasks.filter { $0.status.group == .complete }.count }
 
+    /// Рабочие и выходные дни месяца (пн–пт и сб–вс) и дни без задач.
+    private var dayBalance: some View {
+        let all = days.compactMap { $0 }
+        let weekend = all.filter { cal.isDateInWeekend($0) }.count
+        let work = all.count - weekend
+        let free = all.filter { dayTasks($0).isEmpty }.count
+        let today = cal.startOfDay(for: Date())
+        let inMonth = cal.isDate(today, equalTo: month, toGranularity: .month)
+        let workLeft = all.filter { !cal.isDateInWeekend($0) && $0 >= today }.count
+        return VStack(alignment: .leading, spacing: DS.s12) {
+            HStack(spacing: 0) {
+                balanceCell(value: work, title: "рабочих", color: DS.blue)
+                balanceCell(value: weekend, title: "выходных", color: DS.pink)
+                balanceCell(value: free, title: "без задач", color: DS.green)
+            }
+            if inMonth {
+                Text("До конца месяца рабочих дней: \(workLeft)").font(.footnote).foregroundStyle(DS.inkSoft)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func balanceCell(value: Int, title: String, color: Color) -> some View {
+        VStack(spacing: 4) {
+            Text("\(value)").font(DS.number(28)).foregroundStyle(color)
+            Text(title).font(.caption).foregroundStyle(DS.inkSoft)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
@@ -56,6 +87,8 @@ struct CalendarMonthPane: View {
                     }
                 }
                 .card()
+
+                dayBalance.appear(1)
 
                 let list = dayTasks(selected)
                 Text(selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).capitalized)

@@ -86,6 +86,8 @@ jobs:
           shot notes 75-notes-dark
           shot homeblocks 80-homeblocks-dark
           shot homeblocks 81-homeblocks-light 0 root light
+          shot calendar 82-calendar-dark
+          shot calendar 83-calendar-light 0 root light
           shot goals-year 78-goals-year-dark
           shot goals-year 79-goals-year-light 0 root light
           shot notes 76-notes-light 0 root light
