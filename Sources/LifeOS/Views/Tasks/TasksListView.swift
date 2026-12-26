@@ -130,8 +130,7 @@ struct TasksListView: View {
 
                 if mode == .list { filterBar }
                 if mode == .list && filter == .week { weekStrip }
-                listBar
-                tagBar
+                combinedBar
 
                 if mode == .board {
                     TaskBoard(tasks: boardTasks) { tick += 1 }
@@ -282,6 +281,42 @@ struct TasksListView: View {
             }
             .sensoryFeedback(.selection, trigger: selectedDay)
         }
+    }
+
+    /// Списки и теги в одной строке: меньше шума под вкладками.
+    private var combinedBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TaskLists.all(storedLists), id: \.self) { name in
+                    let on = listFilter == name
+                    Button {
+                        withAnimation(DS.Motion.tap) { listFilter = on ? nil : name }
+                    } label: {
+                        Label(name, systemImage: "tray")
+                            .font(.system(.footnote, weight: .semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .foregroundStyle(on ? DS.bg : DS.ink)
+                            .background(on ? DS.ink : DS.surfaceHigh, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                Rectangle().fill(DS.line).frame(width: 1, height: 18).padding(.horizontal, 4)
+                ForEach(TaskTag.all, id: \.name) { item in
+                    let on = tag == item.name
+                    Button {
+                        withAnimation(DS.Motion.tap) { tag = on ? nil : item.name }
+                    } label: {
+                        Text("#\(item.name.lowercased())")
+                            .font(.system(.footnote, weight: .semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 8)
+                            .foregroundStyle(on ? DS.bg : item.color)
+                            .background(on ? item.color : item.color.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+        }
+        .scrollClipDisabled()
     }
 
     private var listBar: some View {

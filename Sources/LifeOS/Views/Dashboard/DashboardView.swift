@@ -351,7 +351,20 @@ struct DashboardView: View {
                     .focused($quickFocused)
                     .submitLabel(.done)
                     .onSubmit(addQuick)
+                if !quickTitle.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Button(action: addQuick) {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(DS.onLime)
+                            .frame(width: 30, height: 30)
+                            .background(DS.lime, in: Circle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("Добавить задачу")
+                }
             }
+            .animation(DS.Motion.tap, value: quickTitle.isEmpty)
             .padding(.horizontal, DS.s16)
             .padding(.vertical, 14)
             .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
@@ -448,6 +461,15 @@ struct TaskLine: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var everyTask: [TaskItem]
 
+    private var priorityTint: Color {
+        switch task.priority {
+        case 3: return DS.red
+        case 2: return DS.yellow
+        case 1: return DS.green
+        default: return task.status.group.tint
+        }
+    }
+
     private var isBlocked: Bool {
         everyTask.contains { task.blockedByIDs.contains($0.id) && $0.status.group != .complete }
     }
@@ -460,8 +482,9 @@ struct TaskLine: View {
             } label: {
                 Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 24))
-                    .foregroundStyle(task.status.group == .complete ? DS.green : task.status.group.tint)
+                    .foregroundStyle(task.status.group == .complete ? DS.green : priorityTint)
                     .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: task.status.group == .complete)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(PressStyle())
@@ -475,12 +498,7 @@ struct TaskLine: View {
                         .strikethrough(task.status.group == .complete, color: DS.inkSoft)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
-                        if task.priority > 0 {
-                            Image(systemName: "flag.fill")
-                                .font(.caption)
-                                .foregroundStyle(task.priority == 3 ? DS.red : (task.priority == 2 ? DS.yellow : DS.green))
-                        }
+                    FlowLayout(spacing: 8) {
                         if task.wontDo {
                             Label("Не буду", systemImage: "xmark.circle")
                                 .font(.caption).foregroundStyle(DS.inkSoft)
@@ -493,7 +511,9 @@ struct TaskLine: View {
                                 .font(.caption).foregroundStyle(DS.inkSoft)
                         }
                         ForEach(task.tags.prefix(3), id: \.self) { tag in
-                            Chip(text: tag.capitalized, color: TaskTag.color(tag))
+                            Text("#\(tag.lowercased())")
+                                .font(.system(.caption, weight: .semibold))
+                                .foregroundStyle(TaskTag.color(tag))
                         }
                         if isBlocked {
                             Label("Заблокирована", systemImage: "lock.fill")
@@ -513,7 +533,7 @@ struct TaskLine: View {
                     }
                 }
                 Spacer(minLength: 0)
-                if task.deadlineBadge != .none && task.deadlineBadge != .onTrack {
+                if task.deadlineBadge != .none && task.deadlineBadge != .onTrack && !(task.isToday && task.deadlineBadge.title == "Сегодня") {
                     Text(task.deadlineBadge.title)
                         .font(.system(.caption, weight: .semibold))
                         .foregroundStyle(task.deadlineBadge.color)
