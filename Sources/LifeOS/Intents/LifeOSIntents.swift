@@ -121,7 +121,7 @@ struct GenerateTaskWallpaperIntent: AppIntent {
     static var title: LocalizedStringResource = "Создать обои с задачами"
     static var description = IntentDescription("Рисует картинку с задачами на сегодня. Дальше её можно поставить на экран блокировки действием «Установить обои».")
 
-    @Parameter(title: "Свой фон", supportedContentTypes: [.image])
+    @Parameter(title: "Свой фон", supportedTypeIdentifiers: ["public.image"])
     var background: IntentFile?
 
     static var parameterSummary: some ParameterSummary {
