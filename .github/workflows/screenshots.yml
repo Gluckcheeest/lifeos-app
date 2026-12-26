@@ -75,6 +75,10 @@ jobs:
           for sc in today:30-today birthdays:31-birthdays lasttime:32-lasttime water:33-water steps:34-steps wallpaper:35-wallpaper personal:36-personal onboarding:37-onboarding life-cards:38-life-cards; do
             shot "${sc%%:*}" "L${sc##*:}" 0 today light
           done
+          shot root 40-tasks-dark 0 tasks dark
+          shot root 41-tasks-light 0 tasks light
+          shot root 42-more-light 0 more light
+          shot root 43-more-dark 0 more dark
           shot steps 23b-steps
           shot personal 25b-personal
           ls -la out
