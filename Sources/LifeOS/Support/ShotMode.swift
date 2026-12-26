@@ -53,6 +53,10 @@ struct ShotRootView: View {
             OnboardingView()
         case "plan12":
             Plan12View().warmScreen()
+        case "notes":
+            NavigationStack { NotesView().warmScreen() }
+        case "notes-trash":
+            NavigationStack { NotesTrashView().warmScreen() }
         case "diary":
             DiaryView().warmScreen()
         case "settings":
@@ -135,6 +139,21 @@ enum ShotSeeder {
         let have = (try? c.fetch(FetchDescriptor<TaskTemplate>())) ?? []
         guard have.isEmpty else { return }
         let cal0 = Calendar.current
+        let noteSpecs: [(String, String, String, Bool, Bool)] = [
+            ("План запуска курса", "Три модуля, пробный урок бесплатно, запуск в феврале.", "Бизнес-мысли", true, true),
+            ("Что дало энергию на неделе", "Прогулки с собаками, утренний час без телефона.", "Саморефлексия", false, false),
+            ("Идея для видео", "Показать день в Бухаресте без монтажа, одним дублем.", "Вдохновение", false, false),
+            ("Благодарность", "Дом, здоровье, работа, которая нравится.", "Ежедневная благодарность", true, false)
+        ]
+        for (i, spec) in noteSpecs.enumerated() {
+            let n = Note(title: spec.0, body: spec.1, category: spec.2)
+            n.isFavorite = spec.3; n.isPinned = spec.4
+            n.createdAt = cal0.date(byAdding: .day, value: -i * 3, to: .now) ?? .now
+            c.insert(n)
+        }
+        let gone = Note(title: "Старый черновик", body: "Не нужен.", category: "")
+        gone.trashedAt = cal0.date(byAdding: .day, value: -4, to: .now)
+        c.insert(gone)
         let diaryTexts = ["Сделал большую часть урока, вечером прогулка с собаками.", "", "Тяжёлый день, много созвонов, но вечером всё выровнялось.", "Запустил первую версию приложения на телефоне.", "Спокойный день дома."]
         for back in 0..<18 {
             let e = DiaryEntry()

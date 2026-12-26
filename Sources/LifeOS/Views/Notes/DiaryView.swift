@@ -82,7 +82,7 @@ struct DiaryView: View {
         HStack {
             Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44) }
             Spacer()
-            Text(day.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).capitalized)
+            Text(day.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).prefix(1).uppercased() + day.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).dropFirst())
                 .font(.system(.headline, weight: .semibold)).foregroundStyle(DS.ink)
             Spacer()
             Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }

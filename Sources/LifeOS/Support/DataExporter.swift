@@ -22,7 +22,7 @@ enum DataExporter {
         root["ideas"] = all(Idea.self).map { ["title": $0.title, "status": $0.statusRaw, "description": $0.ideaDescription, "hypothesis": $0.hypothesis, "goal": $0.goal?.title ?? "", "area": $0.lifeArea?.name ?? ""] as [String: Any] }
         root["habitDays"] = all(HabitDay.self).map { ["date": d($0.date), "sport": $0.sport, "water": $0.waterWithLemon, "journal": $0.journal, "english": $0.english, "finance": $0.financeTracking, "meditation": $0.meditation, "reading": $0.reading, "energy": $0.energyLevel ?? 0, "moods": $0.moods] as [String: Any] }
         root["lifeAreas"] = all(LifeArea.self).map { ["name": $0.name, "emoji": $0.emoji, "score": $0.score, "focus": $0.focus, "notes": $0.quickNotes, "answers": $0.answers, "cover": img($0.coverData)] as [String: Any] }
-        root["notes"] = all(Note.self).map { ["title": $0.title, "body": $0.body, "category": $0.category, "favorite": $0.isFavorite, "date": d($0.createdAt)] as [String: Any] }
+        root["notes"] = all(Note.self).map { ["title": $0.title, "body": $0.body, "category": $0.category, "favorite": $0.isFavorite, "pinned": $0.isPinned, "date": d($0.createdAt)] as [String: Any] }
         root["shoppingLists"] = all(ShoppingList.self).map { l -> [String: Any] in
             let items = l.allItems.map { ["key": $0.key, "name": $0.name, "emoji": $0.emoji, "category": $0.categoryID, "frozen": $0.isFrozen, "qty": $0.quantity, "note": $0.note, "checked": $0.isChecked, "added": d($0.addedAt)] as [String: Any] }
             return ["name": l.name, "emoji": l.emoji, "color": l.colorIndex, "order": l.sortOrder, "view": l.viewMode, "group": l.groupByCategory, "sort": l.sortMode, "reminder": d(l.reminder), "items": items]

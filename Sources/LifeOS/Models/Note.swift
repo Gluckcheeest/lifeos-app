@@ -9,6 +9,9 @@ final class Note {
     var body: String = ""
     var category: String = ""
     var isFavorite: Bool = false
+    var isPinned: Bool = false
+    /// Когда заметку убрали в корзину; nil — заметка на месте.
+    var trashedAt: Date? = nil
     var createdAt: Date
 
     init(title: String, body: String = "", category: String = "") {
@@ -17,6 +20,13 @@ final class Note {
         self.body = body
         self.category = category
         self.createdAt = .now
+    }
+
+    static let trashDays = 30
+
+    /// Папки, созданные пользователем, хранятся одной строкой через перевод строки.
+    static func customFolders(_ raw: String) -> [String] {
+        raw.split(separator: "\n").map { String($0) }.filter { !$0.isEmpty && !categories.contains($0) }
     }
 
     static let categories = ["Саморефлексия", "Бизнес-мысли", "Вдохновение", "Ежедневная благодарность"]

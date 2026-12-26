@@ -153,6 +153,7 @@ enum DataImporter {
         for n in rows("notes") where !noteKeys.contains(str(n["title"]) + "|" + str(n["date"])) {
             let note = Note(title: str(n["title"]), body: str(n["body"]), category: str(n["category"]))
             note.isFavorite = n["favorite"] as? Bool ?? false
+            note.isPinned = n["pinned"] as? Bool ?? false
             if let d = date(n["date"]) { note.createdAt = d }
             add(note)
         }

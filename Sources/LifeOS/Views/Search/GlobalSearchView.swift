@@ -31,7 +31,7 @@ struct GlobalSearchView: View {
     private var foundTrips: [Trip] { trips.filter { hit($0.title) } }
     private var foundClients: [Client] { clients.filter { hit($0.name) } }
 
-    private var foundNotes: [Note] { notes.filter { hit($0.title, $0.body) } }
+    private var foundNotes: [Note] { notes.filter { $0.trashedAt == nil && hit($0.title, $0.body) } }
     private var foundWishes: [WishItem] { wishes.filter { hit($0.title, $0.notes) } }
     private var foundCourses: [Course] { courses.filter { hit($0.title) } }
     private var foundContents: [ContentItem] { contents.filter { hit($0.topic, $0.postText) } }

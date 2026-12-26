@@ -83,6 +83,9 @@ jobs:
           shot habits 52-habits-light 0 root light
           shot plan12 71-plan12-dark
           shot diary 73-diary-dark
+          shot notes 75-notes-dark
+          shot notes 76-notes-light 0 root light
+          shot notes-trash 77-notes-trash-dark
           shot diary 74-diary-light 0 root light
           shot plan12 72-plan12-light 0 root light
           shot settings 60-settings-dark
