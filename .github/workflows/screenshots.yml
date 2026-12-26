@@ -41,7 +41,7 @@ jobs:
           mkdir -p out
           shot() {
             xcrun simctl terminate "$UDID" com.stanislav.lifeos || true
-            xcrun simctl launch "$UDID" com.stanislav.lifeos -shot "$1" -shotTab "${3:-0}" -shotApp "${4:-today}"
+            xcrun simctl launch "$UDID" com.stanislav.lifeos -shot "$1" -shotTab "${3:-0}" -shotApp "${4:-today}" -appearance "${5:-dark}"
             sleep 9
             xcrun simctl io "$UDID" screenshot "out/$2.png"
           }
@@ -72,6 +72,11 @@ jobs:
           shot personal 25-personal
           shot onboarding 26-onboarding
           shot life-cards 27-life-cards
+          for sc in today:30-today birthdays:31-birthdays lasttime:32-lasttime water:33-water steps:34-steps wallpaper:35-wallpaper personal:36-personal onboarding:37-onboarding life-cards:38-life-cards; do
+            shot "${sc%%:*}" "L${sc##*:}" 0 today light
+          done
+          shot steps 23b-steps
+          shot personal 25b-personal
           ls -la out
 
       - name: Publish to shots branch
