@@ -206,7 +206,7 @@ private struct HabitTile: View {
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background { tileBackground }
         }
         .buttonStyle(PressStyle())

@@ -117,7 +117,7 @@ private struct GoalCard: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
-                HStack(spacing: 6) {
+                FlowLayout(spacing: 6) {
                     Chip(text: goal.scope.title, color: .white, onGlow: true)
                     Chip(text: goal.status.title, color: .white, onGlow: true)
                     if let area = goal.lifeArea { Chip(text: area.name, color: .white, onGlow: true) }

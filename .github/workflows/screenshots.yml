@@ -78,6 +78,9 @@ jobs:
           shot root 40-tasks-dark 0 tasks dark
           shot root 41-tasks-light 0 tasks light
           shot root 42-more-light 0 more light
+          shot root 50-goals-light 0 goals light
+          shot root 51-ideas-light 0 ideas light
+          shot habits 52-habits-light 0 root light
           shot root 43-more-dark 0 more dark
           shot steps 23b-steps
           shot personal 25b-personal

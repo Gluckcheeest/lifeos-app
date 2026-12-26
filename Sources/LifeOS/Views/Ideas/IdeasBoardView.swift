@@ -78,14 +78,18 @@ private struct IdeaCard: View {
             NavigationLink(value: idea) {
                 VStack(alignment: .leading, spacing: DS.s8) {
                     HStack(alignment: .firstTextBaseline) {
-                        if let priority = idea.priority { Text(priority.emoji) }
+                        if let priority = idea.priority {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 15))
+                                .foregroundStyle(priority == .high ? DS.red : (priority == .medium ? DS.yellow : DS.green))
+                        }
                         Text(idea.title)
                             .font(.system(.headline, weight: .semibold))
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.leading)
                         Spacer()
                     }
-                    HStack(spacing: 6) {
+                    FlowLayout(spacing: 6) {
                         if let impact = idea.impact { Chip(text: "Эффект: \(impact.title)", color: .white, onGlow: true) }
                         if let effort = idea.effort { Chip(text: "Усилия: \(effort.title)", color: .white, onGlow: true) }
                         ForEach(idea.categories.prefix(2), id: \.self) { Chip(text: $0, color: .white, onGlow: true) }
