@@ -91,7 +91,7 @@ struct CalendarMonthPane: View {
                 dayBalance.appear(1)
 
                 let list = dayTasks(selected)
-                Text(selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).capitalized)
+                Text(selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).prefix(1).uppercased() + selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).dropFirst())
                     .font(DS.title(18))
                     .animation(DS.Motion.tap, value: selected)
                 if list.isEmpty {
