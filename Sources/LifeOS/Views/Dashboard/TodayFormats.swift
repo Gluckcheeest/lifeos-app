@@ -199,7 +199,7 @@ struct LifeCards: View {
             result.append(Tile(id: "last", view: AnyView(
                 NavigationLink { LastTimeView() } label: {
                     tile(icon: "clock.arrow.circlepath", tint: dueCount > 0 ? DS.red : DS.accent, title: "Последний раз",
-                         value: dueCount > 0 ? "\(dueCount) \(PetStore.plural(dueCount, "пора", "пора", "пора"))" : "Всё в срок",
+                         value: dueCount > 0 ? "Пора: \(dueCount)" : "Всё в срок",
                          note: lastItems.isEmpty ? "добавь дело" : "\(lastItems.count) в списке", progress: nil)
                 }.buttonStyle(PressStyle())
             )))
@@ -223,7 +223,7 @@ struct LifeCards: View {
             }
         }
         .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .background(GlassSurface(radius: DS.rM))
     }
 }

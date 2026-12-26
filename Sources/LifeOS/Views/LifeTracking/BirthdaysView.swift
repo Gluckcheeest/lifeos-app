@@ -135,8 +135,7 @@ struct BirthdaysView: View {
 
     private func subtitle(_ b: Birthday) -> String {
         var parts = [b.daysLeft <= 2 ? b.whenText : b.dateText]
-        if b.daysLeft > 2 { parts.append(b.whenText.lowercased()) }
-        if let t = b.turning { parts.append("исполнится \(t)") }
+        if let t = b.turning { parts.append("\(t) \(PetStore.plural(t, "год", "года", "лет"))") }
         return parts.joined(separator: " · ")
     }
 

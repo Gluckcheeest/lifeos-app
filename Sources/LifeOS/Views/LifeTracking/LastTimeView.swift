@@ -55,15 +55,13 @@ struct LastTimeView: View {
                 .background(LinearGradient(colors: Gamma.habits.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(.system(.headline)).foregroundStyle(DS.ink).lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(item.agoText)
-                        .font(.footnote)
-                        .foregroundStyle(item.isDue ? DS.red : DS.inkSoft)
-                    if item.remindEveryDays > 0 {
-                        Text("· раз в \(everyText(item.remindEveryDays))")
-                            .font(.footnote)
-                            .foregroundStyle(DS.inkSoft)
-                    }
+                Text(item.agoText)
+                    .font(.footnote.weight(item.isDue ? .semibold : .regular))
+                    .foregroundStyle(item.isDue ? DS.red : DS.inkSoft)
+                if item.remindEveryDays > 0 {
+                    Text("раз в \(everyText(item.remindEveryDays))")
+                        .font(.caption)
+                        .foregroundStyle(DS.inkSoft)
                 }
             }
             Spacer(minLength: 0)

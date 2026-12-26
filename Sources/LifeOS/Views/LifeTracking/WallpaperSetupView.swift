@@ -66,7 +66,7 @@ struct WallpaperSetupView: View {
                     }
                 }
 
-                SectionHeader("Автообновление", subtitle: "один раз настроил — дальше само")
+                SectionHeader("Автообновление")
                 VStack(spacing: 0) {
                     ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                         HStack(alignment: .top, spacing: 14) {

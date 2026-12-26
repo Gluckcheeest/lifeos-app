@@ -38,10 +38,13 @@ struct WaterView: View {
                 )
                 .appear(0)
 
-                SectionHeader("Что выпил", subtitle: "тап — добавить, удержание — другой объём")
+                SectionHeader("Что выпил")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.s12), GridItem(.flexible(), spacing: DS.s12)], spacing: DS.s12) {
                     ForEach(DrinkKind.allCases) { drink in drinkTile(drink) }
                 }
+
+                Text("Тап добавляет порцию, удержание открывает другие объёмы.")
+                    .font(.caption).foregroundStyle(DS.inkSoft).padding(.horizontal, 4)
 
                 SectionHeader("Неделя")
                 weekChart.card()
@@ -58,7 +61,7 @@ struct WaterView: View {
                                 Text(kind.title).foregroundStyle(DS.ink)
                                 Spacer()
                                 Text("\(e.amount) мл").foregroundStyle(DS.inkSoft)
-                                Text(e.date.formatted(date: .omitted, time: .shortened)).font(.caption).foregroundStyle(DS.inkSoft)
+                                Text(e.date.formatted(.dateTime.locale(DS.ru).hour().minute())).font(.caption).foregroundStyle(DS.inkSoft)
                             }
                             .padding(.vertical, 12)
                             .contextMenu {
