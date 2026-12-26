@@ -81,6 +81,13 @@ enum DataImporter {
             plan.tactics = strs(p["tactics"]); plan.checks = strs(p["checks"]); plan.reviews = strs(p["reviews"])
             add(plan)
         }
+        let diaryKeys = Set(existing(DiaryEntry.self).map(\.dayKey))
+        for e in rows("diary") where !diaryKeys.contains(str(e["key"])) && !str(e["key"]).isEmpty {
+            let entry = DiaryEntry()
+            entry.dayKey = str(e["key"]); entry.date = date(e["date"]) ?? Date()
+            entry.text = str(e["text"]); entry.mood = int(e["mood"])
+            add(entry)
+        }
         let templateTitles = Set(existing(TaskTemplate.self).map(\.title))
         for t in rows("taskTemplates") where !templateTitles.contains(str(t["title"])) {
             let tpl = TaskTemplate()

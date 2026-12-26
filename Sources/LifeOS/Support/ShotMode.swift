@@ -53,6 +53,8 @@ struct ShotRootView: View {
             OnboardingView()
         case "plan12":
             Plan12View().warmScreen()
+        case "diary":
+            DiaryView().warmScreen()
         case "settings":
             SettingsView().warmScreen()
         case "set-appearance":
@@ -132,6 +134,24 @@ enum ShotSeeder {
     static func seedTaskTools(_ c: ModelContext) {
         let have = (try? c.fetch(FetchDescriptor<TaskTemplate>())) ?? []
         guard have.isEmpty else { return }
+        let cal0 = Calendar.current
+        let diaryTexts = ["Сделал большую часть урока, вечером прогулка с собаками.", "", "Тяжёлый день, много созвонов, но вечером всё выровнялось.", "Запустил первую версию приложения на телефоне.", "Спокойный день дома."]
+        for back in 0..<18 {
+            let e = DiaryEntry()
+            let dd = cal0.date(byAdding: .day, value: -back, to: .now) ?? .now
+            e.date = dd; e.dayKey = DiaryEntry.key(for: dd)
+            e.mood = [4, 3, 2, 5, 4, 3, 4][back % 7]
+            e.text = diaryTexts[back % diaryTexts.count]
+            c.insert(e)
+        }
+        for yearsBack in [1, 2] {
+            let e = DiaryEntry()
+            let dd = cal0.date(byAdding: .year, value: -yearsBack, to: .now) ?? .now
+            e.date = dd; e.dayKey = DiaryEntry.key(for: dd)
+            e.mood = yearsBack == 1 ? 5 : 3
+            e.text = yearsBack == 1 ? "Прилетел в Бухарест, первый вечер в новом доме." : "Обычный рабочий день, начал вести заметки."
+            c.insert(e)
+        }
         let plan = Plan12()
         plan.title = "Запустить курс"
         plan.vision = "Через 12 недель курс записан, лендинг работает, первые 30 учеников прошли уроки."

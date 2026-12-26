@@ -43,7 +43,7 @@ enum PreviewData {
         LastTimeItem.self,
         WaterEntry.self,
         TrashedTask.self,
-        TaskTemplate.self, Plan12.self,
+        TaskTemplate.self, Plan12.self, DiaryEntry.self,
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: schema, configurations: [configuration])

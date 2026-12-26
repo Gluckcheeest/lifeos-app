@@ -84,7 +84,7 @@ enum AppModelContainer {
         LastTimeItem.self,
         WaterEntry.self,
         TrashedTask.self,
-        TaskTemplate.self, Plan12.self,
+        TaskTemplate.self, Plan12.self, DiaryEntry.self,
     ])
 
     /// Memoized so App Intents and the app's own `WindowGroup` share a single
