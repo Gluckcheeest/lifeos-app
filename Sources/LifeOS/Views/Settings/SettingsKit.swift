@@ -29,13 +29,13 @@ struct SetRow<Trailing: View>: View {
         HStack(spacing: DS.s12) {
             SetIcon(symbol: icon, color: color)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink)
+                Text(title).font(.system(.body, weight: .medium)).foregroundStyle(DS.ink).lineLimit(2)
                 if let subtitle {
                     Text(subtitle).font(.caption).foregroundStyle(DS.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 8)
-            trailing()
+            trailing().fixedSize()
         }
         .padding(.horizontal, DS.s16)
         .padding(.vertical, 11)

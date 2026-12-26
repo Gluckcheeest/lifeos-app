@@ -454,7 +454,8 @@ struct TaskStatsView: View {
                 HStack(spacing: DS.s12) {
                     ForEach(parts, id: \.0) { part in
                         VStack(spacing: 6) {
-                            Image(systemName: part.1).font(.system(size: 22)).symbolRenderingMode(.multicolor)
+                            Image(systemName: part.1).font(.system(size: 22)).symbolRenderingMode(.palette)
+                                .foregroundStyle(part.1.hasPrefix("moon") ? DS.purple : DS.yellow, DS.yellow)
                             Text("\(Int((Double(part.2) / Double(partsTotal) * 100).rounded()))%").font(DS.number(24)).foregroundStyle(DS.ink)
                             Text("\(part.0) · \(part.2)").font(.caption).foregroundStyle(DS.inkSoft)
                         }

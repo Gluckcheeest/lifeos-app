@@ -131,7 +131,7 @@ struct TaskRemindersSettingsView: View {
             .sensoryFeedback(.selection, trigger: badge)
 
             SetGroup(footer: "Невыполненные задачи прошлых дней сами переедут на сегодня, ничего не потеряется.") {
-                SetToggle(icon: "arrow.uturn.forward", color: DS.green, title: "Переносить невыполненные", isOn: $carryOver)
+                SetToggle(icon: "arrow.uturn.forward", color: DS.green, title: "Переносить дела", isOn: $carryOver)
             }
         }
     }
