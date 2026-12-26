@@ -37,6 +37,22 @@ struct ShotRootView: View {
             CaptureView().warmScreen()
         case "tabsettings":
             TabBarSettingsView().warmScreen()
+        case "birthdays":
+            BirthdaysView()
+        case "lasttime":
+            LastTimeView()
+        case "water":
+            WaterView()
+        case "steps":
+            StepsView()
+        case "wallpaper":
+            WallpaperSetupView()
+        case "personal":
+            PersonalizationView()
+        case "onboarding":
+            OnboardingView()
+        case "life-cards":
+            ScrollView { LifeCards().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "today-pets":
             ScrollView { PetTodayCard().padding(DS.s16).padding(.top, 60) }.warmScreen()
         case "pet-wizard":
@@ -67,7 +83,36 @@ enum ShotSeeder {
         PetWalkResult(names: ["Джек", "Сириус"], date: .now, minutes: 41, distance: 3120, coords: loop(scale: 1, phase: 0.4))
     }
 
+    static func seedLife(_ c: ModelContext) {
+        let have = (try? c.fetch(FetchDescriptor<Birthday>())) ?? []
+        guard have.isEmpty else { return }
+        let cal = Calendar.current
+        func md(_ off: Int) -> (Int, Int) {
+            let d = cal.date(byAdding: .day, value: off, to: .now) ?? .now
+            return (cal.component(.day, from: d), cal.component(.month, from: d))
+        }
+        for (name, off, year) in [("Юлия", 1, 1996), ("Андрей", 6, 0), ("Мама", 19, 1968), ("Максим", 74, 1991), ("Ира", 210, 1999)] {
+            let (d, m) = md(off)
+            c.insert(Birthday(name: name, day: d, month: m, year: year))
+        }
+        let ago: [(String, String, Int, Int)] = [("Стрижка", "scissors", 64, 45), ("Дантист", "cross.case", 210, 180), ("Замена масла", "car", 40, 365), ("Уборка", "sparkles", 6, 14), ("Звонок маме", "phone", 3, 7)]
+        for (title, icon, days, every) in ago {
+            c.insert(LastTimeItem(title: title, icon: icon, lastDate: cal.date(byAdding: .day, value: -days, to: .now) ?? .now, remindEveryDays: every))
+        }
+        let drinks: [(DrinkKind, Int, Int)] = [(.water, 250, 8), (.coffee, 200, 9), (.water, 300, 11), (.tea, 300, 14), (.water, 250, 16)]
+        for (kind, ml, hour) in drinks {
+            let date = cal.date(bySettingHour: hour, minute: 10, second: 0, of: .now) ?? .now
+            c.insert(WaterEntry(amount: ml, kind: kind.rawValue, date: min(date, .now)))
+        }
+        for off in 1...5 {
+            let date = cal.date(bySettingHour: 12, minute: 0, second: 0, of: cal.date(byAdding: .day, value: -off, to: .now) ?? .now) ?? .now
+            c.insert(WaterEntry(amount: 1100 + off * 170, kind: "water", date: date))
+        }
+        try? c.save()
+    }
+
     static func seed(_ c: ModelContext) {
+        seedLife(c)
         let existing = (try? c.fetch(FetchDescriptor<Pet>())) ?? []
         guard existing.isEmpty else { return }
         let cal = Calendar.current

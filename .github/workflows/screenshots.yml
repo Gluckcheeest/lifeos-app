@@ -64,6 +64,14 @@ jobs:
           shot matrix 17-matrix
           shot capture 18-capture
           shot tabsettings 19-tabsettings
+          shot birthdays 20-birthdays
+          shot lasttime 21-lasttime
+          shot water 22-water
+          shot steps 23-steps
+          shot wallpaper 24-wallpaper
+          shot personal 25-personal
+          shot onboarding 26-onboarding
+          shot life-cards 27-life-cards
           ls -la out
 
       - name: Publish to shots branch

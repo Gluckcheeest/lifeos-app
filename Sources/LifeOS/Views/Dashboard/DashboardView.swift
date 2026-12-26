@@ -14,6 +14,7 @@ struct DashboardView: View {
     @State private var tick = 0
     @State private var quickTitle = ""
     @AppStorage("habitShowToday") private var habitShowToday = true
+    @AppStorage("dayFormat") private var dayFormat = "list"
     @Query(filter: #Predicate<CustomHabit> { !$0.isArchived }) private var customHabits: [CustomHabit]
     @FocusState private var quickFocused: Bool
 
@@ -41,6 +42,7 @@ struct DashboardView: View {
                 habitsCard
                 moodCard
                 PetTodayCard()
+                LifeCards()
                 if !focusGoals.isEmpty { goalsSection }
                 if !activeIdeas.isEmpty { ideasSection }
                 shortcutsSection
@@ -55,7 +57,7 @@ struct DashboardView: View {
         .navigationDestination(for: Goal.self) { GoalEditView(goal: $0) }
         .navigationDestination(for: Idea.self) { IdeaEditView(idea: $0) }
         .sensoryFeedback(.success, trigger: tick)
-        .onAppear(perform: ensureAssistantExists)
+        .onAppear { ensureAssistantExists(); CarryOver.run(in: modelContext) }
     }
 
     // MARK: Шапка
@@ -359,19 +361,7 @@ struct DashboardView: View {
                 EmptyHint(systemImage: "sun.max", text: "На сегодня пусто. Добавь задачу выше — или выдохни.")
                     .card()
             } else {
-                VStack(spacing: 0) {
-                    ForEach(todayTasks) { task in
-                        TaskLine(task: task) { tick += 1 }
-                        Divider().overlay(DS.line)
-                    }
-                    ForEach(doneToday) { task in
-                        TaskLine(task: task) { tick += 1 }
-                        Divider().overlay(DS.line)
-                    }
-                }
-                .padding(.horizontal, DS.s16)
-                .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+                TodayTasksList(open: todayTasks, done: doneToday, format: DayFormat(rawValue: dayFormat) ?? .list) { tick += 1 }
             }
         }
     }

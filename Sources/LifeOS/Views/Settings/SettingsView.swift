@@ -55,6 +55,18 @@ struct SettingsView: View {
                     .sensoryFeedback(.selection, trigger: appearance)
                 }
 
+                card("Персонализация") {
+                    NavigationLink { PersonalizationView() } label: {
+                        HStack {
+                            Label("Темы, шрифт, формат дня, город", systemImage: "slider.horizontal.3")
+                                .foregroundStyle(DS.ink)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(DS.inkSoft)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 card("Нижняя панель") {
                     NavigationLink { TabBarSettingsView().warmScreen() } label: {
                         HStack {

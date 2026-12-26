@@ -74,9 +74,9 @@ enum DS {
 
     // MARK: Шрифты
 
-    static func title(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .default) }
-    static func display(_ size: CGFloat = 44) -> Font { .system(size: size, weight: .heavy, design: .rounded) }
-    static func number(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .rounded).monospacedDigit() }
+    static func title(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: AppFont.current.design ?? .default) }
+    static func display(_ size: CGFloat = 44) -> Font { .system(size: size, weight: .heavy, design: AppFont.current.design ?? .rounded) }
+    static func number(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: AppFont.current.design ?? .rounded).monospacedDigit() }
 }
 
 // MARK: - Фон

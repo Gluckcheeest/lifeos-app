@@ -6,6 +6,8 @@ struct LifeOSApp: App {
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("appearance") private var appearance = "dark"
+    @AppStorage("onboardingDone") private var onboardingDone = false
+    @AppStorage("appFont") private var appFont = "standard"
 
     var body: some Scene {
         WindowGroup {
@@ -13,6 +15,8 @@ struct LifeOSApp: App {
                 if let scene = ShotMode.scene { ShotRootView(scene: scene) } else { AdaptiveRootView() }
             }
                 .tint(DS.accent)
+                .fontDesign(AppFont(rawValue: appFont)?.design)
+                .fullScreenCover(isPresented: Binding(get: { !onboardingDone && !ShotMode.active }, set: { _ in })) { OnboardingView() }
                 .preferredColorScheme(AppearanceChoice(rawValue: appearance)?.scheme)
                 .environment(\.locale, Locale(identifier: "ru_RU"))
                 .onAppear {
@@ -69,6 +73,9 @@ enum AppModelContainer {
         Trip.self,
         CustomHabit.self,
         TaskAttachment.self,
+        Birthday.self,
+        LastTimeItem.self,
+        WaterEntry.self,
     ])
 
     /// Memoized so App Intents and the app's own `WindowGroup` share a single

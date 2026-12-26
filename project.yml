@@ -39,6 +39,8 @@ targets:
         CFBundleDisplayName: Aurova
         NSMicrophoneUsageDescription: Нужен, чтобы записывать голосовые заметки к задачам
         NSCameraUsageDescription: Нужна, чтобы сфотографировать товар или рецепт
+        NSContactsUsageDescription: Нужны, чтобы импортировать дни рождения друзей и близких
+        NSMotionUsageDescription: Нужно, чтобы показывать шаги за день и неделю
         NSLocationWhenInUseUsageDescription: Нужна, чтобы записывать маршрут прогулки с питомцем
         UIBackgroundModes:
           - location

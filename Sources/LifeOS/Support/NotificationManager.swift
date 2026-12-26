@@ -306,3 +306,66 @@ extension NotificationManager {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }
 }
+
+extension NotificationManager {
+    /// Напоминание о дне рождения: накануне в 20:00, каждый год.
+    func scheduleBirthday(_ b: Birthday) {
+        let id = "bday-\(b.id.uuidString)"
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        guard b.remind else { return }
+        let cal = Calendar.current
+        var comps = DateComponents(year: 2024, month: b.month, day: b.day) // високосный год: 29 февраля допустимо
+        guard let base = cal.date(from: comps), let eve = cal.date(byAdding: .day, value: -1, to: base) else { return }
+        comps = cal.dateComponents([.month, .day], from: eve)
+        comps.hour = 20
+        comps.minute = 0
+        let content = UNMutableNotificationContent()
+        content.title = "День рождения"
+        content.body = "Завтра день рождения: \(b.name)"
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)))
+    }
+
+    func cancelBirthday(_ b: Birthday) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["bday-\(b.id.uuidString)"])
+    }
+
+    /// «Пора повторить»: однократное напоминание, когда пройдёт N дней с последнего раза.
+    func scheduleLastTime(_ item: LastTimeItem) {
+        let id = "last-\(item.id.uuidString)"
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        guard item.remindEveryDays > 0,
+              let due = Calendar.current.date(byAdding: .day, value: item.remindEveryDays, to: item.lastDate) else { return }
+        var comps = Calendar.current.dateComponents([.year, .month, .day], from: due)
+        comps.hour = 10
+        comps.minute = 0
+        guard let fire = Calendar.current.date(from: comps), fire > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = item.title
+        content.body = "Пора повторить: прошло \(item.remindEveryDays) \(PetStore.plural(item.remindEveryDays, "день", "дня", "дней"))"
+        content.sound = .default
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+    }
+
+    func cancelLastTime(_ item: LastTimeItem) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["last-\(item.id.uuidString)"])
+    }
+
+    /// Ежедневное напоминание выпить воды (раз в N часов в окне 9:00–21:00).
+    func scheduleWaterReminders(everyHours: Int) {
+        let center = UNUserNotificationCenter.current()
+        let ids = (9...21).map { "water-\($0)" }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        guard everyHours > 0 else { return }
+        for h in stride(from: 9, through: 21, by: everyHours) {
+            let content = UNMutableNotificationContent()
+            content.title = "Пора выпить воды"
+            content.body = "Стакан воды — и дальше за дела"
+            content.sound = .default
+            let comps = DateComponents(hour: h, minute: 0)
+            center.add(UNNotificationRequest(identifier: "water-\(h)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)))
+        }
+    }
+}

@@ -100,5 +100,47 @@ struct LifeOSShortcuts: AppShortcutsProvider {
             shortTitle: "Добавить идею",
             systemImageName: "lightbulb"
         )
+        AppShortcut(
+            intent: GenerateTaskWallpaperIntent(),
+            phrases: [
+                "Обои с задачами в \(.applicationName)",
+                "Создай обои в \(.applicationName)"
+            ],
+            shortTitle: "Обои с задачами",
+            systemImageName: "iphone.gen3"
+        )
     }
 }
+
+// MARK: - Обои с задачами
+
+import UIKit
+import UniformTypeIdentifiers
+
+struct GenerateTaskWallpaperIntent: AppIntent {
+    static var title: LocalizedStringResource = "Создать обои с задачами"
+    static var description = IntentDescription("Рисует картинку с задачами на сегодня. Дальше её можно поставить на экран блокировки действием «Установить обои».")
+
+    @Parameter(title: "Свой фон", supportedContentTypes: [.image])
+    var background: IntentFile?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Создать обои с задачами, фон: \(\.$background)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+        let style = UserDefaults.standard.string(forKey: "wallpaperStyle") ?? "tasks"
+        var photo: UIImage?
+        if let data = background?.data { photo = UIImage(data: data) }
+        let titles = WallpaperRenderer.todayTitles()
+        guard let image = WallpaperRenderer.image(titles: titles, style: style, background: photo),
+              let png = image.pngData() else {
+            throw WallpaperError.failed
+        }
+        let file = IntentFile(data: png, filename: "Aurova-wallpaper.png", type: .png)
+        return .result(value: file)
+    }
+}
+
+enum WallpaperError: Error { case failed }

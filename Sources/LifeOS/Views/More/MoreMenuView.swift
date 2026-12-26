@@ -12,11 +12,11 @@ struct MoreMenuView: View {
 
     private var sections: [MenuGroup] {
         let all: [MenuGroup] = [
-            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .shopping]),
-            MenuGroup(id: "home", title: "Дом и жизнь", items: [.pets, .trips, .wishlist, .lifeAreas, .files]),
+            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .shopping, .water, .steps, .lastTime]),
+            MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .weather, .pets, .trips, .wishlist, .lifeAreas, .files]),
             MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
-            MenuGroup(id: "other", title: "Прочее", items: [.access, .settings])
+            MenuGroup(id: "other", title: "Прочее", items: [.wallpaper, .access, .settings])
         ]
         return all.map { MenuGroup(id: $0.id, title: $0.title, items: $0.items.filter { !$0.needsCRM || crmEnabled }) }
             .filter { !$0.items.isEmpty }
@@ -87,6 +87,12 @@ struct MoreMenuView: View {
             case .content: ContentPlanView().warmScreen()
             case .lectures: LecturesView().warmScreen()
             case .settings: SettingsView().warmScreen()
+            case .birthdays: BirthdaysView()
+            case .lastTime: LastTimeView()
+            case .water: WaterView()
+            case .steps: StepsView()
+            case .weather: WeatherScreen()
+            case .wallpaper: WallpaperSetupView()
             }
         }
     }
@@ -120,7 +126,7 @@ extension MoreMenuView {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings
+    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -154,6 +160,12 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .content: return "Контент-план"
         case .lectures: return "Лекции"
         case .settings: return "Настройки"
+        case .birthdays: return "Дни рождения"
+        case .lastTime: return "Последний раз"
+        case .water: return "Вода"
+        case .steps: return "Шаги"
+        case .weather: return "Погода"
+        case .wallpaper: return "Обои с задачами"
         }
     }
 
@@ -186,6 +198,12 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .content: return "Платформы и публикации"
         case .lectures: return "Как пользоваться"
         case .settings: return "Профиль и уведомления"
+        case .birthdays: return "Зодиак и напоминания"
+        case .lastTime: return "Стрижка, дантист, масло"
+        case .water: return "Баланс и напитки"
+        case .steps: return "Цель и неделя"
+        case .weather: return "Что надеть сегодня"
+        case .wallpaper: return "Экран блокировки"
         }
     }
 
@@ -218,6 +236,12 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .content: return "mic"
         case .lectures: return "play.rectangle"
         case .settings: return "gearshape"
+        case .birthdays: return "gift.fill"
+        case .lastTime: return "clock.arrow.circlepath"
+        case .water: return "drop.fill"
+        case .steps: return "figure.walk"
+        case .weather: return "cloud.sun.fill"
+        case .wallpaper: return "iphone.gen3"
         }
     }
 
@@ -250,6 +274,12 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .content: return DS.pink
         case .lectures: return DS.green
         case .settings: return DS.gray
+        case .birthdays: return DS.pink
+        case .lastTime: return DS.accent
+        case .water: return DS.blue
+        case .steps: return DS.green
+        case .weather: return DS.blue
+        case .wallpaper: return DS.purple
         }
     }
 }
