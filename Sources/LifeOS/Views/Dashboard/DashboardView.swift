@@ -32,20 +32,31 @@ struct DashboardView: View {
     private var activeIdeas: [Idea] { ideas.filter { $0.status.group == .inProgress } }
     private var habitToday: HabitDay? { days.first(where: \.isToday) }
 
+    @AppStorage("homeBlocks") private var homeBlocksRaw = ""
+
+    @ViewBuilder
+    private func homeBlockView(_ block: HomeBlock) -> some View {
+        switch block {
+        case .overdue: if !overdueTasks.isEmpty { overdueCard }
+        case .today: todaySection
+        case .habits: habitsCard
+        case .mood: moodCard
+        case .pets: PetTodayCard()
+        case .life: LifeCards()
+        case .goals: if !focusGoals.isEmpty { goalsSection }
+        case .ideas: if !activeIdeas.isEmpty { ideasSection }
+        case .shortcuts: shortcutsSection
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s24) {
                 header
                 summaryCard.appear(0)
-                if !overdueTasks.isEmpty { overdueCard }
-                todaySection
-                habitsCard
-                moodCard
-                PetTodayCard()
-                LifeCards()
-                if !focusGoals.isEmpty { goalsSection }
-                if !activeIdeas.isEmpty { ideasSection }
-                shortcutsSection
+                ForEach(HomeBlock.layout(from: homeBlocksRaw).filter(\.visible), id: \.block.id) { item in
+                    homeBlockView(item.block)
+                }
             }
             .padding(.horizontal, DS.s16)
             .padding(.bottom, 130)

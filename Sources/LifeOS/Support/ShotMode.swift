@@ -55,6 +55,8 @@ struct ShotRootView: View {
             Plan12View().warmScreen()
         case "goals-year":
             NavigationStack { GoalsListView(initialScope: .year).warmScreen() }
+        case "homeblocks":
+            NavigationStack { HomeBlocksView().warmScreen() }
         case "notes":
             NavigationStack { NotesView().warmScreen() }
         case "notes-trash":
