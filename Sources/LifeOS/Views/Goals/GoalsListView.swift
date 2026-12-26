@@ -9,6 +9,8 @@ struct GoalsListView: View {
     @State private var scope: GoalScope?
     @State private var showDone = false
 
+    init(initialScope: GoalScope? = nil) { _scope = State(initialValue: initialScope) }
+
     private var visible: [Goal] {
         goals.filter { g in
             (scope == nil || g.scope == scope) && (showDone ? g.status.group == .complete : g.status.group != .complete)
@@ -53,6 +55,8 @@ struct GoalsListView: View {
                 }
                 .scrollClipDisabled()
 
+                if scope == .year && !showDone && !visible.isEmpty { yearPace.appear(1) }
+
                 if visible.isEmpty {
                     EmptyHint(systemImage: "target", text: "Целей здесь пока нет. Нажми «+», чтобы поставить первую.").card()
                 } else {
@@ -83,6 +87,48 @@ struct GoalsListView: View {
         .navigationDestination(for: Goal.self) { GoalEditView(goal: $0) }
         .sheet(isPresented: $isPresentingNewGoal) {
             NavigationStack { GoalEditView(goal: nil) }
+        }
+    }
+
+    /// Сравнение: сколько года прошло и насколько продвинулись годовые цели.
+    private var yearPace: some View {
+        let cal = Calendar.current
+        let now = Date()
+        let start = cal.date(from: cal.dateComponents([.year], from: now)) ?? now
+        let end = cal.date(byAdding: .year, value: 1, to: start) ?? now
+        let elapsed = min(max(now.timeIntervalSince(start) / max(end.timeIntervalSince(start), 1), 0), 1)
+        let progress = visible.map(\.progress).reduce(0, +) / Double(max(visible.count, 1))
+        let daysLeft = max(0, cal.dateComponents([.day], from: now, to: end).day ?? 0)
+        let ahead = progress - elapsed
+        let verdict = ahead >= 0.03 ? "Идёшь впереди графика" : (ahead <= -0.12 ? "Пора ускориться" : "Идёшь в ритме года")
+        return VStack(alignment: .leading, spacing: DS.s12) {
+            HStack {
+                Text("ТЕМП ГОДА").font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
+                Spacer()
+                Text("осталось \(daysLeft) дн.").font(.caption).foregroundStyle(DS.inkSoft)
+            }
+            paceBar(title: "Прошло времени", value: elapsed, color: DS.gray)
+            paceBar(title: "Выполнено по целям", value: progress, color: DS.green)
+            Text(verdict).font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func paceBar(title: String, value: Double, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).font(.caption).foregroundStyle(DS.inkSoft)
+                Spacer()
+                Text("\(Int((value * 100).rounded()))%").font(DS.number(14)).foregroundStyle(DS.ink)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(DS.line)
+                    Capsule().fill(color).frame(width: max(6, geo.size.width * value))
+                }
+            }
+            .frame(height: 8)
         }
     }
 

@@ -84,6 +84,8 @@ jobs:
           shot plan12 71-plan12-dark
           shot diary 73-diary-dark
           shot notes 75-notes-dark
+          shot goals-year 78-goals-year-dark
+          shot goals-year 79-goals-year-light 0 root light
           shot notes 76-notes-light 0 root light
           shot notes-trash 77-notes-trash-dark
           shot diary 74-diary-light 0 root light

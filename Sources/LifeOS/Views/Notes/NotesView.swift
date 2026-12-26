@@ -52,7 +52,7 @@ struct NotesView: View {
         var order: [String] = []
         var map: [String: [Note]] = [:]
         for n in rest {
-            let k = sort == .title ? "" : n.createdAt.formatted(f).capitalized
+            let k = sort == .title ? "" : n.createdAt.formatted(f).prefix(1).uppercased() + n.createdAt.formatted(f).dropFirst()
             if map[k] == nil { order.append(k) }
             map[k, default: []].append(n)
         }

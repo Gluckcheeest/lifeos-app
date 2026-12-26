@@ -53,6 +53,8 @@ struct ShotRootView: View {
             OnboardingView()
         case "plan12":
             Plan12View().warmScreen()
+        case "goals-year":
+            NavigationStack { GoalsListView(initialScope: .year).warmScreen() }
         case "notes":
             NavigationStack { NotesView().warmScreen() }
         case "notes-trash":
@@ -139,6 +141,18 @@ enum ShotSeeder {
         let have = (try? c.fetch(FetchDescriptor<TaskTemplate>())) ?? []
         guard have.isEmpty else { return }
         let cal0 = Calendar.current
+        let yearGoals: [(String, Int, Int)] = [("Запустить курс и набрать 100 учеников", 5, 3), ("Открыть второй магазин", 4, 1), ("Выучить румынский до B1", 6, 2)]
+        for spec in yearGoals {
+            let g = Goal(title: spec.0, status: .inProgress, scope: .year, isFocus: spec.0.hasPrefix("Запустить"))
+            g.deadline = cal0.date(from: DateComponents(year: cal0.component(.year, from: .now), month: 12, day: 31))
+            c.insert(g)
+            for k in 0..<spec.1 {
+                let t = TaskItem(title: "Шаг \(k + 1)")
+                t.goal = g
+                if k < spec.2 { t.status = .complete }
+                c.insert(t)
+            }
+        }
         let noteSpecs: [(String, String, String, Bool, Bool)] = [
             ("План запуска курса", "Три модуля, пробный урок бесплатно, запуск в феврале.", "Бизнес-мысли", true, true),
             ("Что дало энергию на неделе", "Прогулки с собаками, утренний час без телефона.", "Саморефлексия", false, false),
