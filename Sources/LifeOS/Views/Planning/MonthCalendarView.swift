@@ -9,6 +9,8 @@ struct CalendarMonthPane: View {
     private var month: Date { cal.date(from: cal.dateComponents([.year, .month], from: anchor)) ?? anchor }
     @State private var selected = Calendar.current.startOfDay(for: .now)
     @State private var tick = 0
+    @AppStorage("appleCalendar") private var useApple = false
+    @StateObject private var apple = AppleCalendar()
 
     private var cal: Calendar { var c = Calendar.current; c.firstWeekday = 2; return c }
 
@@ -94,6 +96,25 @@ struct CalendarMonthPane: View {
                 Text(selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).prefix(1).uppercased() + selected.formatted(.dateTime.locale(DS.ru).weekday(.wide).day().month(.wide)).dropFirst())
                     .font(DS.title(18))
                     .animation(DS.Motion.tap, value: selected)
+                if useApple, !apple.items(on: selected).isEmpty {
+                    VStack(spacing: DS.s8) {
+                        ForEach(apple.items(on: selected)) { e in
+                            HStack(spacing: DS.s12) {
+                                Image(systemName: "calendar.badge.clock").foregroundStyle(DS.purple)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(e.title).font(.subheadline.weight(.semibold)).foregroundStyle(DS.ink).lineLimit(2)
+                                    Text(e.allDay ? "Весь день · \(e.calendar)" : e.start.formatted(.dateTime.locale(DS.ru).hour().minute()) + " – " + e.end.formatted(.dateTime.locale(DS.ru).hour().minute()) + " · " + e.calendar)
+                                        .font(.caption).foregroundStyle(DS.inkSoft).lineLimit(1)
+                                }
+                                Spacer()
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(GlassSurface(radius: DS.rM))
+                            .clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                        }
+                    }
+                }
                 if list.isEmpty {
                     EmptyHint(systemImage: "calendar", text: "На этот день задач нет")
                 } else {
@@ -111,6 +132,9 @@ struct CalendarMonthPane: View {
             .padding(.horizontal, DS.s16)
             .padding(.bottom, DS.s32)
         }
+        .task(id: "\(useApple)-\(month.timeIntervalSince1970)") {
+            if useApple { await apple.load(month: month) }
+        }
     }
 
     private func cell(_ d: Date) -> some View {
@@ -124,7 +148,10 @@ struct CalendarMonthPane: View {
             VStack(spacing: 3) {
                 Text("\(cal.component(.day, from: d))").font(DS.number(15))
                     .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : (ShiftSchedule.isWork(d, cal: cal) ? DS.ink : DS.pink)))
-                Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.green)).frame(width: 5, height: 5)
+                HStack(spacing: 3) {
+                    Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.green)).frame(width: 5, height: 5)
+                    if useApple, !apple.items(on: d).isEmpty { Circle().fill(isSel ? DS.onLime : DS.purple).frame(width: 5, height: 5) }
+                }
             }
             .frame(maxWidth: .infinity).frame(height: 44)
             .background {

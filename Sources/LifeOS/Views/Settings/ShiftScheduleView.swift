@@ -54,8 +54,8 @@ struct ShiftScheduleView: View {
     private var preview: some View {
         VStack(spacing: DS.s12) {
             HStack {
-                Text(month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).prefix(1).uppercased()
-                     + month.formatted(.dateTime.locale(DS.ru).month(.wide).year()).dropFirst())
+                Text(month.formatted(.dateTime.locale(DS.ru).month(.wide)).prefix(1).uppercased()
+                     + month.formatted(.dateTime.locale(DS.ru).month(.wide)).dropFirst() + " " + String(cal.component(.year, from: month)))
                     .font(DS.title(18)).foregroundStyle(DS.ink)
                 Spacer()
                 CircleIconButton(systemImage: "chevron.left") { shift(-1) }

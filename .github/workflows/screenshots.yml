@@ -71,6 +71,8 @@ jobs:
           shot weight 87-weight-light 0 root light
           shot shifts 88-shifts-dark
           shot shifts 89-shifts-light 0 root light
+          shot applecal 90-applecal-dark
+          shot calendar 91-calendar-shifts-light 0 root light
           shot steps 23-steps
           shot wallpaper 24-wallpaper
           shot personal 25-personal

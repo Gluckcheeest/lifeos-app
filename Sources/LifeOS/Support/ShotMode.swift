@@ -57,6 +57,8 @@ struct ShotRootView: View {
             Plan12View().warmScreen()
         case "goals-year":
             NavigationStack { GoalsListView(initialScope: .year).warmScreen() }
+        case "applecal":
+            NavigationStack { CalendarSyncView().warmScreen() }
         case "shifts":
             NavigationStack { ShiftScheduleView().warmScreen() }
                 .onAppear { UserDefaults.standard.set("cycle", forKey: "shiftMode"); UserDefaults.standard.set(2, forKey: "shiftWork"); UserDefaults.standard.set(2, forKey: "shiftOff") }
