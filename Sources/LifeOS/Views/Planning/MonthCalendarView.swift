@@ -32,12 +32,12 @@ struct CalendarMonthPane: View {
     /// Рабочие и выходные дни месяца (пн–пт и сб–вс) и дни без задач.
     private var dayBalance: some View {
         let all = days.compactMap { $0 }
-        let weekend = all.filter { cal.isDateInWeekend($0) }.count
-        let work = all.count - weekend
+        let work = all.filter { ShiftSchedule.isWork($0, cal: cal) }.count
+        let weekend = all.count - work
         let free = all.filter { dayTasks($0).isEmpty }.count
         let today = cal.startOfDay(for: Date())
         let inMonth = cal.isDate(today, equalTo: month, toGranularity: .month)
-        let workLeft = all.filter { !cal.isDateInWeekend($0) && $0 >= today }.count
+        let workLeft = all.filter { ShiftSchedule.isWork($0, cal: cal) && $0 >= today }.count
         return VStack(alignment: .leading, spacing: DS.s12) {
             HStack(spacing: 0) {
                 balanceCell(value: work, title: "рабочих", color: DS.blue)
@@ -123,7 +123,7 @@ struct CalendarMonthPane: View {
         } label: {
             VStack(spacing: 3) {
                 Text("\(cal.component(.day, from: d))").font(DS.number(15))
-                    .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : DS.ink))
+                    .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : (ShiftSchedule.isWork(d, cal: cal) ? DS.ink : DS.pink)))
                 Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.green)).frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity).frame(height: 44)
