@@ -40,9 +40,29 @@ enum WallpaperRenderer {
         return open.prefix(limit).map(\.title)
     }
 
+    static let layouts: [(id: String, title: String, icon: String)] = [
+        ("list", "Список", "list.bullet"),
+        ("focus", "Главное дело", "scope"),
+        ("minimal", "Минимум", "circle.dotted")
+    ]
+
+    /// Свой фон, выбранный в приложении (хранится файлом).
+    static var backgroundURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("wallpaper-bg.jpg")
+    }
+    static func savedBackground() -> UIImage? { UIImage(contentsOfFile: backgroundURL.path) }
+    static func saveBackground(_ data: Data?) {
+        if let data { try? data.write(to: backgroundURL) } else { try? FileManager.default.removeItem(at: backgroundURL) }
+    }
+
     @MainActor
-    static func image(titles: [String], style: String, background: UIImage? = nil) -> UIImage? {
-        let view = WallpaperView(titles: titles, gamma: gamma(for: style), background: background, progress: yearProgress)
+    static func image(titles: [String], style: String, background: UIImage? = nil, layout: String? = nil, showYear: Bool? = nil) -> UIImage? {
+        let d = UserDefaults.standard
+        let view = WallpaperView(titles: titles, gamma: gamma(for: style), background: background ?? savedBackground(), progress: yearProgress,
+                                 layout: layout ?? d.string(forKey: "wallpaperLayout") ?? "list",
+                                 showYear: showYear ?? (d.object(forKey: "wallpaperYear") as? Bool ?? true))
             .frame(width: 390, height: 844)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 3
@@ -55,6 +75,8 @@ struct WallpaperView: View {
     let gamma: Gamma
     var background: UIImage?
     let progress: Double
+    var layout: String = "list"
+    var showYear: Bool = true
 
     var body: some View {
         ZStack {
@@ -72,6 +94,16 @@ struct WallpaperView: View {
                 if titles.isEmpty {
                     Text("На сегодня свободно")
                         .font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                } else if layout == "focus" {
+                    Text("ГЛАВНОЕ").font(.system(size: 11, weight: .semibold)).tracking(1.2).foregroundStyle(.white.opacity(0.7)).padding(.top, 6)
+                    Text(titles[0]).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                        .lineLimit(4).minimumScaleFactor(0.7)
+                    if titles.count > 1 {
+                        Text("и ещё \(titles.count - 1) на сегодня").font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.75)).padding(.top, 4)
+                    }
+                } else if layout == "minimal" {
+                    Text("\(titles.count)").font(.system(size: 64, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                    Text(titles.count == 1 ? "дело на сегодня" : "дел на сегодня").font(.system(size: 16, weight: .medium)).foregroundStyle(.white.opacity(0.8))
                 } else {
                     ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
                         HStack(spacing: 10) {
@@ -84,7 +116,7 @@ struct WallpaperView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                VStack(alignment: .leading, spacing: 6) {
+                if showYear { VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Год").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
                         Spacer()
@@ -98,7 +130,7 @@ struct WallpaperView: View {
                     }
                     .frame(height: 5)
                 }
-                .padding(.bottom, 70)
+                .padding(.bottom, 70) } else { Spacer().frame(height: 70) }
             }
             .padding(.horizontal, 24)
         }

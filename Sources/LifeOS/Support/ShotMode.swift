@@ -47,6 +47,8 @@ struct ShotRootView: View {
             WaterView()
         case "steps":
             StepsView()
+        case "wallpaper-focus":
+            WallpaperSetupView().onAppear { UserDefaults.standard.set("focus", forKey: "wallpaperLayout") }
         case "wallpaper":
             WallpaperSetupView()
         case "personal":

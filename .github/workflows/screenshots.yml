@@ -76,6 +76,7 @@ jobs:
           shot calendar 91-calendar-shifts-light 0 root light
           shot steps 23-steps
           shot wallpaper 24-wallpaper
+          shot wallpaper-focus 93-wallpaper-focus-light 0 root light
           shot personal 25-personal
           shot onboarding 26-onboarding
           shot life-cards 27-life-cards

@@ -3,7 +3,10 @@ import SwiftUI
 /// Обои с задачами на экране блокировки: превью, стиль и пошаговая настройка автообновления.
 struct WallpaperSetupView: View {
     @AppStorage("wallpaperStyle") private var style = "tasks"
+    @AppStorage("wallpaperLayout") private var layout = "list"
+    @AppStorage("wallpaperYear") private var showYear = true
     @State private var preview: UIImage?
+    @State private var bgData: Data? = WallpaperRenderer.savedBackground().flatMap { $0.jpegData(compressionQuality: 0.8) }
     @Environment(\.openURL) private var openURL
 
     private let steps: [(String, String)] = [
@@ -56,6 +59,26 @@ struct WallpaperSetupView: View {
                 }
                 .card()
 
+                VStack(alignment: .leading, spacing: DS.s12) {
+                    Text("Раскладка").font(.system(.subheadline, weight: .semibold)).foregroundStyle(DS.ink)
+                    AuroraSegmented(selection: $layout, items: WallpaperRenderer.layouts.map { ($0.id, $0.title) })
+                    Toggle("Прогресс года внизу", isOn: $showYear).tint(DS.accent).font(.subheadline)
+                    HStack(spacing: DS.s12) {
+                        CoverPicker(data: Binding(get: { bgData }, set: { bgData = $0; WallpaperRenderer.saveBackground($0); render() })) {
+                            Label(bgData == nil ? "Свой фон из галереи" : "Заменить фон", systemImage: "photo")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(DS.ink)
+                        }
+                        if bgData != nil {
+                            Button(role: .destructive) { bgData = nil; WallpaperRenderer.saveBackground(nil); render() } label: {
+                                Label("Убрать", systemImage: "trash").font(.subheadline)
+                            }
+                        }
+                        Spacer()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
+
                 if let preview {
                     ShareLink(item: Image(uiImage: preview), preview: SharePreview("Обои Aurova", image: Image(uiImage: preview))) {
                         Label("Сохранить картинку", systemImage: "square.and.arrow.down")
@@ -103,7 +126,7 @@ struct WallpaperSetupView: View {
         }
         .warmScreen()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: style) { render() }
+        .task(id: "\(style)-\(layout)-\(showYear)") { render() }
     }
 
     private func render() {
