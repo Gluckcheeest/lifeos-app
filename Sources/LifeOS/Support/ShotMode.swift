@@ -47,6 +47,9 @@ struct ShotRootView: View {
             WaterView()
         case "steps":
             StepsView()
+        case "weekstart":
+            NavigationStack { WeekStartView().warmScreen() }
+                .onAppear { UserDefaults.standard.set(1, forKey: "weekStart") }
         case "steps-awards":
             NavigationStack { StepsAwardsView() }
         case "wallpaper-focus":

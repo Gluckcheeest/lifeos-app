@@ -12,7 +12,7 @@ struct CalendarMonthPane: View {
     @AppStorage("appleCalendar") private var useApple = false
     @StateObject private var apple = AppleCalendar()
 
-    private var cal: Calendar { var c = Calendar.current; c.firstWeekday = 2; return c }
+    private var cal: Calendar { var c = Calendar.current; c.firstWeekday = AppPrefs.firstWeekday; return c }
 
     private var days: [Date?] {
         guard let range = cal.range(of: .day, in: .month, for: month) else { return [] }
@@ -78,7 +78,7 @@ struct CalendarMonthPane: View {
                     .appear(0)
                 VStack(spacing: 10) {
                     HStack {
-                        ForEach(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], id: \.self) {
+                        ForEach(AppPrefs.weekdayLabels, id: \.self) {
                             Text($0).font(.system(.caption, weight: .semibold)).foregroundStyle(DS.inkSoft).frame(maxWidth: .infinity)
                         }
                     }

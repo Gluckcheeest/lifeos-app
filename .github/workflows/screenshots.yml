@@ -79,6 +79,8 @@ jobs:
           shot wallpaper-focus 93-wallpaper-focus-light 0 root light
           shot steps-awards 94-steps-awards-dark
           shot steps-awards 95-steps-awards-light 0 root light
+          shot weekstart 96-weekstart-light 0 root light
+          shot calendar 97-calendar-sunday-light 0 root light
           shot personal 25-personal
           shot onboarding 26-onboarding
           shot life-cards 27-life-cards

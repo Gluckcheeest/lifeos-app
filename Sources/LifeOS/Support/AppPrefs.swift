@@ -7,6 +7,20 @@ enum AppPrefs {
     static let defaultReminderKey = "defaultReminder"
     static let badgeKey = "badgeMode"
     static let soundKey = "reminderSound"
+    static let weekStartKey = "weekStart"
+
+    /// Первый день недели в календарях: 2 — понедельник, 1 — воскресенье.
+    static var firstWeekday: Int {
+        let v = UserDefaults.standard.object(forKey: weekStartKey) as? Int ?? 2
+        return v == 1 ? 1 : 2
+    }
+
+    /// Подписи дней недели в порядке, начиная с выбранного первого дня.
+    static var weekdayLabels: [String] {
+        let all = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+        let shift = firstWeekday - 1
+        return Array(all[shift...] + all[..<shift])
+    }
 
     /// Напоминание для новых задач (минуты до срока; -1 = в срок, -2 = без напоминания).
     static var defaultReminder: Int {

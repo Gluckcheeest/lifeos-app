@@ -8,7 +8,7 @@ struct ShiftScheduleView: View {
     @AppStorage("shiftAnchor") private var anchorStamp = 0.0
     @State private var month = Date()
 
-    private var cal: Calendar { var c = Calendar.current; c.firstWeekday = 2; return c }
+    private var cal: Calendar { var c = Calendar.current; c.firstWeekday = AppPrefs.firstWeekday; return c }
     private var anchorBinding: Binding<Date> {
         Binding(get: { anchorStamp > 0 ? Date(timeIntervalSince1970: anchorStamp) : Date() },
                 set: { anchorStamp = cal.startOfDay(for: $0).timeIntervalSince1970 })

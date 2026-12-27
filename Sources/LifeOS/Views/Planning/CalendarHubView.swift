@@ -54,7 +54,7 @@ struct MonthCalendarView: View {
 
 private func mondayCalendar() -> Calendar {
     var c = Calendar.current
-    c.firstWeekday = 2
+    c.firstWeekday = AppPrefs.firstWeekday
     return c
 }
 
