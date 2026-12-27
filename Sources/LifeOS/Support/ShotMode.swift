@@ -41,6 +41,8 @@ struct ShotRootView: View {
             BirthdaysView()
         case "lasttime":
             LastTimeView()
+        case "walks":
+            NavigationStack { WalksView() }
         case "weight":
             NavigationStack { WeightView().warmScreen() }
         case "water":
@@ -166,6 +168,17 @@ enum ShotSeeder {
     }
 
     static func seedLife(_ c: ModelContext) {
+        for (k, loops) in [(1, 1.0), (3, 1.6), (6, 0.7)] {
+            let w = WalkRecord()
+            w.date = Calendar.current.date(byAdding: .hour, value: -24 * k - 3, to: .now) ?? .now
+            w.minutes = 25 + k * 6; w.distance = 1800 * loops + 400 * Double(k)
+            let pts: [CLLocationCoordinate2D] = (0..<60).map { i in
+                let t = Double(i) / 59 * 2 * .pi * loops
+                return CLLocationCoordinate2D(latitude: 44.43 + 0.004 * sin(t) + 0.0006 * Double(i % 5), longitude: 26.10 + 0.006 * sin(t * 2) * 0.6 + 0.002 * cos(t))
+            }
+            w.routeData = PetRouteStore.encode(pts)
+            c.insert(w)
+        }
         for back in 0..<45 {
             let s = StepDay()
             let d = Calendar.current.date(byAdding: .day, value: -back, to: Calendar.current.startOfDay(for: .now)) ?? .now

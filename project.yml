@@ -38,6 +38,7 @@ targets:
       properties:
         CFBundleDisplayName: Aurova
         NSMicrophoneUsageDescription: Нужен, чтобы записывать голосовые заметки к задачам
+        NSSpeechRecognitionUsageDescription: Нужно, чтобы превращать надиктованные мысли и задачи в текст
         NSCameraUsageDescription: Нужна, чтобы сфотографировать товар или рецепт
         NSContactsUsageDescription: Нужны, чтобы импортировать дни рождения друзей и близких
         NSCalendarsFullAccessUsageDescription: Нужен, чтобы показывать события Календаря iPhone рядом с задачами

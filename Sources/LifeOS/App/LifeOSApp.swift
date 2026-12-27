@@ -85,6 +85,7 @@ enum AppModelContainer {
         WaterEntry.self,
         WeightEntry.self,
         StepDay.self,
+        WalkRecord.self,
         TrashedTask.self,
         TaskTemplate.self, Plan12.self, DiaryEntry.self,
     ])

@@ -57,7 +57,10 @@ enum DataExporter {
         root["books"] = all(Book.self).map { ["title": $0.title, "author": $0.author, "progress": $0.progressRaw] as [String: Any] }
         root["taskTemplates"] = all(TaskTemplate.self).map { ["title": $0.title, "notes": $0.notes, "color": $0.colorIndex, "hasTime": $0.hasTime, "time": $0.timeMinutes, "priority": $0.priority, "items": $0.subtaskTitles] as [String: Any] }
         root["plans12"] = all(Plan12.self).map { ["title": $0.title, "vision": $0.vision, "start": d($0.startDate), "tactics": $0.tactics, "checks": $0.checks, "reviews": $0.reviews] as [String: Any] }
-        root["diary"] = all(DiaryEntry.self).map { ["key": $0.dayKey, "date": d($0.date), "text": $0.text, "mood": $0.mood] as [String: Any] }
+        root["diary"] = all(DiaryEntry.self).map { ["key": $0.dayKey, "date": d($0.date), "text": $0.text, "mood": $0.mood, "photo": img($0.photo)] as [String: Any] }
+        root["walks"] = all(WalkRecord.self).map { ["date": d($0.date), "minutes": $0.minutes, "distance": $0.distance, "route": img($0.routeData)] as [String: Any] }
+        root["weights"] = all(WeightEntry.self).map { ["date": d($0.date), "kg": $0.kg, "note": $0.note] as [String: Any] }
+        root["stepDays"] = all(StepDay.self).map { ["key": $0.dayKey, "date": d($0.date), "steps": $0.steps, "distance": $0.distance] as [String: Any] }
         root["birthdays"] = all(Birthday.self).map { ["name": $0.name, "day": $0.day, "month": $0.month, "year": $0.year, "remind": $0.remind, "note": $0.note] as [String: Any] }
         root["lastTime"] = all(LastTimeItem.self).map { ["title": $0.title, "icon": $0.icon, "last": d($0.lastDate), "every": $0.remindEveryDays] as [String: Any] }
         root["water"] = all(WaterEntry.self).map { ["amount": $0.amount, "kind": $0.kind, "date": d($0.date)] as [String: Any] }

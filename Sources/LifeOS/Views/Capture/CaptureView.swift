@@ -10,6 +10,8 @@ struct CaptureView: View {
     @State private var text = ""
     @State private var result: CaptureResult?
     @FocusState private var focused: Bool
+    @StateObject private var dictation = Dictation()
+    @State private var baseText = ""
 
     struct CaptureResult {
         let title: String
@@ -60,8 +62,31 @@ struct CaptureView: View {
                         .lineLimit(5...14)
                         .focused($focused)
                         .font(.body)
-                    if !lines.isEmpty {
-                        Text("Пунктов: \(lines.count)").font(.caption).foregroundStyle(DS.inkSoft)
+                    HStack(spacing: DS.s12) {
+                        Button {
+                            if !dictation.isRecording { baseText = text }
+                            dictation.toggle()
+                        } label: {
+                            Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(dictation.isRecording ? .white : DS.ink)
+                                .frame(width: 44, height: 44)
+                                .background(dictation.isRecording ? DS.red : DS.surfaceHigh, in: Circle())
+                                .symbolEffect(.pulse, isActive: dictation.isRecording)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(dictation.isRecording ? "Остановить диктовку" : "Надиктовать")
+                        VStack(alignment: .leading, spacing: 2) {
+                            if dictation.isRecording {
+                                Text("Слушаю… скажи «следующий пункт» для новой строки").font(.caption).foregroundStyle(DS.inkSoft)
+                            } else if let message = dictation.message {
+                                Text(message).font(.caption).foregroundStyle(DS.red)
+                            }
+                            if !lines.isEmpty {
+                                Text("Пунктов: \(lines.count)").font(.caption).foregroundStyle(DS.inkSoft)
+                            }
+                        }
+                        Spacer(minLength: 0)
                     }
                     HStack(spacing: 8) {
                         action("В задачи", "checkmark.circle") { addTasks() }
@@ -78,6 +103,12 @@ struct CaptureView: View {
             .padding(.bottom, 120)
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: dictation.transcript) { _, new in
+            if new.isEmpty { text = baseText; return }
+            let sep = baseText.isEmpty || baseText.hasSuffix("\n") ? "" : "\n"
+            text = baseText + sep + new
+        }
+        .onDisappear { dictation.stop() }
     }
 
     private func prompt(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {

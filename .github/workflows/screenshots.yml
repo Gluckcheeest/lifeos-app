@@ -83,6 +83,8 @@ jobs:
           shot calendar 97-calendar-sunday-light 0 root light
           shot reschedule 98-reschedule-light 0 root light
           shot habitstats 99-habitstats-light 0 root light
+          shot walks 100-walks-light 0 root light
+          shot capture 101-capture-voice-light 0 root light
           shot personal 25-personal
           shot onboarding 26-onboarding
           shot life-cards 27-life-cards

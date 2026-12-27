@@ -85,8 +85,36 @@ enum DataImporter {
         for e in rows("diary") where !diaryKeys.contains(str(e["key"])) && !str(e["key"]).isEmpty {
             let entry = DiaryEntry()
             entry.dayKey = str(e["key"]); entry.date = date(e["date"]) ?? Date()
-            entry.text = str(e["text"]); entry.mood = int(e["mood"])
+            entry.text = str(e["text"]); entry.mood = int(e["mood"]); entry.photo = img(e["photo"])
             add(entry)
+        }
+        // Фото к уже существующим дням, у которых своего фото ещё нет.
+        for e in rows("diary") {
+            guard let photo = img(e["photo"]), !str(e["key"]).isEmpty,
+                  let old = existing(DiaryEntry.self).first(where: { $0.dayKey == str(e["key"]) }),
+                  old.photo == nil else { continue }
+            old.photo = photo
+        }
+        let weightKeys = Set(existing(WeightEntry.self).map { "\(Int($0.date.timeIntervalSince1970))|\($0.kg)" })
+        for w in rows("weights") {
+            guard let when = date(w["date"]), !weightKeys.contains("\(Int(when.timeIntervalSince1970))|\(dbl(w["kg"]))") else { continue }
+            let entry = WeightEntry()
+            entry.date = when; entry.kg = dbl(w["kg"]); entry.note = str(w["note"])
+            add(entry)
+        }
+        let walkKeys = Set(existing(WalkRecord.self).map { Int($0.date.timeIntervalSince1970) })
+        for w in rows("walks") {
+            guard let when = date(w["date"]), !walkKeys.contains(Int(when.timeIntervalSince1970)) else { continue }
+            let walk = WalkRecord()
+            walk.date = when; walk.minutes = int(w["minutes"]); walk.distance = dbl(w["distance"]); walk.routeData = img(w["route"])
+            add(walk)
+        }
+        let stepKeys = Set(existing(StepDay.self).map(\.dayKey))
+        for s in rows("stepDays") where !stepKeys.contains(str(s["key"])) && !str(s["key"]).isEmpty {
+            let day = StepDay()
+            day.dayKey = str(s["key"]); day.date = date(s["date"]) ?? Date()
+            day.steps = int(s["steps"]); day.distance = dbl(s["distance"])
+            add(day)
         }
         let templateTitles = Set(existing(TaskTemplate.self).map(\.title))
         for t in rows("taskTemplates") where !templateTitles.contains(str(t["title"])) {

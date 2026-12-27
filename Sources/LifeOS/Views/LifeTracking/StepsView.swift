@@ -112,6 +112,22 @@ struct StepsView: View {
                         .card()
                     }
                     .buttonStyle(PressStyle())
+
+                    NavigationLink {
+                        WalksView()
+                    } label: {
+                        HStack(spacing: DS.s12) {
+                            Image(systemName: "map").font(.title3).foregroundStyle(DS.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Прогулки").font(.system(.body, weight: .semibold)).foregroundStyle(DS.ink)
+                                Text("Запись маршрута на карте").font(.caption).foregroundStyle(DS.inkSoft)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.inkSoft)
+                        }
+                        .card()
+                    }
+                    .buttonStyle(PressStyle())
                 }
 
                 Stepper("Цель: \(goal)", value: $goal, in: 3000...30000, step: 500)
