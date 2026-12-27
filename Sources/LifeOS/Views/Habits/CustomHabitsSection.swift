@@ -94,6 +94,7 @@ private struct CustomHabitRow: View {
     @Bindable var habit: CustomHabit
     let date: Date
     @Environment(\.modelContext) private var modelContext
+    @State private var showStats = false
 
     var body: some View {
         HStack(spacing: DS.s12) {
@@ -113,6 +114,8 @@ private struct CustomHabitRow: View {
                     Text(habit.quote).font(.caption).foregroundStyle(DS.inkSoft).lineLimit(1)
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { showStats = true }
             Spacer(minLength: 0)
             Button {
                 withAnimation(DS.Motion.tap) { habit.toggle(on: date) }
@@ -129,7 +132,9 @@ private struct CustomHabitRow: View {
             .accessibilityLabel(habit.isDone(on: date) ? "Снять отметку" : "Отметить")
         }
         .padding(.vertical, 6)
+        .sheet(isPresented: $showStats) { HabitStatsView(habit: habit) }
         .contextMenu {
+            Button { showStats = true } label: { Label("Статистика", systemImage: "chart.bar") }
             Button {
                 habit.isArchived = true
                 try? modelContext.save()

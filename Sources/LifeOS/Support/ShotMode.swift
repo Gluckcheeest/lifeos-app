@@ -47,6 +47,8 @@ struct ShotRootView: View {
             WaterView()
         case "steps":
             StepsView()
+        case "habitstats":
+            HabitStatsView(habit: ShotSeeder.statsHabit())
         case "reschedule":
             RescheduleSheet(task: TaskItem(title: "Позвонить в сервис", date: .now)) {}
         case "weekstart":
@@ -119,6 +121,16 @@ struct ShotRootView: View {
 
 @MainActor
 enum ShotSeeder {
+    /// Привычка с историей отметок для скриншота статистики.
+    static func statsHabit() -> CustomHabit {
+        let h = CustomHabit(title: "Читать 20 минут", icon: "book.fill", quote: "Каждый день по чуть-чуть")
+        let cal = Calendar.current
+        for off in 0..<100 where (off * 7 + off / 3) % 4 != 0 {
+            if let d = cal.date(byAdding: .day, value: -off, to: .now) { h.toggle(on: d) }
+        }
+        return h
+    }
+
     /// Нарисованное «фото» для скриншотов: закат над холмами.
     static func samplePhoto() -> Data? {
         let size = CGSize(width: 900, height: 600)
