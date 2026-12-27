@@ -41,6 +41,7 @@ targets:
         NSCameraUsageDescription: Нужна, чтобы сфотографировать товар или рецепт
         NSContactsUsageDescription: Нужны, чтобы импортировать дни рождения друзей и близких
         NSCalendarsFullAccessUsageDescription: Нужен, чтобы показывать события Календаря iPhone рядом с задачами
+        NSRemindersFullAccessUsageDescription: Нужен, чтобы показать дела из Напоминаний iPhone и перенести их в задачи
         NSMotionUsageDescription: Нужно, чтобы показывать шаги за день и неделю
         NSLocationWhenInUseUsageDescription: Нужна, чтобы записывать маршрут прогулки с питомцем
         UIBackgroundModes:

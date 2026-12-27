@@ -57,6 +57,8 @@ struct ShotRootView: View {
             Plan12View().warmScreen()
         case "goals-year":
             NavigationStack { GoalsListView(initialScope: .year).warmScreen() }
+        case "reminders":
+            NavigationStack { RemindersImportView().warmScreen() }
         case "applecal":
             NavigationStack { CalendarSyncView().warmScreen() }
         case "shifts":

@@ -48,3 +48,46 @@ final class AppleCalendar: ObservableObject {
 
     func items(on day: Date) -> [Item] { byDay[DiaryEntry.key(for: day)] ?? [] }
 }
+
+/// Чтение невыполненных дел из «Напоминаний» iOS (только чтение).
+@MainActor
+final class AppleReminders: ObservableObject {
+    struct Item: Identifiable {
+        let id: String
+        let title: String
+        let due: Date?
+        let list: String
+        let notes: String
+    }
+
+    @Published private(set) var items: [Item] = []
+    @Published private(set) var loaded = false
+    private let store = EKEventStore()
+
+    var hasAccess: Bool { EKEventStore.authorizationStatus(for: .reminder) == .fullAccess }
+
+    func requestAccess() async -> Bool {
+        (try? await store.requestFullAccessToReminders()) ?? false
+    }
+
+    func load() async {
+        guard hasAccess else { items = []; loaded = true; return }
+        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
+        let result: [Item] = await withCheckedContinuation { cont in
+            store.fetchReminders(matching: predicate) { reminders in
+                let mapped = (reminders ?? []).map { r in
+                    Item(id: r.calendarItemIdentifier, title: r.title ?? "Без названия",
+                         due: r.dueDateComponents.flatMap { Calendar.current.date(from: $0) },
+                         list: r.calendar?.title ?? "", notes: r.notes ?? "")
+                }
+                cont.resume(returning: mapped)
+            }
+        }
+        items = result.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+        loaded = true
+    }
+
+    func items(on day: Date) -> [Item] {
+        items.filter { $0.due.map { Calendar.current.isDate($0, inSameDayAs: day) } == true }
+    }
+}

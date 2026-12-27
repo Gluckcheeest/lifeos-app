@@ -72,6 +72,7 @@ jobs:
           shot shifts 88-shifts-dark
           shot shifts 89-shifts-light 0 root light
           shot applecal 90-applecal-dark
+          shot reminders 92-reminders-light 0 root light
           shot calendar 91-calendar-shifts-light 0 root light
           shot steps 23-steps
           shot wallpaper 24-wallpaper
