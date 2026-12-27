@@ -80,6 +80,7 @@ struct RootTabView: View {
             ForEach(tabs) { tab in
                 NavigationStack {
                     content(for: tab)
+                        .safeAreaPadding(.bottom, 96)
                         .background(NavRootProbe { atRoot[tab] = $0 })
                 }
                 .opacity(selection == tab ? 1 : 0)

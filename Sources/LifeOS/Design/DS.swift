@@ -29,10 +29,10 @@ enum DS {
     /// Тёмная карточка с главным ответом экрана: одинаковая в обеих темах.
     static let night = dynamic(light: 0x1C1C1F, dark: 0x232327)
     static let accent = dynamic(light: 0xE0592A, dark: 0xFF7A45)
-    /// Кислотно-лаймовый акцент: только для активного (фильтр, главная кнопка, статус «в работе»).
-    static let lime = Color(red: 0.80, green: 0.92, blue: 0.36)
+    /// Активное состояние (исторически «lime»): теперь монохромное, ink на фоне. Было: только для активного (фильтр, главная кнопка, статус «в работе»).
+    static let lime = dynamic(light: 0x161618, dark: 0xF5F5F6)
     /// Текст на лайме.
-    static let onLime = Color(red: 0.09, green: 0.10, blue: 0.05)
+    static let onLime = dynamic(light: 0xFFFFFF, dark: 0x161618)
 
     static let green = dynamic(light: 0x5E9A6B, dark: 0x79B787)
     static let blue = dynamic(light: 0x5A84B3, dark: 0x7FA6D2)

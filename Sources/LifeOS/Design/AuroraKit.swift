@@ -171,7 +171,7 @@ struct FlightOverlay: View {
         ZStack {
             if visible {
                 HStack(spacing: 8) {
-                    Image(systemName: center.icon).font(.system(size: 15, weight: .bold)).foregroundStyle(DS.lime)
+                    Image(systemName: center.icon).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                     Text(center.title).font(.system(.subheadline, weight: .semibold))
                 }
                 .foregroundStyle(.white)
@@ -246,7 +246,7 @@ struct GlassOrb: View {
                     Rectangle()
                         .fill(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.28)], startPoint: .top, endPoint: .bottom))
                         .frame(height: g.size.height * level)
-                        .overlay(alignment: .top) { Rectangle().fill(DS.lime.opacity(level > 0 ? 0.95 : 0)).frame(height: 2) }
+                        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(level > 0 ? 0.95 : 0)).frame(height: 2) }
                         .animation(.spring(duration: 0.7, bounce: 0.2), value: level)
                 }
             }
