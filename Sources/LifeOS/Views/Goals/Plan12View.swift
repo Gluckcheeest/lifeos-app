@@ -8,7 +8,6 @@ struct Plan12View: View {
     @State private var editing = false
     @State private var week = 1
     @State private var picked = false
-    @State private var confirmDelete = false
 
     var body: some View {
         ScrollView {

@@ -261,7 +261,7 @@ struct GlassOrb: View {
             .clipShape(Circle())
             Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .clear], center: UnitPoint(x: 0.28, y: 0.22), startRadius: 1, endRadius: 30))
             Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1.2)
-            Text("\(Int(level * 100))%")
+            Text("\(Int((level * 100).rounded()))%")
                 .font(DS.number(14)).foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 .contentTransition(.numericText(value: level))
