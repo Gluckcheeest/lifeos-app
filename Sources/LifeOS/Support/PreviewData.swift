@@ -42,6 +42,7 @@ enum PreviewData {
         Birthday.self,
         LastTimeItem.self,
         WaterEntry.self,
+        WeightEntry.self,
         TrashedTask.self,
         TaskTemplate.self, Plan12.self, DiaryEntry.self,
         ])

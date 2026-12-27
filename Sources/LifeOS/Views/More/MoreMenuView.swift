@@ -13,7 +13,7 @@ struct MoreMenuView: View {
     private var sections: [MenuGroup] {
         let all: [MenuGroup] = [
             MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .diary]),
-            MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .steps, .lastTime, .weather]),
+            MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .weight, .steps, .lastTime, .weather]),
             MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .pets, .shopping, .trips, .wishlist, .lifeAreas, .files]),
             MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .plan12, .yearReview, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
@@ -90,6 +90,7 @@ struct MoreMenuView: View {
             case .settings: SettingsView().warmScreen()
             case .birthdays: BirthdaysView()
             case .lastTime: LastTimeView()
+            case .weight: WeightView().warmScreen()
             case .water: WaterView()
             case .steps: StepsView()
             case .weather: WeatherScreen()
@@ -134,7 +135,7 @@ extension MoreMenuView {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper, plan12, diary, yearReview
+    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper, plan12, diary, yearReview, weight
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -171,6 +172,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .birthdays: return "Дни рождения"
         case .lastTime: return "Последний раз"
         case .water: return "Вода"
+        case .weight: return "Вес"
         case .steps: return "Шаги"
         case .weather: return "Погода"
         case .wallpaper: return "Обои с задачами"
@@ -212,6 +214,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .birthdays: return "Зодиак и напоминания"
         case .lastTime: return "Стрижка, дантист, масло"
         case .water: return "Баланс и напитки"
+        case .weight: return "Динамика и цель"
         case .steps: return "Цель и неделя"
         case .weather: return "Что надеть сегодня"
         case .wallpaper: return "Экран блокировки"
@@ -253,6 +256,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .birthdays: return "gift.fill"
         case .lastTime: return "clock.arrow.circlepath"
         case .water: return "drop.fill"
+        case .weight: return "scalemass.fill"
         case .steps: return "figure.walk"
         case .weather: return "cloud.sun.fill"
         case .wallpaper: return "iphone.gen3"
@@ -294,6 +298,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .birthdays: return DS.pink
         case .lastTime: return DS.accent
         case .water: return DS.blue
+        case .weight: return DS.green
         case .steps: return DS.green
         case .weather: return DS.blue
         case .wallpaper: return DS.purple

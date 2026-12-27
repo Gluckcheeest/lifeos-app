@@ -41,6 +41,8 @@ struct ShotRootView: View {
             BirthdaysView()
         case "lasttime":
             LastTimeView()
+        case "weight":
+            NavigationStack { WeightView().warmScreen() }
         case "water":
             WaterView()
         case "steps":
@@ -136,6 +138,12 @@ enum ShotSeeder {
     }
 
     static func seedLife(_ c: ModelContext) {
+        for back in stride(from: 40, through: 0, by: -3) {
+            let w = WeightEntry()
+            w.date = Calendar.current.date(byAdding: .day, value: -back, to: .now) ?? .now
+            w.kg = 84.6 - Double(40 - back) * 0.09 + [0.3, -0.2, 0.1, -0.1][back % 4]
+            c.insert(w)
+        }
         let have = (try? c.fetch(FetchDescriptor<Birthday>())) ?? []
         guard have.isEmpty else { return }
         let cal = Calendar.current

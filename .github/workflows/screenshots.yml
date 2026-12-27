@@ -67,6 +67,8 @@ jobs:
           shot birthdays 20-birthdays
           shot lasttime 21-lasttime
           shot water 22-water
+          shot weight 86-weight-dark
+          shot weight 87-weight-light 0 root light
           shot steps 23-steps
           shot wallpaper 24-wallpaper
           shot personal 25-personal

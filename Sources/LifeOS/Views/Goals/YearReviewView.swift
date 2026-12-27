@@ -109,7 +109,7 @@ struct YearReviewView: View {
                 if let score = sec.score {
                     Text("баланс \(score)/10").font(.caption.weight(.semibold)).foregroundStyle(DS.inkSoft)
                 }
-                Text("\(Int((sec.progress * 100).rounded()))%").font(DS.number(20)).foregroundStyle(DS.lime)
+                Text("\(Int((sec.progress * 100).rounded()))%").font(DS.number(20)).foregroundStyle(DS.ink)
             }
             ProgressView(value: sec.progress).tint(DS.lime)
             if !sec.focus.isEmpty {
