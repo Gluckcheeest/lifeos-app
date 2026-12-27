@@ -47,6 +47,8 @@ struct ShotRootView: View {
             WaterView()
         case "steps":
             StepsView()
+        case "steps-awards":
+            NavigationStack { StepsAwardsView() }
         case "wallpaper-focus":
             WallpaperSetupView().onAppear { UserDefaults.standard.set("focus", forKey: "wallpaperLayout") }
         case "wallpaper":
@@ -147,6 +149,14 @@ enum ShotSeeder {
     }
 
     static func seedLife(_ c: ModelContext) {
+        for back in 0..<45 {
+            let s = StepDay()
+            let d = Calendar.current.date(byAdding: .day, value: -back, to: Calendar.current.startOfDay(for: .now)) ?? .now
+            s.date = d; s.dayKey = DiaryEntry.key(for: d)
+            s.steps = back == 20 ? 21_400 : [11_200, 12_400, 9_300, 10_800, 13_100, 10_200, 8_700][back % 7]
+            s.distance = Double(s.steps) * 0.74
+            c.insert(s)
+        }
         for back in stride(from: 40, through: 0, by: -3) {
             let w = WeightEntry()
             w.date = Calendar.current.date(byAdding: .day, value: -back, to: .now) ?? .now

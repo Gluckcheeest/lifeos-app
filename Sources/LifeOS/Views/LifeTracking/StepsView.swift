@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreMotion
+import SwiftData
 
 @MainActor
 final class StepsStore: ObservableObject {
@@ -46,6 +47,8 @@ final class StepsStore: ObservableObject {
 struct StepsView: View {
     @AppStorage("stepsGoal") private var goal = 10000
     @StateObject private var store = StepsStore()
+    @Environment(\.modelContext) private var modelContext
+    @Query private var history: [StepDay]
 
     private var today: Int { store.days.last?.steps ?? 0 }
     private var distanceKm: Double { (store.days.last?.distance ?? 0) / 1000 }
@@ -93,6 +96,22 @@ struct StepsView: View {
 
                     SectionHeader("Неделя")
                     weekChart.card()
+
+                    NavigationLink {
+                        StepsAwardsView()
+                    } label: {
+                        HStack(spacing: DS.s12) {
+                            Image(systemName: "rosette").font(.title3).foregroundStyle(DS.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Награды и рекорды").font(.system(.body, weight: .semibold)).foregroundStyle(DS.ink)
+                                Text("Серии, километры, лучший день").font(.caption).foregroundStyle(DS.inkSoft)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.inkSoft)
+                        }
+                        .card()
+                    }
+                    .buttonStyle(PressStyle())
                 }
 
                 Stepper("Цель: \(goal)", value: $goal, in: 3000...30000, step: 500)
@@ -104,7 +123,24 @@ struct StepsView: View {
         }
         .warmScreen()
         .toolbar(.hidden, for: .navigationBar)
-        .task { await store.load() }
+        .task {
+            await store.load()
+            record(store.days)
+        }
+    }
+
+    /// Копит итоги дней, чтобы награды считались по всей истории, а не только за неделю.
+    private func record(_ days: [StepsStore.Day]) {
+        for day in days where day.steps > 0 {
+            let key = DiaryEntry.key(for: day.id)
+            if let existing = history.first(where: { $0.dayKey == key }) {
+                if day.steps > existing.steps { existing.steps = day.steps; existing.distance = day.distance }
+            } else {
+                let row = StepDay()
+                row.dayKey = key; row.date = day.id; row.steps = day.steps; row.distance = day.distance
+                modelContext.insert(row)
+            }
+        }
     }
 
     private func stat(_ title: String, _ value: String, _ icon: String) -> some View {
