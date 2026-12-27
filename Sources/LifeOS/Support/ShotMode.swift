@@ -61,6 +61,8 @@ struct ShotRootView: View {
             NavigationStack { NotesView().warmScreen() }
         case "notes-trash":
             NavigationStack { NotesTrashView().warmScreen() }
+        case "yearreview":
+            NavigationStack { YearReviewView().warmScreen() }
         case "diary":
             DiaryView().warmScreen()
         case "settings":
@@ -166,8 +168,13 @@ enum ShotSeeder {
         guard have.isEmpty else { return }
         let cal0 = Calendar.current
         let yearGoals: [(String, Int, Int)] = [("Запустить курс и набрать 100 учеников", 5, 3), ("Открыть второй магазин", 4, 1), ("Выучить румынский до B1", 6, 2)]
+        let careerArea = LifeArea(name: "Карьера", score: 7); careerArea.focus = "Курс и запуск платформы"
+        let moneyArea = LifeArea(name: "Финансы", score: 6)
+        let growthArea = LifeArea(name: "Развитие", score: 5)
+        [careerArea, moneyArea, growthArea].forEach { c.insert($0) }
         for spec in yearGoals {
             let g = Goal(title: spec.0, status: .inProgress, scope: .year, isFocus: spec.0.hasPrefix("Запустить"))
+            g.lifeArea = spec.0.hasPrefix("Запустить") ? careerArea : (spec.0.hasPrefix("Открыть") ? moneyArea : growthArea)
             g.deadline = cal0.date(from: DateComponents(year: cal0.component(.year, from: .now), month: 12, day: 31))
             c.insert(g)
             for k in 0..<spec.1 {
