@@ -64,7 +64,7 @@ struct GlobalSearchView: View {
                 .padding(14)
                 .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: DS.rM, style: .continuous)
-                    .strokeBorder(focused ? AnyShapeStyle(DS.accentGradient) : AnyShapeStyle(DS.line), lineWidth: focused ? 1.5 : 0.5))
+                    .strokeBorder(focused ? DS.ink.opacity(0.55) : DS.line, lineWidth: focused ? 1.2 : 0.6))
                 .animation(DS.Motion.tap, value: focused)
 
                 if q.isEmpty {

@@ -56,7 +56,7 @@ struct MoodOption: Identifiable, Hashable {
         .init(name: "РЕШИМОСТЬ", emoji: "🔥", group: .focus),
         .init(name: "ЯСНОСТЬ", emoji: "💡", group: .focus),
         .init(name: "ТВОРЧЕСТВО", emoji: "🎨", group: .focus),
-        .init(name: "РАССЕЯННОСТЬ", emoji: "🌫️", group: .neutral),
+        .init(name: "РАССЕЯННОСТЬ", emoji: "😶", group: .neutral),
         .init(name: "РАЗДУМЬЯ", emoji: "🤔", group: .neutral),
         .init(name: "НОСТАЛЬГИЯ", emoji: "🍂", group: .neutral),
         .init(name: "НЕОПРЕДЕЛЁННОСТЬ", emoji: "🌀", group: .neutral),

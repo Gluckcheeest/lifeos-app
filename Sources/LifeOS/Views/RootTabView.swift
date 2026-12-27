@@ -69,6 +69,8 @@ enum AppTab: String, CaseIterable, Identifiable {
 struct RootTabView: View {
     @State private var selection: AppTab = AppTab(rawValue: UserDefaults.standard.string(forKey: "shotApp") ?? "") ?? .today
     @State private var quickAdd: QuickAdd?
+    /// Какие вкладки сейчас на корневом экране (на вложенных панель и «+» прячутся).
+    @State private var atRoot: [AppTab: Bool] = [:]
     @AppStorage(AppTab.storageKey) private var barRaw = AppTab.defaultRaw
 
     private var tabs: [AppTab] { AppTab.parse(barRaw) }
@@ -78,22 +80,29 @@ struct RootTabView: View {
             ForEach(tabs) { tab in
                 NavigationStack {
                     content(for: tab)
+                        .background(NavRootProbe { atRoot[tab] = $0 })
                 }
                 .opacity(selection == tab ? 1 : 0)
                 .allowsHitTesting(selection == tab)
                 .accessibilityHidden(selection != tab)
             }
 
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
-                .frame(height: 150)
+            let showChrome = atRoot[selection] ?? true
+            LinearGradient(colors: [DS.bg.opacity(0), DS.bg.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 130)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
+                .opacity(showChrome ? 1 : 0)
 
             quickAddButton
+                .opacity(showChrome ? 1 : 0)
+                .scaleEffect(showChrome ? 1 : 0.8)
+                .allowsHitTesting(showChrome)
             TabBar(selection: $selection, tabs: tabs)
+                .offset(y: showChrome ? 0 : 120)
+                .opacity(showChrome ? 1 : 0)
+                .allowsHitTesting(showChrome)
             FlightOverlay()
         }
         .sheet(item: $quickAdd) { kind in
@@ -106,6 +115,7 @@ struct RootTabView: View {
             }
         }
         .background(WarmBackground())
+        .animation(.spring(duration: 0.38, bounce: 0.05), value: atRoot[selection] ?? true)
         .tint(DS.accent)
         .onChange(of: barRaw) { _, _ in
             if !tabs.contains(selection) { selection = tabs.first ?? .today }
@@ -119,17 +129,16 @@ struct RootTabView: View {
             Button { quickAdd = .achievement } label: { Label("Достижение", systemImage: "star") }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(DS.onLime)
-                .frame(width: 56, height: 56)
-                .background(DS.lime, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                .shadow(color: DS.lime.opacity(0.45), radius: 16, y: 6)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(DS.ink)
+                .frame(width: 58, height: 58)
+                .contentShape(Circle())
         }
+        .controlGlass(Circle())
         .sensoryFeedback(.impact(weight: .medium), trigger: quickAdd)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .padding(.trailing, DS.s16)
-        .padding(.bottom, 92)
+        .padding(.bottom, 94)
         .accessibilityLabel("Быстро добавить")
     }
 
@@ -158,31 +167,15 @@ private struct TabBar: View {
     @Binding var selection: AppTab
     let tabs: [AppTab]
     @Namespace private var ns
-    @Environment(\.colorScheme) private var scheme
-
-    private var rimColors: [Color] {
-        let top: Double = scheme == .dark ? 0.3 : 0.95
-        return [Color.white.opacity(top), Color.white.opacity(0.05)]
-    }
-    private var tintFill: Color {
-        scheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.5)
-    }
-    private var shadowColor: Color {
-        Color.black.opacity(scheme == .dark ? 0.5 : 0.14)
-    }
 
     var body: some View {
-        let rim = LinearGradient(colors: rimColors, startPoint: .top, endPoint: .bottom)
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(tabs) { tab in
                 tabButton(tab)
             }
         }
-        .padding(6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .background(tintFill, in: Capsule())
-        .overlay(Capsule().strokeBorder(rim, lineWidth: 1))
-        .shadow(color: shadowColor, radius: 22, y: 10)
+        .padding(5)
+        .controlGlass(Capsule(), interactive: false)
         .padding(.horizontal, DS.s16)
         .padding(.bottom, 6)
         .sensoryFeedback(.selection, trigger: selection)
@@ -191,7 +184,7 @@ private struct TabBar: View {
     private func tabButton(_ tab: AppTab) -> some View {
         let isOn = selection == tab
         return Button {
-            withAnimation(.spring(duration: 0.45, bounce: 0.28)) { selection = tab }
+            withAnimation(.spring(duration: 0.4, bounce: 0.12)) { selection = tab }
         } label: {
             tabLabel(tab, isOn: isOn)
         }
@@ -206,25 +199,58 @@ private struct TabBar: View {
                 .symbolEffect(.bounce, value: isOn)
             if isOn {
                 Text(tab.title)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .fixedSize()
                     .transition(.blurReplace)
             }
         }
-        .foregroundStyle(isOn ? Color.white : DS.inkSoft)
+        .foregroundStyle(isOn ? DS.bg : DS.inkSoft)
         .padding(.horizontal, isOn ? 14 : 8)
         .frame(height: 46)
         .frame(maxWidth: isOn ? nil : .infinity)
         .layoutPriority(isOn ? 1 : 0)
         .background {
             if isOn {
-                Capsule().fill(DS.accentGradient)
-                    .shadow(color: DS.accent.opacity(0.5), radius: 12, y: 4)
+                Capsule().fill(DS.ink)
                     .matchedGeometryEffect(id: "pill", in: ns)
             }
         }
         .contentShape(Capsule())
+    }
+}
+
+/// Узнаёт, стоит ли вкладка на корневом экране: при переходе вглубь корень пропадает из виду,
+/// при возврате появляется. Так панель и «+» прячутся на вложенных экранах.
+struct NavRootProbe: UIViewControllerRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Probe {
+        let vc = Probe()
+        vc.onChange = onChange
+        return vc
+    }
+
+    func updateUIViewController(_ vc: Probe, context: Context) { vc.onChange = onChange }
+
+    final class Probe: UIViewController {
+        var onChange: ((Bool) -> Void)?
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            report()
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            report()
+        }
+
+        private func report() {
+            let depth = navigationController?.viewControllers.count ?? 1
+            let notify = onChange
+            DispatchQueue.main.async { notify?(depth <= 1) }
+        }
     }
 }
 

@@ -20,15 +20,17 @@ enum DS {
         })
     }
 
-    static let bg = dynamic(light: 0xF5EFE6, dark: 0x0C0A12)
-    static let surface = dynamic(light: 0xFFFBF5, dark: 0x17142A)
-    static let surfaceHigh = dynamic(light: 0xEFE7DA, dark: 0x252140)
-    static let line = dynamic(light: 0xE4DACB, dark: 0x2B2744)
-    static let ink = dynamic(light: 0x2B241E, dark: 0xF6F2FC)
-    static let inkSoft = dynamic(light: 0x8C8073, dark: 0xA79FBA)
-    static let accent = dynamic(light: 0xD2662C, dark: 0xFF8A40)
+    static let bg = dynamic(light: 0xF4F3F0, dark: 0x0E0E10)
+    static let surface = dynamic(light: 0xFFFFFF, dark: 0x1A1A1D)
+    static let surfaceHigh = dynamic(light: 0xECEBE7, dark: 0x27272B)
+    static let line = dynamic(light: 0xE5E3DE, dark: 0x2F2F34)
+    static let ink = dynamic(light: 0x161618, dark: 0xF5F5F6)
+    static let inkSoft = dynamic(light: 0x6B6964, dark: 0xA3A3AA)
+    /// Тёмная карточка с главным ответом экрана: одинаковая в обеих темах.
+    static let night = dynamic(light: 0x1C1C1F, dark: 0x232327)
+    static let accent = dynamic(light: 0xE0592A, dark: 0xFF7A45)
     /// Кислотно-лаймовый акцент: только для активного (фильтр, главная кнопка, статус «в работе»).
-    static let lime = Color(red: 0.85, green: 0.95, blue: 0.29)
+    static let lime = Color(red: 0.80, green: 0.92, blue: 0.36)
     /// Текст на лайме.
     static let onLime = Color(red: 0.09, green: 0.10, blue: 0.05)
 
@@ -42,10 +44,10 @@ enum DS {
     static let pink = dynamic(light: 0xC77A93, dark: 0xDE97AE)
 
     static let accentGradient = LinearGradient(
-        colors: [Color(red: 1.0, green: 0.55, blue: 0.25), Color(red: 0.93, green: 0.30, blue: 0.40)],
+        colors: [Color(red: 1.0, green: 0.52, blue: 0.28), Color(red: 0.94, green: 0.38, blue: 0.22)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
     static let coolGradient = LinearGradient(
-        colors: [Color(red: 0.36, green: 0.55, blue: 1.0), Color(red: 0.62, green: 0.40, blue: 0.95)],
+        colors: [Color(red: 0.34, green: 0.52, blue: 0.95), Color(red: 0.42, green: 0.64, blue: 0.98)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
     static let greenGradient = LinearGradient(
         colors: [Color(red: 0.30, green: 0.80, blue: 0.55), Color(red: 0.15, green: 0.62, blue: 0.70)],
@@ -83,59 +85,23 @@ enum DS {
 
 struct WarmBackground: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var colors: [Color] {
-        if scheme == .dark {
-            return [
-                Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.20, green: 0.08, blue: 0.14), Color(red: 0.07, green: 0.06, blue: 0.16),
-                Color(red: 0.10, green: 0.05, blue: 0.12), Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.16, green: 0.07, blue: 0.20),
-                Color(red: 0.05, green: 0.04, blue: 0.08), Color(red: 0.06, green: 0.10, blue: 0.20), Color(red: 0.12, green: 0.06, blue: 0.10)
-            ]
-        }
-        return [
-            Color(red: 1.00, green: 0.90, blue: 0.80), Color(red: 1.00, green: 0.82, blue: 0.74), Color(red: 0.90, green: 0.85, blue: 1.00),
-            Color(red: 0.98, green: 0.93, blue: 0.86), Color(red: 0.99, green: 0.95, blue: 0.90), Color(red: 1.00, green: 0.86, blue: 0.88),
-            Color(red: 0.96, green: 0.94, blue: 0.90), Color(red: 0.88, green: 0.92, blue: 1.00), Color(red: 0.99, green: 0.93, blue: 0.86)
-        ]
-    }
-
+    /// Статичный фон без анимации и размытия: дёшево для GPU и не мешает прокрутке.
     var body: some View {
         ZStack {
             DS.bg
-            if #available(iOS 18.0, *) {
-                if reduceMotion {
-                    mesh(t: 0)
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 12)) { ctx in
-                        mesh(t: ctx.date.timeIntervalSinceReferenceDate)
-                    }
-                }
-            } else {
-                LinearGradient(colors: [colors[0], colors[5], colors[7]], startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.8)
-            }
+            RadialGradient(
+                colors: [DS.accent.opacity(scheme == .dark ? 0.16 : 0.10), .clear],
+                center: UnitPoint(x: 0.15, y: -0.05), startRadius: 0, endRadius: 420)
+            RadialGradient(
+                colors: [DS.blue.opacity(scheme == .dark ? 0.10 : 0.06), .clear],
+                center: UnitPoint(x: 1.0, y: 1.05), startRadius: 0, endRadius: 380)
         }
         .ignoresSafeArea()
     }
-
-    @available(iOS 18.0, *)
-    private func mesh(t: Double) -> some View {
-        let w = 0.05
-        func d(_ a: Double, _ ph: Double) -> Float { Float(sin(t * 0.18 + ph) * a) }
-        return MeshGradient(
-            width: 3, height: 3,
-            points: [
-                [0, 0], [0.5 + d(w, 0), 0], [1, 0],
-                [0, 0.5 + d(w, 1.2)], [0.5 + d(w, 2), 0.5 + d(w, 3)], [1, 0.5 + d(w, 4)],
-                [0, 1], [0.5 + d(w, 5), 1], [1, 1]
-            ],
-            colors: colors
-        )
-        .opacity(scheme == .dark ? 1 : 0.9)
-    }
 }
 
-/// Стеклянная поверхность карточки: материал, градиентная кромка, мягкая тень.
+/// Поверхность карточки: сплошная, с тонкой кромкой. Стекло оставлено только слою управления.
 struct GlassSurface: View {
     var radius: CGFloat = DS.rL
     @Environment(\.colorScheme) private var scheme
@@ -143,16 +109,37 @@ struct GlassSurface: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape
-            .fill(scheme == .dark ? Color.white.opacity(0.05) : Color.white.opacity(0.55))
-            .background(.ultraThinMaterial, in: shape)
+            .fill(DS.surface)
             .overlay(
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [.white.opacity(scheme == .dark ? 0.26 : 0.95), .white.opacity(scheme == .dark ? 0.04 : 0.15)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1)
+                        colors: [scheme == .dark ? Color.white.opacity(0.10) : DS.line, scheme == .dark ? Color.white.opacity(0.04) : DS.line.opacity(0.6)],
+                        startPoint: .top, endPoint: .bottom),
+                    lineWidth: 0.8)
             )
-            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.07), radius: 16, y: 8)
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.045), radius: 10, y: 4)
+    }
+}
+
+/// Фон под элементами управления: на iOS 26 — стекло Liquid Glass, раньше — матовый материал.
+struct ControlGlass<S: Shape>: ViewModifier {
+    let shape: S
+    var interactive = true
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if interactive { content.glassEffect(.regular.interactive(), in: shape) }
+            else { content.glassEffect(.regular, in: shape) }
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+        }
+    }
+}
+
+extension View {
+    func controlGlass<S: Shape>(_ shape: S, interactive: Bool = true) -> some View {
+        modifier(ControlGlass(shape: shape, interactive: interactive))
     }
 }
 
@@ -161,7 +148,7 @@ extension View {
     func glassForm() -> some View {
         self.scrollContentBackground(.hidden)
             .background(WarmBackground())
-            .listRowBackground(Color.white.opacity(0.07))
+            .listRowBackground(DS.surface)
             .toolbarBackground(.hidden, for: .navigationBar)
     }
 
@@ -176,11 +163,6 @@ extension View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(GlassSurface())
-            .scrollTransition(.animated(DS.Motion.move).threshold(.visible(0.92))) { c, phase in
-                c.opacity(phase.isIdentity ? 1 : 0.55)
-                    .scaleEffect(phase.isIdentity ? 1 : 0.965)
-                    .blur(radius: phase.isIdentity ? 0 : 1.5)
-            }
     }
 }
 
@@ -212,10 +194,10 @@ struct PillButton: View {
             .fixedSize()
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .foregroundStyle(prominent ? DS.onLime : DS.ink)
+            .foregroundStyle(prominent ? DS.bg : DS.ink)
             .background {
-                if prominent { Capsule().fill(DS.lime).shadow(color: DS.lime.opacity(0.4), radius: 10, y: 4) }
-                else { Capsule().fill(.ultraThinMaterial) }
+                if prominent { Capsule().fill(DS.ink) }
+                else { Capsule().fill(DS.surfaceHigh) }
             }
         }
         .buttonStyle(PressStyle())
@@ -270,7 +252,6 @@ struct Chip: View {
             .padding(.vertical, 5)
             .foregroundStyle(isLive ? DS.onLime : (onGlow ? Color.white : (filled ? DS.bg : color)))
             .background(isLive ? DS.lime : (onGlow ? Color.white.opacity(0.22) : (filled ? color : color.opacity(0.16))), in: Capsule())
-            .shadow(color: filled ? color.opacity(0.35) : .clear, radius: 6, y: 2)
     }
 }
 
@@ -284,11 +265,8 @@ struct ProgressRing: View {
             Circle().stroke(color.opacity(0.14), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.001, min(1, value)))
-                .stroke(
-                    AngularGradient(colors: [color.opacity(0.55), color], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * max(0.05, min(1, value)))),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.45), radius: lineWidth * 0.6)
         }
         .animation(.spring(duration: 0.8, bounce: 0.15), value: value)
     }
@@ -360,11 +338,11 @@ struct CircleIconButton: View {
             Image(systemName: systemImage)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(DS.ink)
-                .frame(width: 40, height: 40)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(.plain)
+        .controlGlass(Circle())
         .sensoryFeedback(.impact(weight: .light), trigger: systemImage)
     }
 }
@@ -393,16 +371,17 @@ enum Gamma {
 
     case habits, tasks, goals, ideas, energy, money, trips, pets
 
+    /// Две близкие ноты одного цвета: свет раздела, а не радуга.
     var colors: [Color] {
         switch self {
-        case .habits: return [Color(red: 0.42, green: 0.35, blue: 0.62), Color(red: 0.88, green: 0.44, blue: 0.37)]
-        case .tasks: return [Color(red: 0.62, green: 0.35, blue: 0.75), Color(red: 0.88, green: 0.42, blue: 0.62)]
-        case .goals: return [Color(red: 0.22, green: 0.32, blue: 0.80), Color(red: 0.36, green: 0.55, blue: 0.95)]
-        case .ideas: return [Color(red: 0.10, green: 0.55, blue: 0.55), Color(red: 0.40, green: 0.80, blue: 0.62)]
-        case .energy: return [Color(red: 0.90, green: 0.45, blue: 0.20), Color(red: 0.95, green: 0.72, blue: 0.30)]
-        case .money: return [Color(red: 0.10, green: 0.50, blue: 0.40), Color(red: 0.55, green: 0.80, blue: 0.40)]
-        case .trips: return [Color(red: 0.45, green: 0.30, blue: 0.80), Color(red: 0.25, green: 0.70, blue: 0.85)]
-        case .pets: return [Color(red: 0.85, green: 0.45, blue: 0.20), Color(red: 0.96, green: 0.70, blue: 0.35)]
+        case .habits: return [Color(red: 0.86, green: 0.40, blue: 0.28), Color(red: 0.95, green: 0.58, blue: 0.30)]
+        case .tasks: return [Color(red: 0.36, green: 0.50, blue: 0.86), Color(red: 0.45, green: 0.66, blue: 0.95)]
+        case .goals: return [Color(red: 0.30, green: 0.46, blue: 0.88), Color(red: 0.42, green: 0.64, blue: 0.96)]
+        case .ideas: return [Color(red: 0.16, green: 0.58, blue: 0.54), Color(red: 0.36, green: 0.78, blue: 0.64)]
+        case .energy: return [Color(red: 0.92, green: 0.50, blue: 0.20), Color(red: 0.97, green: 0.72, blue: 0.30)]
+        case .money: return [Color(red: 0.16, green: 0.56, blue: 0.40), Color(red: 0.44, green: 0.78, blue: 0.48)]
+        case .trips: return [Color(red: 0.22, green: 0.55, blue: 0.80), Color(red: 0.36, green: 0.74, blue: 0.88)]
+        case .pets: return [Color(red: 0.88, green: 0.48, blue: 0.22), Color(red: 0.96, green: 0.70, blue: 0.35)]
         }
     }
 
@@ -424,19 +403,21 @@ struct GlowBackground: View {
     let gamma: Gamma
     let corners: RectangleCornerRadii
 
+    /// Тёмная карточка «ночь»; цвет раздела проступает светом снизу, а не заливкой.
     var body: some View {
         let shape = UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)
         shape
-            .fill(LinearGradient(colors: gamma.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(DS.night)
             .overlay(
-                RadialGradient(
-                    colors: [gamma.glow.opacity(0.9), gamma.glow.opacity(0)],
-                    center: UnitPoint(x: 0.78, y: 0.72), startRadius: 0, endRadius: 110
-                )
+                ZStack {
+                    RadialGradient(colors: [gamma.colors[1].opacity(0.62), gamma.colors[1].opacity(0)],
+                                   center: UnitPoint(x: 0.92, y: 1.08), startRadius: 0, endRadius: 230)
+                    RadialGradient(colors: [gamma.colors[0].opacity(0.40), gamma.colors[0].opacity(0)],
+                                   center: UnitPoint(x: -0.05, y: 1.1), startRadius: 0, endRadius: 190)
+                }
                 .clipShape(shape)
             )
-            .overlay(shape.strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
-            .shadow(color: gamma.colors[1].opacity(0.30), radius: 16, y: 8)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.09), lineWidth: 0.8))
     }
 }
 

@@ -100,9 +100,8 @@ struct DashboardView: View {
         Image(systemName: name)
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(DS.ink)
-            .frame(width: 40, height: 40)
-            .background(.ultraThinMaterial, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.8))
+            .frame(width: 44, height: 44)
+            .controlGlass(Circle())
     }
 
     private var greeting: String {

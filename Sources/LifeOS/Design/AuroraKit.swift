@@ -100,9 +100,10 @@ struct AuroraChip: View {
         Text(text)
             .font(.system(.footnote, weight: .semibold))
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .foregroundStyle(active ? DS.onLime : DS.ink)
+            .foregroundStyle(active ? DS.bg : DS.ink)
             .background {
-                if active { Capsule().fill(DS.lime) } else { Capsule().fill(.ultraThinMaterial).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8)) }
+                if active { Capsule().fill(DS.ink) }
+                else { Capsule().fill(DS.surface).overlay(Capsule().strokeBorder(DS.line, lineWidth: 0.8)) }
             }
             .animation(DS.Motion.tap, value: active)
     }
@@ -175,9 +176,8 @@ struct FlightOverlay: View {
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(DS.lime, lineWidth: 1.4))
-                .shadow(color: DS.lime.opacity(0.35), radius: 18, y: 8)
+                .background(DS.night, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8))
                 .scaleEffect(flying ? 0.18 : 1)
                 .offset(x: flying ? 150 : 0, y: flying ? 290 : 0)
                 .opacity(flying ? 0 : 1)
@@ -217,25 +217,17 @@ struct AuroraSegmented<T: Hashable>: View {
                 } label: {
                     Text(item.1)
                         .font(.system(.footnote, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(active ? DS.onLime : DS.ink)
+                        .foregroundStyle(active ? DS.bg : DS.ink)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
                         .background {
-                            if active { Capsule().fill(DS.lime).matchedGeometryEffect(id: "thumb", in: thumb) }
+                            if active { Capsule().fill(DS.ink).matchedGeometryEffect(id: "thumb", in: thumb) }
                         }
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .background {
-            ZStack {
-                LinearGradient(colors: [DS.lime.opacity(0.22), Color.pink.opacity(0.18), Color.orange.opacity(0.16)], startPoint: .leading, endPoint: .trailing)
-                    .blur(radius: 14)
-                Capsule().fill(.ultraThinMaterial)
-            }
-            .clipShape(Capsule())
-        }
-        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
+        .background(DS.surfaceHigh, in: Capsule())
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
