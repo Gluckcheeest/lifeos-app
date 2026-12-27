@@ -20,7 +20,7 @@ enum WidgetSync {
         let petInfo = petSummary(context)
         let today = tasks.filter { $0.isToday && $0.parentTask == nil }
         let open = today.filter { $0.status.group != .complete }
-        let snapshot = WidgetSnapshot(
+        let base = WidgetSnapshot(
             todayTitles: open.prefix(5).map(\.title),
             todayCount: open.count,
             doneToday: today.count - open.count,
@@ -39,6 +39,19 @@ enum WidgetSync {
             petOverdue: petInfo.overdue,
             petLines: petInfo.lines
         )
+        var snapshot = base
+        let water = (try? context.fetch(FetchDescriptor<WaterEntry>())) ?? []
+        snapshot.waterMl = Int(water.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.effective }.rounded())
+        let goal = UserDefaults.standard.integer(forKey: "waterGoal")
+        snapshot.waterGoal = goal > 0 ? goal : 2000
+        let weights = ((try? context.fetch(FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? [])
+        snapshot.weightKg = weights.first?.kg
+        if let first = weights.first, let weekAgo = Calendar.current.date(byAdding: .day, value: -30, to: .now),
+           let old = weights.last(where: { $0.date >= weekAgo }), old.id != first.id {
+            snapshot.weightDelta = first.kg - old.kg
+        }
+        let wg = UserDefaults.standard.double(forKey: "weightGoal")
+        snapshot.weightGoal = wg > 0 ? wg : nil
         snapshot.save()
         NotificationManager.shared.rescheduleClientContacts((try? context.fetch(FetchDescriptor<Client>())) ?? [])
         WidgetCenter.shared.reloadAllTimelines()

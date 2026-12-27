@@ -21,6 +21,12 @@ struct WidgetSnapshot: Codable {
     var petName: String? = nil
     var petOverdue: Int = 0
     var petLines: [String] = []
+    /// Выпито сегодня с учётом напитков (мл) и цель на день.
+    var waterMl: Int = 0
+    var waterGoal: Int = 2000
+    var weightKg: Double? = nil
+    var weightDelta: Double? = nil
+    var weightGoal: Double? = nil
 
     static let groupID = "group.com.stanislav.lifeos"
     private static let key = "widgetSnapshot"

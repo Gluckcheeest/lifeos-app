@@ -343,3 +343,101 @@ struct PetWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
+
+// MARK: - Вода
+
+struct WaterWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    var body: some View {
+        let s = entry.snapshot
+        let progress = s.waterGoal > 0 ? min(1, Double(s.waterMl) / Double(s.waterGoal)) : 0
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                Gauge(value: progress) { Image(systemName: "drop.fill") }
+                    .gaugeStyle(.accessoryCircularCapacity)
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Вода \(s.waterMl) из \(s.waterGoal) мл").font(.headline)
+                ProgressView(value: progress)
+            }
+        default:
+            HStack(spacing: 16) {
+                ZStack {
+                    Ring(value: progress, line: 9)
+                    Image(systemName: "drop.fill").font(.system(size: 20)).foregroundStyle(W.ink)
+                }
+                .frame(width: family == .systemSmall ? 64 : 84, height: family == .systemSmall ? 64 : 84)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("ВОДА").font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft)
+                    Text("\(s.waterMl)").font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(W.ink)
+                    Text(s.waterMl >= s.waterGoal ? "цель выполнена" : "из \(s.waterGoal) мл").font(.system(size: 12)).foregroundStyle(W.soft)
+                }
+                if family != .systemSmall { Spacer(minLength: 0) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct WaterWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "WaterWidget", provider: DashboardProvider()) { entry in
+            WaterWidgetView(entry: entry)
+                .containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Aurova — Вода")
+        .description("Сколько выпито сегодня и сколько осталось до цели.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+// MARK: - Вес
+
+struct WeightWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: DashboardEntry
+
+    private func fmt(_ v: Double) -> String { String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",") }
+
+    var body: some View {
+        let s = entry.snapshot
+        let value = s.weightKg.map { fmt($0) } ?? "–"
+        let delta = s.weightDelta.map { ($0 > 0 ? "+" : "") + fmt($0) + " кг за месяц" } ?? "запишите вес в приложении"
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Вес \(value) кг").font(.headline)
+                Text(delta).font(.caption)
+            }
+        default:
+            VStack(alignment: .leading, spacing: 4) {
+                Text("ВЕС").font(.system(size: 10, weight: .semibold)).tracking(0.8).foregroundStyle(W.soft)
+                Text(value).font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(W.ink)
+                Text("кг").font(.system(size: 12)).foregroundStyle(W.soft)
+                Spacer(minLength: 0)
+                Text(delta).font(.system(size: 12, weight: .medium)).foregroundStyle(W.soft).lineLimit(2)
+                if let g = s.weightGoal, let w = s.weightKg {
+                    Text(abs(w - g) < 0.05 ? "цель достигнута" : "цель \(fmt(g)) кг").font(.system(size: 12)).foregroundStyle(W.soft)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+struct WeightWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "WeightWidget", provider: DashboardProvider()) { entry in
+            WeightWidgetView(entry: entry)
+                .containerBackground(for: .widget) { W.background }
+        }
+        .configurationDisplayName("Aurova — Вес")
+        .description("Последний вес, динамика за месяц и цель.")
+        .supportedFamilies([.systemSmall, .accessoryRectangular])
+    }
+}

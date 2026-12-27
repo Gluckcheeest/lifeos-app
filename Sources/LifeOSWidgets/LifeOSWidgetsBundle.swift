@@ -9,5 +9,7 @@ struct LifeOSWidgetsBundle: WidgetBundle {
         NextPostWidget()
         ShoppingWidget()
         PetWidget()
+        WaterWidget()
+        WeightWidget()
     }
 }
