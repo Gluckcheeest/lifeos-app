@@ -11,6 +11,8 @@ final class DiaryEntry {
     var text: String = ""
     /// 0 — не отмечено, 1…5 — от тяжёлого дня к лёгкому.
     var mood: Int = 0
+    /// Фото дня (сжатый JPEG), хранится отдельным файлом.
+    @Attribute(.externalStorage) var photo: Data? = nil
     var createdAt: Date = Date()
 
     init() {}

@@ -99,6 +99,28 @@ struct ShotRootView: View {
 
 @MainActor
 enum ShotSeeder {
+    /// Нарисованное «фото» для скриншотов: закат над холмами.
+    static func samplePhoto() -> Data? {
+        let size = CGSize(width: 900, height: 600)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            let cg = ctx.cgContext
+            let colors = [UIColor(red: 0.98, green: 0.62, blue: 0.40, alpha: 1).cgColor,
+                          UIColor(red: 0.55, green: 0.38, blue: 0.70, alpha: 1).cgColor]
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                cg.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            }
+            UIColor(white: 1, alpha: 0.9).setFill()
+            cg.fillEllipse(in: CGRect(x: 600, y: 150, width: 90, height: 90))
+            UIColor(red: 0.20, green: 0.16, blue: 0.32, alpha: 1).setFill()
+            let hills = UIBezierPath()
+            hills.move(to: CGPoint(x: 0, y: 600))
+            hills.addLine(to: CGPoint(x: 0, y: 430))
+            hills.addCurve(to: CGPoint(x: 900, y: 450), controlPoint1: CGPoint(x: 250, y: 330), controlPoint2: CGPoint(x: 600, y: 540))
+            hills.addLine(to: CGPoint(x: 900, y: 600))
+            hills.close(); hills.fill()
+        }
+        return img.jpegData(compressionQuality: 0.8)
+    }
     static func loop(scale: Double, phase: Double) -> [CLLocationCoordinate2D] {
         (0..<140).map { i in
             let t = Double(i) / 139 * 2 * Double.pi
@@ -177,6 +199,7 @@ enum ShotSeeder {
             e.date = dd; e.dayKey = DiaryEntry.key(for: dd)
             e.mood = [4, 3, 2, 5, 4, 3, 4][back % 7]
             e.text = diaryTexts[back % diaryTexts.count]
+            if back == 0 { e.photo = ShotSeeder.samplePhoto() }
             c.insert(e)
         }
         for yearsBack in [1, 2] {
@@ -185,6 +208,7 @@ enum ShotSeeder {
             e.date = dd; e.dayKey = DiaryEntry.key(for: dd)
             e.mood = yearsBack == 1 ? 5 : 3
             e.text = yearsBack == 1 ? "Прилетел в Бухарест, первый вечер в новом доме." : "Обычный рабочий день, начал вести заметки."
+            if yearsBack == 1 { e.photo = ShotSeeder.samplePhoto() }
             c.insert(e)
         }
         let plan = Plan12()

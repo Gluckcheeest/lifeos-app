@@ -28,7 +28,7 @@ struct DiaryView: View {
         return (1...4).compactMap { back in
             guard let y = parts.year, let m = parts.month, let d = parts.day else { return nil }
             let key = String(format: "%04d-%02d-%02d", y - back, m, d)
-            guard let e = entries.first(where: { $0.dayKey == key && (!$0.text.isEmpty || $0.mood > 0) }) else { return nil }
+            guard let e = entries.first(where: { $0.dayKey == key && (!$0.text.isEmpty || $0.mood > 0 || $0.photo != nil) }) else { return nil }
             return (y - back, e)
         }
     }
@@ -36,7 +36,7 @@ struct DiaryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Дневник", subtitle: "Пять лет в одном месте") { EmptyView() }
+                ScreenHeader(title: "Дневник", subtitle: "Пять лет в одном месте, с фото") { EmptyView() }
                 AuroraHero(gamma: .habits, caption: "Серия записей", value: "\(streak)",
                            subtitle: "всего \(entries.filter { !$0.text.isEmpty || $0.mood > 0 }.count) дней",
                            progress: nil, icon: "book.closed.fill")
@@ -45,6 +45,7 @@ struct DiaryView: View {
                 dayBar
                 moodPicker.appear(1)
                 editor.appear(2)
+                photoBlock.appear(3)
 
                 if !pastYears.isEmpty {
                     SectionHeader("В этот день раньше")
@@ -57,6 +58,10 @@ struct DiaryView: View {
                                     Image(systemName: DiaryEntry.moodSymbols[item.entry.mood - 1])
                                         .foregroundStyle(moodColor(item.entry.mood))
                                 }
+                            }
+                            if let data = item.entry.photo {
+                                CoverImage(data: data, height: 190)
+                                    .clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
                             }
                             if !item.entry.text.isEmpty {
                                 Text(item.entry.text).font(.subheadline).foregroundStyle(DS.inkSoft)
@@ -113,6 +118,33 @@ struct DiaryView: View {
                 .sensoryFeedback(.selection, trigger: on)
             }
         }
+    }
+
+    private var photoBlock: some View {
+        VStack(alignment: .leading, spacing: DS.s8) {
+            if let data = current?.photo {
+                CoverImage(data: data, height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
+            HStack(spacing: DS.s12) {
+                CoverPicker(data: Binding(get: { current?.photo }, set: { entryForEditing().photo = $0 })) {
+                    Label(current?.photo == nil ? "Фото дня" : "Заменить фото", systemImage: "photo.badge.plus")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(DS.ink)
+                }
+                if current?.photo != nil {
+                    Button(role: .destructive) {
+                        withAnimation(DS.Motion.tap) { entryForEditing().photo = nil }
+                    } label: {
+                        Label("Убрать", systemImage: "trash").font(.subheadline)
+                    }
+                }
+                Spacer()
+            }
+        }
+        .animation(DS.Motion.move, value: current?.photo != nil)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private var editor: some View {
