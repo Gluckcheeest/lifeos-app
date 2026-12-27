@@ -47,6 +47,8 @@ struct ShotRootView: View {
             WaterView()
         case "steps":
             StepsView()
+        case "reschedule":
+            RescheduleSheet(task: TaskItem(title: "Позвонить в сервис", date: .now)) {}
         case "weekstart":
             NavigationStack { WeekStartView().warmScreen() }
                 .onAppear { UserDefaults.standard.set(1, forKey: "weekStart") }

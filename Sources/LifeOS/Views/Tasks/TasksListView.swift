@@ -14,6 +14,7 @@ struct TasksListView: View {
     @AppStorage(TaskLists.storageKey) private var storedLists = ""
     @State private var isPresentingNewTask = false
     @State private var tick = 0
+    @State private var rescheduling: TaskItem?
     @State private var weekOffset = 0
     @State private var mode: ViewMode = .list
     @State private var query = ""
@@ -366,6 +367,7 @@ struct TasksListView: View {
                             Button("Завтра", systemImage: "sunrise") {
                                 task.date = Calendar.current.date(byAdding: .day, value: 1, to: .now); save()
                             }
+                            Button("Перенести…", systemImage: "calendar") { rescheduling = task }
                             Button("В бэклог", systemImage: "tray") { task.date = nil; save() }
                             Button("Удалить", systemImage: "trash", role: .destructive) { delete(task) }
                         }
@@ -376,6 +378,9 @@ struct TasksListView: View {
         .padding(.horizontal, DS.s16)
         .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: 0.5))
+        .sheet(item: $rescheduling) { t in
+            RescheduleSheet(task: t) { save(); tick += 1 }
+        }
     }
 
     private func save() { try? modelContext.save() }
