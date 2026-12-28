@@ -11,6 +11,8 @@ struct OnboardingView: View {
     @State private var notifAsked = false
 
     private let lastStep = 4
+    private let icons = ["square.grid.2x2", "mappin.and.ellipse", "textformat", "calendar", "bell"]
+    private let gammas: [Gamma] = [.goals, .trips, .tasks, .ideas, .habits]
     private var titles: [String] { ["Что тебе важно", "Где ты живёшь", "Шрифт", "Как показывать день", "Ничего не потеряется"] }
     private var subtitles: [String] {
         ["Выбери темы для главного экрана", "Покажем погоду и что надеть", "Влияет на заголовки и цифры", "Любой формат можно сменить на главной", "Напоминания и перенос задач"]
@@ -21,12 +23,21 @@ struct OnboardingView: View {
             WarmBackground()
             VStack(alignment: .leading, spacing: DS.s24) {
                 progress
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(titles[step]).font(DS.title(32)).tracking(-0.6).foregroundStyle(DS.ink)
-                    Text(subtitles[step]).font(.subheadline).foregroundStyle(DS.inkSoft)
+                HStack(alignment: .center, spacing: DS.s16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(titles[step]).font(DS.title(32)).tracking(-0.6).foregroundStyle(DS.ink)
+                        Text(subtitles[step]).font(.subheadline).foregroundStyle(DS.inkSoft)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: icons[step])
+                        .font(.system(size: 22, weight: .semibold))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.white)
+                        .frame(width: 56, height: 56)
+                        .background(GlowBackground(gamma: gammas[step], corners: RectangleCornerRadii(topLeading: 20, bottomLeading: 20, bottomTrailing: 20, topTrailing: 20)))
                 }
                 .id(step)
-                .transition(.opacity)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
 
                 ScrollView {
                     Group {
