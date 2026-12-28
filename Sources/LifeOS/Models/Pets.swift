@@ -93,6 +93,8 @@ final class PetRecord {
     /// Маршрут прогулки: JSON-массив пар [широта, долгота].
     @Attribute(.externalStorage) var routeData: Data?
     @Attribute(.externalStorage) var photoData: Data?
+    /// Сколько стоила запись (приём, прививка, корм…). 0 — не указано.
+    var cost: Double = 0
     var createdAt: Date = Date.now
 
     init(petID: UUID, kind: String, date: Date = .now) {

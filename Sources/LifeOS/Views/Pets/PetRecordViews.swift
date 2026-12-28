@@ -284,6 +284,7 @@ struct PetRecordEditView: View {
     @State private var category = ""
     @State private var subtitle = ""
     @State private var valueText = ""
+    @State private var costText = ""
     @State private var extra = ""
     @State private var notes = ""
     @State private var isDone = true
@@ -314,6 +315,12 @@ struct PetRecordEditView: View {
         return !title.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    private static let costKinds: Set<PetKind> = [.vaccine, .parasite, .visit, .medication, .surgery, .care, .food, .document]
+
+    private var parsedCost: Double {
+        Double(costText.replacingOccurrences(of: ",", with: ".")) ?? 0
+    }
+
     private var parsedValue: Double {
         Double(valueText.replacingOccurrences(of: ",", with: ".")) ?? 0
     }
@@ -336,6 +343,15 @@ struct PetRecordEditView: View {
                 }
                 if !cfg.extraLabel.isEmpty {
                     FieldCard(title: cfg.extraLabel) { TextField(cfg.extraPlaceholder, text: $extra) }
+                }
+                if Self.costKinds.contains(kind) {
+                    FieldCard(title: "Стоимость") {
+                        HStack {
+                            TextField("0", text: $costText).keyboardType(.decimalPad).font(DS.number(24))
+                            Image(systemName: "banknote").foregroundStyle(DS.inkSoft)
+                        }
+                        Text("Необязательно. Попадёт в расходы на питомца.").font(.caption).foregroundStyle(DS.inkSoft)
+                    }
                 }
                 if !cfg.repeatOptions.isEmpty { repeatCard }
                 if kind == .routine { routineExtraCard }
@@ -463,6 +479,7 @@ struct PetRecordEditView: View {
         if let r = record {
             date = r.date; title = r.title; category = r.category; subtitle = r.subtitle
             valueText = r.value == 0 ? "" : String(format: "%g", r.value)
+            costText = r.cost == 0 ? "" : String(format: "%g", r.cost)
             extra = r.extra; notes = r.notes; isDone = r.isDone; photo = r.photoData; repeatDays = r.repeatDays
             autoMark = r.tags.contains(PetCareLogic.autoTag); routineLead = max(r.leadMinutes, 0)
             if r.durationDays > 0 { duration = r.durationDays }
@@ -497,6 +514,7 @@ struct PetRecordEditView: View {
         r.extra = extra
         r.notes = notes
         r.value = parsedValue
+        r.cost = Self.costKinds.contains(kind) ? parsedCost : 0
         r.unit = valueUnit
         if kind == .routine {
             r.tags = autoMark ? [PetCareLogic.autoTag] : []

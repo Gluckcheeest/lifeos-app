@@ -184,10 +184,13 @@ struct PetPassportTab: View {
     let onEditPet: () -> Void
     @State private var share: PetShareItem?
     @State private var showEmergency = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s16) {
             passportCard
+            PetTogetherCard(pet: pet)
+            PetExpensesCard(records: records)
             emergencyCard
             actions
             documents
@@ -250,6 +253,9 @@ struct PetPassportTab: View {
                 PillButton(title: "Для няни PDF", systemImage: "person.2") {
                     if let u = PetPDF.nanny(pet: pet, records: records) { share = PetShareItem(url: u) }
                 }
+            }
+            PillButton(title: "Карточка для сторис", systemImage: "photo.on.rectangle.angled") {
+                if let u = PetStoryRender.make(pet: pet, records: records) { share = PetShareItem(url: u) }
             }
         }
     }
