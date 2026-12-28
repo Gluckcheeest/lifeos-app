@@ -30,6 +30,8 @@ final class TaskItem {
     var reminderMinutes: Int = -1
     /// Закреплена вверху списков.
     var isPinned: Bool = false
+    /// Сколько минут в фокус-таймере потрачено на задачу.
+    var focusMinutes: Int = 0
     /// Список («Входящие» по умолчанию).
     var listName: String = "Входящие"
     /// «Не буду делать» — закрыта без выполнения.

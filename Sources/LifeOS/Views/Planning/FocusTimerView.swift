@@ -3,6 +3,7 @@ import SwiftData
 
 /// Таймер фокуса (помодоро) с привязкой к задаче дня.
 struct FocusTimerView: View {
+    @Environment(\.modelContext) private var context
     @Query(sort: \TaskItem.createdAt) private var tasks: [TaskItem]
     @State private var minutes = 25
     @State private var endDate: Date?
@@ -51,11 +52,21 @@ struct FocusTimerView: View {
                     Label(running ? "Остановить" : "Начать фокус", systemImage: running ? "stop.fill" : "play.fill")
                         .font(.system(.headline, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 16)
                         .foregroundStyle(DS.onLime).background(DS.lime, in: Capsule())
-                        .shadow(color: DS.lime.opacity(0.4), radius: 14, y: 6)
                 }
                 .buttonStyle(PressStyle())
                 .sensoryFeedback(.impact, trigger: running)
                 .sensoryFeedback(.success, trigger: finished)
+
+                if finished, let t = selectedTask, t.status.group != .complete {
+                    Button {
+                        t.toggleDone(in: context)
+                        withAnimation(DS.Motion.move) { selectedTask = nil }
+                    } label: {
+                        Label("Отметить «\(t.title)» выполненной", systemImage: "checkmark.circle")
+                            .font(.system(.subheadline, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
+                            .foregroundStyle(DS.ink).controlGlass(Capsule())
+                    }.buttonStyle(PressStyle())
+                }
 
                 VStack(alignment: .leading, spacing: DS.s8) {
                     HStack {
@@ -73,6 +84,9 @@ struct FocusTimerView: View {
                                     .foregroundStyle(selectedTask == t ? DS.accent : DS.inkSoft)
                                 Text(t.title).foregroundStyle(DS.ink)
                                 Spacer()
+                                if t.focusMinutes > 0 {
+                                    Text("\(t.focusMinutes) мин").font(.footnote).foregroundStyle(DS.inkSoft)
+                                }
                             }.padding(.vertical, 4)
                         }.buttonStyle(.plain)
                     }
@@ -85,18 +99,28 @@ struct FocusTimerView: View {
         .navigationTitle("Фокус")
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(ticker) { _ in tick() }
-        .onDisappear { endDate = nil; UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { stop() }
+    }
+
+    /// Остановить таймер и записать прошедшее время на выбранную задачу.
+    private func stop() {
+        guard running else { return }
+        let done = (total - remaining) / 60
+        if done > 0 { selectedTask?.focusMinutes += done }
+        endDate = nil; remaining = total
+        NotificationManager.shared.cancelFocusEnd()
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     private func toggle() {
         if running {
-            endDate = nil; remaining = total
-            UIApplication.shared.isIdleTimerDisabled = false
+            stop()
         } else {
             finished = false
             remaining = total
             endDate = Date().addingTimeInterval(Double(total))
             UIApplication.shared.isIdleTimerDisabled = true
+            NotificationManager.shared.scheduleFocusEnd(in: Double(total), taskTitle: selectedTask?.title)
         }
     }
 
@@ -106,6 +130,7 @@ struct FocusTimerView: View {
         withAnimation(.linear(duration: 0.3)) { remaining = max(0, left) }
         if left <= 0 {
             endDate = nil; finished = true; sessions += 1
+            selectedTask?.focusMinutes += minutes
             UIApplication.shared.isIdleTimerDisabled = false
         }
     }

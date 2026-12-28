@@ -369,3 +369,22 @@ extension NotificationManager {
         }
     }
 }
+
+extension NotificationManager {
+    /// Сигнал об окончании фокус-сессии, пока приложение свёрнуто.
+    func scheduleFocusEnd(in seconds: Double, taskTitle: String?) {
+        let id = "focus-end"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+        guard seconds > 1 else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Фокус завершён"
+        content.body = taskTitle ?? "Можно сделать перерыв"
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    func cancelFocusEnd() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["focus-end"])
+    }
+}
