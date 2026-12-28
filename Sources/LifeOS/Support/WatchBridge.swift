@@ -27,11 +27,11 @@ final class WatchBridge: NSObject, WCSessionDelegate {
 
     @MainActor
     static func buildPayload(_ context: ModelContext) -> WatchPayload {
-        var items: [FilmItem] = []
+        var items: [WatchItem] = []
         let days = (try? context.fetch(FetchDescriptor<HabitDay>())) ?? []
         if let day = days.first(where: \.isToday) {
             for (i, h) in HabitDay.items.enumerated() {
-                items.append(FilmItem(id: "habit:\(i)", group: "Привычки", title: h.title, detail: "", icon: h.icon, done: day[keyPath: h.keyPath]))
+                items.append(WatchItem(id: "habit:\(i)", group: "Привычки", title: h.title, detail: "", icon: h.icon, done: day[keyPath: h.keyPath]))
             }
         }
         let pets = (try? context.fetch(FetchDescriptor<Pet>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
@@ -39,7 +39,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         for i in PetToday.items(pets: pets, records: records) {
             let when = i.overdue ? "просрочено" : PetClock.hm(i.time)
             let icon = i.intake != nil ? "pills" : (i.record.category == "Еда" ? "fork.knife" : (i.record.category == "Прогулка" ? "figure.walk" : "bell"))
-            items.append(FilmItem(id: "pet:" + i.id, group: "Питомцы", title: i.title, detail: i.pet.name + " · " + when, icon: icon, done: false))
+            items.append(WatchItem(id: "pet:" + i.id, group: "Питомцы", title: i.title, detail: i.pet.name + " · " + when, icon: icon, done: false))
         }
         return WatchPayload(items: items, updatedAt: .now)
     }
