@@ -4,14 +4,14 @@ import SwiftData
 /// «Кино»: фильмы и сериалы к просмотру, с датами выхода и оценками.
 struct WatchlistView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \WatchItem.createdAt, order: .reverse) private var items: [WatchItem]
+    @Query(sort: \FilmItem.createdAt, order: .reverse) private var items: [FilmItem]
     @State private var filter = "planned"
     @State private var newTitle = ""
     @State private var newKind = "movie"
-    @State private var editing: WatchItem?
+    @State private var editing: FilmItem?
     @FocusState private var focused: Bool
 
-    private var shown: [WatchItem] {
+    private var shown: [FilmItem] {
         items.filter { $0.status == filter }.sorted {
             ($0.daysToRelease ?? Int.max) < ($1.daysToRelease ?? Int.max)
         }
@@ -26,7 +26,7 @@ struct WatchlistView: View {
                         .appear(0)
                 }
                 addBar
-                AuroraSegmented(selection: $filter, items: WatchItem.statuses.map { ($0.0, $0.1) })
+                AuroraSegmented(selection: $filter, items: FilmItem.statuses.map { ($0.0, $0.1) })
                 if shown.isEmpty {
                     EmptyHint(systemImage: "film", text: filter == "done" ? "Здесь появится то, что ты уже посмотрел." : "Добавь фильм или сериал в поле выше.").card()
                 }
@@ -38,7 +38,7 @@ struct WatchlistView: View {
         .scrollDismissesKeyboard(.interactively)
         .warmScreen()
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $editing) { WatchForm(item: $0) }
+        .sheet(item: $editing) { FilmForm(item: $0) }
     }
 
     private var addBar: some View {
@@ -65,13 +65,13 @@ struct WatchlistView: View {
     private func add() {
         let clean = newTitle.trimmingCharacters(in: .whitespaces)
         guard !clean.isEmpty else { return }
-        modelContext.insert(WatchItem(title: clean, kind: newKind))
+        modelContext.insert(FilmItem(title: clean, kind: newKind))
         try? modelContext.save()
         newTitle = ""
         filter = "planned"
     }
 
-    private func row(_ item: WatchItem) -> some View {
+    private func row(_ item: FilmItem) -> some View {
         HStack(spacing: 14) {
             Image(systemName: item.isSeries ? "tv" : "film")
                 .font(.system(size: 18, weight: .semibold))
@@ -122,8 +122,8 @@ struct WatchlistView: View {
     }
 }
 
-struct WatchForm: View {
-    let item: WatchItem
+struct FilmForm: View {
+    let item: FilmItem
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @State private var title = ""
@@ -145,7 +145,7 @@ struct WatchForm: View {
                     }
                     .pickerStyle(.segmented)
                     Picker("Статус", selection: $status) {
-                        ForEach(WatchItem.statuses, id: \.0) { Text($0.1).tag($0.0) }
+                        ForEach(FilmItem.statuses, id: \.0) { Text($0.1).tag($0.0) }
                     }
                 }
                 Section {

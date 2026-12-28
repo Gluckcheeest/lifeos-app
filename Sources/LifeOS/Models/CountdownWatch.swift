@@ -34,7 +34,7 @@ final class CountdownItem {
 
 /// Фильм или сериал в списке «посмотреть».
 @Model
-final class WatchItem {
+final class FilmItem {
     var id: UUID = UUID()
     var title: String = ""
     /// movie или series

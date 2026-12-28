@@ -134,9 +134,9 @@ enum DataImporter {
         for c in rows("countdowns") where !cdKeys.contains(str(c["title"])) {
             add(CountdownItem(title: str(c["title"]), icon: str(c["icon"]).isEmpty ? "calendar" : str(c["icon"]), date: date(c["date"]) ?? .now))
         }
-        let watchKeys = Set(existing(WatchItem.self).map(\.title))
+        let watchKeys = Set(existing(FilmItem.self).map(\.title))
         for w in rows("watch") where !watchKeys.contains(str(w["title"])) {
-            let wi = WatchItem(title: str(w["title"]), kind: str(w["kind"]).isEmpty ? "movie" : str(w["kind"]))
+            let wi = FilmItem(title: str(w["title"]), kind: str(w["kind"]).isEmpty ? "movie" : str(w["kind"]))
             wi.status = str(w["status"]).isEmpty ? "planned" : str(w["status"])
             wi.releaseDate = date(w["release"])
             wi.rating = int(w["rating"])
