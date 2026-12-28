@@ -12,8 +12,8 @@ struct MoreMenuView: View {
 
     private var sections: [MenuGroup] {
         let all: [MenuGroup] = [
-            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .diary]),
-            MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .weight, .steps, .lastTime, .weather]),
+            MenuGroup(id: "daily", title: "Каждый день", items: [.capture, .habits, .calendar, .matrix, .focus, .notes, .diary, .watchlist]),
+            MenuGroup(id: "body", title: "Тело и ритм", items: [.water, .weight, .steps, .lastTime, .countdowns, .weather]),
             MenuGroup(id: "home", title: "Дом и жизнь", items: [.birthdays, .pets, .shopping, .trips, .wishlist, .lifeAreas, .files]),
             MenuGroup(id: "growth", title: "Рост и итоги", items: [.goals, .plan12, .yearReview, .ideas, .achievements, .reflections, .review, .library, .courses, .lectures]),
             MenuGroup(id: "work", title: "Работа и контент", items: [.content, .crm, .payments, .reviews]),
@@ -90,6 +90,8 @@ struct MoreMenuView: View {
             case .settings: SettingsView().warmScreen()
             case .birthdays: BirthdaysView()
             case .lastTime: LastTimeView()
+            case .countdowns: CountdownsView()
+            case .watchlist: WatchlistView()
             case .weight: WeightView().warmScreen()
             case .water: WaterView()
             case .steps: StepsView()
@@ -135,7 +137,7 @@ extension MoreMenuView {
 }
 
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper, plan12, diary, yearReview, weight
+    case matrix, capture, goals, ideas, pets, shopping, search, calendar, focus, review, habits, achievements, library, lifeAreas, files, trips, crm, payments, reviews, reflections, notes, wishlist, access, courses, content, lectures, settings, birthdays, lastTime, water, steps, weather, wallpaper, plan12, diary, yearReview, weight, countdowns, watchlist
     var id: String { rawValue }
 
     var needsCRM: Bool { self == .crm || self == .payments || self == .reviews }
@@ -171,6 +173,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .settings: return "Настройки"
         case .birthdays: return "Дни рождения"
         case .lastTime: return "Последний раз"
+        case .countdowns: return "Отсчёты"
+        case .watchlist: return "Кино"
         case .water: return "Вода"
         case .weight: return "Вес"
         case .steps: return "Шаги"
@@ -212,7 +216,9 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .lectures: return "Как пользоваться"
         case .settings: return "Профиль и уведомления"
         case .birthdays: return "Зодиак и напоминания"
-        case .lastTime: return "Стрижка, дантист, масло"
+        case .lastTime: return "Стрижка, дни без этого"
+        case .countdowns: return "Дни до событий"
+        case .watchlist: return "Фильмы и сериалы"
         case .water: return "Баланс и напитки"
         case .weight: return "Динамика и цель"
         case .steps: return "Цель и неделя"
@@ -255,6 +261,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .settings: return "gearshape"
         case .birthdays: return "gift.fill"
         case .lastTime: return "clock.arrow.circlepath"
+        case .countdowns: return "hourglass"
+        case .watchlist: return "film"
         case .water: return "drop.fill"
         case .weight: return "scalemass.fill"
         case .steps: return "figure.walk"
@@ -297,6 +305,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
         case .settings: return DS.gray
         case .birthdays: return DS.pink
         case .lastTime: return DS.accent
+        case .countdowns: return DS.blue
+        case .watchlist: return DS.purple
         case .water: return DS.blue
         case .weight: return DS.green
         case .steps: return DS.green

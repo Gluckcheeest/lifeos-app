@@ -130,6 +130,19 @@ enum DataImporter {
             bd.remind = b["remind"] as? Bool ?? true; bd.note = str(b["note"])
             add(bd)
         }
+        let cdKeys = Set(existing(CountdownItem.self).map(\.title))
+        for c in rows("countdowns") where !cdKeys.contains(str(c["title"])) {
+            add(CountdownItem(title: str(c["title"]), icon: str(c["icon"]).isEmpty ? "calendar" : str(c["icon"]), date: date(c["date"]) ?? .now))
+        }
+        let watchKeys = Set(existing(WatchItem.self).map(\.title))
+        for w in rows("watch") where !watchKeys.contains(str(w["title"])) {
+            let wi = WatchItem(title: str(w["title"]), kind: str(w["kind"]).isEmpty ? "movie" : str(w["kind"]))
+            wi.status = str(w["status"]).isEmpty ? "planned" : str(w["status"])
+            wi.releaseDate = date(w["release"])
+            wi.rating = int(w["rating"])
+            wi.note = str(w["note"])
+            add(wi)
+        }
         let lastKeys = Set(existing(LastTimeItem.self).map(\.title))
         for l in rows("lastTime") where !lastKeys.contains(str(l["title"])) {
             let li = LastTimeItem(title: str(l["title"]), icon: str(l["icon"]).isEmpty ? "clock.arrow.circlepath" : str(l["icon"]), lastDate: date(l["last"]) ?? .now, remindEveryDays: int(l["every"]))
