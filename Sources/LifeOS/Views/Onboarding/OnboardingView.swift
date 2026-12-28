@@ -53,6 +53,16 @@ struct OnboardingView: View {
                 }
                 .scrollIndicators(.hidden)
 
+                HStack(spacing: 10) {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .semibold))
+                    Text("Всё можно поменять позже в настройках")
+                        .font(.footnote)
+                }
+                .foregroundStyle(DS.inkSoft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(DS.s16)
+                .background(GlassSurface(radius: DS.rM))
+
                 buttons
             }
             .padding(.horizontal, DS.s24)
