@@ -132,7 +132,9 @@ enum DataImporter {
         }
         let lastKeys = Set(existing(LastTimeItem.self).map(\.title))
         for l in rows("lastTime") where !lastKeys.contains(str(l["title"])) {
-            add(LastTimeItem(title: str(l["title"]), icon: str(l["icon"]).isEmpty ? "clock.arrow.circlepath" : str(l["icon"]), lastDate: date(l["last"]) ?? .now, remindEveryDays: int(l["every"])))
+            let li = LastTimeItem(title: str(l["title"]), icon: str(l["icon"]).isEmpty ? "clock.arrow.circlepath" : str(l["icon"]), lastDate: date(l["last"]) ?? .now, remindEveryDays: int(l["every"]))
+            li.isStreak = (l["streak"] as? Bool) ?? false
+            add(li)
         }
         let waterKeys = Set(existing(WaterEntry.self).map { iso.string(from: $0.date) })
         for w in rows("water") where !waterKeys.contains(str(w["date"])) {

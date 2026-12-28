@@ -97,6 +97,8 @@ final class LastTimeItem {
     var lastDate: Date = Date.now
     /// Через сколько дней напомнить (0 — не напоминать).
     var remindEveryDays: Int = 0
+    /// Режим «без этого»: считаем дни подряд с даты старта (бросил курить, не ем сладкое).
+    var isStreak: Bool = false
     var createdAt: Date = Date.now
 
     init(title: String, icon: String, lastDate: Date = .now, remindEveryDays: Int = 0) {
@@ -112,7 +114,14 @@ final class LastTimeItem {
         max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: lastDate), to: Calendar.current.startOfDay(for: .now)).day ?? 0)
     }
 
-    var isDue: Bool { remindEveryDays > 0 && daysSince >= remindEveryDays }
+    var isDue: Bool { !isStreak && remindEveryDays > 0 && daysSince >= remindEveryDays }
+
+    static let milestones = [1, 3, 7, 14, 30, 60, 100, 180, 365, 500, 1000, 2000]
+
+    /// Ближайшая «веха» для режима «без этого».
+    var nextMilestone: Int? { Self.milestones.first { $0 > daysSince } }
+    var prevMilestone: Int { Self.milestones.last { $0 <= daysSince } ?? 0 }
+    var daysText: String { "\(daysSince) \(PetStore.plural(daysSince, "день", "дня", "дней"))" }
 
     /// «3 недели назад», «4 месяца назад».
     var agoText: String {
@@ -130,6 +139,11 @@ final class LastTimeItem {
         ("Стрижка", "scissors"), ("Дантист", "cross.case"), ("Замена масла", "car"),
         ("Уборка", "sparkles"), ("Анализы", "drop"), ("Звонок маме", "phone"),
         ("Смена постельного", "bed.double"), ("Полив цветов", "leaf")
+    ]
+
+    static let streakPresets: [(String, String)] = [
+        ("Не курю", "nosign"), ("Без сладкого", "birthday.cake"), ("Без алкоголя", "wineglass"),
+        ("Без соцсетей", "iphone.slash"), ("Без фастфуда", "fork.knife")
     ]
 }
 

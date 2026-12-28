@@ -46,6 +46,8 @@ struct DashboardView: View {
         case .goals: if !focusGoals.isEmpty { goalsSection }
         case .ideas: if !activeIdeas.isEmpty { ideasSection }
         case .shortcuts: shortcutsSection
+        case .memories: MemoriesCard()
+        case .streaks: StreaksCard()
         }
     }
 

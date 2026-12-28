@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Блоки главного экрана: порядок и видимость хранятся одной строкой «id:1,id:0».
 enum HomeBlock: String, CaseIterable, Identifiable {
-    case overdue, today, habits, mood, pets, life, goals, ideas, shortcuts
+    case overdue, today, habits, mood, pets, life, goals, ideas, shortcuts, memories, streaks
 
     var id: String { rawValue }
 
@@ -17,6 +17,8 @@ enum HomeBlock: String, CaseIterable, Identifiable {
         case .goals: return "Цели в фокусе"
         case .ideas: return "Идеи в работе"
         case .shortcuts: return "Быстрые переходы"
+        case .memories: return "В этот день раньше"
+        case .streaks: return "Дни без этого"
         }
     }
 
@@ -31,6 +33,8 @@ enum HomeBlock: String, CaseIterable, Identifiable {
         case .goals: return "Только когда есть цели в фокусе"
         case .ideas: return "Только когда есть активные идеи"
         case .shortcuts: return "Ссылки на разделы"
+        case .memories: return "Только когда есть записи за этот день"
+        case .streaks: return "Только когда есть счётчики"
         }
     }
 
@@ -45,6 +49,8 @@ enum HomeBlock: String, CaseIterable, Identifiable {
         case .goals: return "target"
         case .ideas: return "lightbulb"
         case .shortcuts: return "square.grid.2x2"
+        case .memories: return "clock.arrow.circlepath"
+        case .streaks: return "flame"
         }
     }
 

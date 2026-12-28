@@ -62,7 +62,7 @@ enum DataExporter {
         root["weights"] = all(WeightEntry.self).map { ["date": d($0.date), "kg": $0.kg, "note": $0.note] as [String: Any] }
         root["stepDays"] = all(StepDay.self).map { ["key": $0.dayKey, "date": d($0.date), "steps": $0.steps, "distance": $0.distance] as [String: Any] }
         root["birthdays"] = all(Birthday.self).map { ["name": $0.name, "day": $0.day, "month": $0.month, "year": $0.year, "remind": $0.remind, "note": $0.note] as [String: Any] }
-        root["lastTime"] = all(LastTimeItem.self).map { ["title": $0.title, "icon": $0.icon, "last": d($0.lastDate), "every": $0.remindEveryDays] as [String: Any] }
+        root["lastTime"] = all(LastTimeItem.self).map { ["title": $0.title, "icon": $0.icon, "last": d($0.lastDate), "every": $0.remindEveryDays, "streak": $0.isStreak] as [String: Any] }
         root["water"] = all(WaterEntry.self).map { ["amount": $0.amount, "kind": $0.kind, "date": d($0.date)] as [String: Any] }
         root["accessServices"] = all(AccessItem.self).map { ["service": $0.service, "login": $0.login, "website": $0.website] as [String: Any] }
 
