@@ -7,13 +7,10 @@ struct SetIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(
-                LinearGradient(colors: [color.opacity(0.98), color.opacity(0.68)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
+            .font(.system(size: 15, weight: .medium))
+            .foregroundStyle(DS.ink)
+            .frame(width: 32, height: 32)
+            .background(DS.surfaceHigh, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 

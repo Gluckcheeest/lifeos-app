@@ -91,7 +91,7 @@ struct WarmBackground: View {
         ZStack {
             DS.bg
             RadialGradient(
-                colors: [DS.accent.opacity(scheme == .dark ? 0.16 : 0.10), .clear],
+                colors: [DS.accent.opacity(scheme == .dark ? 0.08 : 0.05), .clear],
                 center: UnitPoint(x: 0.15, y: -0.05), startRadius: 0, endRadius: 420)
             RadialGradient(
                 colors: [DS.blue.opacity(scheme == .dark ? 0.10 : 0.06), .clear],

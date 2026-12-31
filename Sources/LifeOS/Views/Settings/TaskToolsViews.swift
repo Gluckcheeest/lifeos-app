@@ -436,7 +436,7 @@ struct TaskStatsView: View {
                         VStack(spacing: 6) {
                             Spacer(minLength: 0)
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(b.id == bars.count - 1 ? DS.accent : DS.accent.opacity(0.35))
+                                .fill(b.id == bars.count - 1 ? DS.accent : DS.ink.opacity(0.22))
                                 .frame(height: max(4, 110 * CGFloat(b.value) / CGFloat(maxBar)))
                             Text(b.label).font(.system(size: 10, weight: .medium)).foregroundStyle(DS.inkSoft)
                                 .lineLimit(1).fixedSize().frame(height: 12)
