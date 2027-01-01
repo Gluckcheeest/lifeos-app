@@ -12,9 +12,11 @@ struct PetsHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                PetBackButton()
-                ScreenHeader(title: "Питомцы", subtitle: "Здоровье, рутина, паспорт") {
-                    CircleIconButton(systemImage: "plus") { newPet = true }
+                HStack(alignment: .center, spacing: DS.s12) {
+                    PetBackButton()
+                    ScreenHeader(title: "Питомцы", subtitle: active.map { "\($0.name) · здоровье, рутина, паспорт" } ?? "Здоровье, рутина, паспорт") {
+                        CircleIconButton(systemImage: "plus") { newPet = true }
+                    }
                 }
                 if pets.count > 1 { switcher }
                 if let pet = active {
@@ -110,8 +112,8 @@ struct PetDashboard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.s16) {
-            hero
             AuroraSegmented(selection: $tab, items: [(0, "Сегодня"), (1, "Рутина"), (2, "Здоровье"), (3, "Паспорт")])
+            if tab == 0 { hero }
             switch tab {
             case 0: todayTab
             case 1: PetRoutineTab(pet: pet, records: records, onAdd: { k, p in preset = p; addKind = k }, onEdit: { editing = $0 })

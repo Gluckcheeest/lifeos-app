@@ -46,9 +46,8 @@ struct PetBackButton: View {
     var body: some View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.ink)
-                .frame(width: 40, height: 40)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
+                .frame(width: 44, height: 44)
+                .controlGlass(Circle())
         }
         .buttonStyle(PressStyle())
     }
@@ -264,7 +263,7 @@ struct PetRecordRow: View {
         let text = (record.isDone ? "Следующий раз: " : "План: ") + due.formatted(.dateTime.day().month(.abbreviated).locale(DS.ru))
         return Text(overdue ? "Просрочено · " + text : text)
             .font(.system(.caption, weight: .semibold))
-            .foregroundStyle(overdue ? DS.red : DS.green)
+            .foregroundStyle(overdue ? DS.red : DS.inkSoft)
     }
 }
 

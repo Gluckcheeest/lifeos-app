@@ -171,7 +171,7 @@ struct PetDayTimeline: View {
 
     private func color(_ state: Int) -> Color {
         switch state {
-        case 1: return DS.green
+        case 1: return DS.ink
         case 2: return DS.red
         default: return DS.yellow
         }
@@ -421,7 +421,7 @@ struct PetFoodStockSheet: View {
     private func foodRow(_ f: PetRecord) -> some View {
         let current = PetCareLogic.currentFood(records)?.id == f.id
         return HStack(spacing: DS.s12) {
-            Image(systemName: current ? "checkmark.circle.fill" : "bag").font(.system(size: 20)).foregroundStyle(current ? DS.green : DS.inkSoft)
+            Image(systemName: current ? "checkmark.circle.fill" : "bag").font(.system(size: 20)).foregroundStyle(current ? DS.ink : DS.inkSoft)
             VStack(alignment: .leading, spacing: 2) {
                 Text(f.title).font(.system(.subheadline, weight: .bold)).foregroundStyle(DS.ink).lineLimit(1)
                 Text(String(format: "Осталось %g г", f.value.rounded())).font(.caption).foregroundStyle(f.value <= 0 ? DS.red : DS.inkSoft)
@@ -571,7 +571,7 @@ struct PetFeedingView: View {
     private func mealRow(_ r: PetRecord, index: Int) -> some View {
         let s = state(r)
         let statusText = s == 1 ? "Выполнено" : (s == 2 ? "Пропущено" : "Ожидает")
-        let statusColor = s == 1 ? DS.green : (s == 2 ? DS.red : DS.inkSoft)
+        let statusColor = s == 1 ? DS.ink : (s == 2 ? DS.red : DS.inkSoft)
         var detail = String(format: "%g г", r.value)
         if !r.subtitle.isEmpty { detail += " · " + r.subtitle }
         if r.tags.contains(PetCareLogic.autoTag) { detail += " · авто" }
@@ -580,7 +580,7 @@ struct PetFeedingView: View {
                 PetCareLogic.toggle(r, pet: pet, day: day, records: records, context: modelContext)
             } label: {
                 Image(systemName: s == 1 ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 28)).foregroundStyle(s == 1 ? DS.green : DS.inkSoft)
+                    .font(.system(size: 28)).foregroundStyle(s == 1 ? DS.ink : DS.inkSoft)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
@@ -809,7 +809,7 @@ struct PetWalksView: View {
     private func walkRow(_ r: PetRecord, index: Int) -> some View {
         let s = state(r)
         let statusText = s == 1 ? "Выполнено" : (s == 2 ? "Пропущено" : "Ожидает")
-        let statusColor = s == 1 ? DS.green : (s == 2 ? DS.red : DS.inkSoft)
+        let statusColor = s == 1 ? DS.ink : (s == 2 ? DS.red : DS.inkSoft)
         var detail = r.value > 0 ? String(format: "~%g мин", r.value) : "Без длительности"
         if r.tags.contains(PetCareLogic.autoTag) { detail += " · авто" }
         return HStack(spacing: 12) {
@@ -817,7 +817,7 @@ struct PetWalksView: View {
                 PetCareLogic.toggle(r, pet: pet, day: day, records: records, context: modelContext)
             } label: {
                 Image(systemName: s == 1 ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 28)).foregroundStyle(s == 1 ? DS.green : DS.inkSoft)
+                    .font(.system(size: 28)).foregroundStyle(s == 1 ? DS.ink : DS.inkSoft)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)

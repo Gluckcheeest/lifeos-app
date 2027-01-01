@@ -435,7 +435,7 @@ struct PetDirectionSheet: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: added ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.system(size: 22)).foregroundStyle(added ? DS.green : DS.inkSoft)
+                    .font(.system(size: 22)).foregroundStyle(added ? DS.ink : DS.inkSoft)
             }
             .padding(DS.s12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -926,7 +926,7 @@ struct PetTreatmentView: View {
         return HStack(spacing: 12) {
             Button { toggle(c, t) } label: {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 28)).foregroundStyle(done ? DS.green : DS.inkSoft)
+                    .font(.system(size: 28)).foregroundStyle(done ? DS.ink : DS.inkSoft)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)

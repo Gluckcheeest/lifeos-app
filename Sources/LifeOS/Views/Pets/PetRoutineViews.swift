@@ -91,7 +91,7 @@ struct PetRoutineTab: View {
         return HStack(spacing: 12) {
             Button { toggle(r) } label: {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 28)).foregroundStyle(done ? DS.green : DS.inkSoft)
+                    .font(.system(size: 28)).foregroundStyle(done ? DS.ink : DS.inkSoft)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
@@ -334,7 +334,7 @@ struct PetCalendarView: View {
             VStack(spacing: 3) {
                 Text(d.formatted(.dateTime.day())).font(.system(.subheadline, weight: cal.isDateInToday(d) ? .bold : .regular))
                 HStack(spacing: 3) {
-                    if hasDone { Circle().fill(DS.green).frame(width: 5, height: 5) }
+                    if hasDone { Circle().fill(DS.ink).frame(width: 5, height: 5) }
                     if !plan.isEmpty { Circle().fill(overdue ? DS.red : DS.yellow).frame(width: 5, height: 5) }
                 }
                 .frame(height: 5)
@@ -348,7 +348,7 @@ struct PetCalendarView: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem(DS.green, "Выполнено")
+            legendItem(DS.ink, "Выполнено")
             legendItem(DS.yellow, "Запланировано")
             legendItem(DS.red, "Пора обновить")
         }
