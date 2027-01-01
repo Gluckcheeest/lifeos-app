@@ -310,8 +310,8 @@ struct TasksListView: View {
                         Text("#\(item.name.lowercased())")
                             .font(.system(.footnote, weight: .semibold))
                             .padding(.horizontal, 10).padding(.vertical, 8)
-                            .foregroundStyle(on ? DS.bg : item.color)
-                            .background(on ? item.color : item.color.opacity(0.14), in: Capsule())
+                            .foregroundStyle(on ? DS.bg : DS.inkSoft)
+                            .background(on ? DS.ink : DS.surfaceHigh, in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                 }

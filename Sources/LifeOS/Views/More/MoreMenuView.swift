@@ -110,13 +110,9 @@ extension MoreMenuView {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: item.icon)
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(item.tint)
-                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(DS.ink)
                 .frame(width: 42, height: 42)
-                .background(
-                    LinearGradient(colors: [item.tint.opacity(0.28), item.tint.opacity(0.10)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-                )
+                .background(DS.surfaceHigh, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.system(.subheadline, weight: .semibold))
