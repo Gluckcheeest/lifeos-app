@@ -431,7 +431,7 @@ private struct TaskBoard: View {
                         Text(task.title).font(.system(.subheadline, weight: .medium)).foregroundStyle(DS.ink)
                             .multilineTextAlignment(.leading)
                         HStack(spacing: 4) {
-                            ForEach(task.tags.prefix(2), id: \.self) { Chip(text: $0.capitalized, color: TaskTag.color($0)) }
+                            ForEach(task.tags.prefix(2), id: \.self) { Chip(text: $0.capitalized, color: DS.inkSoft) }
                         }
                         if let date = task.date {
                             Label(date.formatted(.dateTime.locale(DS.ru).day().month(.abbreviated)), systemImage: "calendar")
