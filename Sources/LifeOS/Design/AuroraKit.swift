@@ -72,7 +72,7 @@ struct AuroraRow<Content: View>: View {
             .foregroundStyle(.white)
             .padding(DS.s16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glowTile(gamma, tl: even ? 26 : 14, tr: even ? 14 : 26, br: 26, bl: 26)
+            .glowTile(gamma, tl: even ? 26 : 14, tr: even ? 14 : 26, br: 26, bl: 26, strength: 0.35)
             .appear(index)
     }
 }

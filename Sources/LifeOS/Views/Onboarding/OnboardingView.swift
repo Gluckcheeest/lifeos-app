@@ -89,7 +89,7 @@ struct OnboardingView: View {
         VStack(spacing: DS.s12) {
             Button { showCity = true } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "mappin.and.ellipse").font(.system(size: 22)).foregroundStyle(DS.accent)
+                    Image(systemName: "mappin.and.ellipse").font(.system(size: 22)).foregroundStyle(DS.ink)
                     Text(cityName.isEmpty ? "Выбрать город" : cityName)
                         .font(.system(.headline)).foregroundStyle(DS.ink)
                     Spacer()
@@ -246,9 +246,9 @@ struct DayFormatPicker: View {
                     HStack(spacing: 14) {
                         Image(systemName: f.icon)
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(on ? DS.onLime : DS.accent)
+                            .foregroundStyle(on ? DS.onLime : DS.ink)
                             .frame(width: 46, height: 46)
-                            .background(on ? DS.lime : DS.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(on ? DS.lime : DS.surfaceHigh, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.title).font(.system(.headline)).foregroundStyle(DS.ink)
                             Text(f.hint).font(.footnote).foregroundStyle(DS.inkSoft)

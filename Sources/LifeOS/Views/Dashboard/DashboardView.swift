@@ -476,8 +476,8 @@ struct TaskLine: View {
     private var priorityTint: Color {
         switch task.priority {
         case 3: return DS.red
-        case 2: return DS.yellow
-        case 1: return DS.green
+        case 2: return DS.ink
+        case 1: return DS.inkSoft
         default: return task.status.group.tint
         }
     }

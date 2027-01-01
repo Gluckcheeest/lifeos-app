@@ -402,6 +402,7 @@ enum Gamma {
 struct GlowBackground: View {
     let gamma: Gamma
     let corners: RectangleCornerRadii
+    var strength: Double = 1
 
     /// Тёмная карточка «ночь»; цвет раздела проступает светом снизу, а не заливкой.
     var body: some View {
@@ -422,9 +423,9 @@ struct GlowBackground: View {
 }
 
 extension View {
-    func glowTile(_ gamma: Gamma, tl: CGFloat = 26, tr: CGFloat = 26, br: CGFloat = 26, bl: CGFloat = 26) -> some View {
+    func glowTile(_ gamma: Gamma, tl: CGFloat = 26, tr: CGFloat = 26, br: CGFloat = 26, bl: CGFloat = 26, strength: Double = 1) -> some View {
         let corners = RectangleCornerRadii(topLeading: tl, bottomLeading: bl, bottomTrailing: br, topTrailing: tr)
-        return background(GlowBackground(gamma: gamma, corners: corners))
+        return background(GlowBackground(gamma: gamma, corners: corners, strength: strength))
     }
 }
 
