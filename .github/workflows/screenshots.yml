@@ -121,6 +121,16 @@ jobs:
           shot set-reminders 66-reminders-dark
           shot backup 67-backup-dark
           shot storage 68-storage-dark
+          shot countdowns 90-countdowns-dark
+          shot watchlist 91-watchlist-dark
+          shot shopping 92-shopping-dark
+          shot trips 93-trips-dark
+          shot ideas 94-ideas-dark
+          shot library 95-library-dark
+          shot crm 96-crm-dark
+          shot wishlist 97-wishlist-dark
+          shot focus 98-focus-dark
+          shot achievements 99-achievements-dark
           shot templates 69-templates-light 0 root light
           shot set-appearance 70-appearance-dark
           shot root 43-more-dark 0 more dark

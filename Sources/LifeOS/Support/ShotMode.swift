@@ -25,6 +25,16 @@ struct ShotRootView: View {
     @ViewBuilder
     private var content: some View {
         switch scene {
+        case "countdowns": CountdownsView().warmScreen()
+        case "watchlist": WatchlistView().warmScreen()
+        case "shopping": ShoppingHomeView().warmScreen()
+        case "trips": TripsView().warmScreen()
+        case "ideas": IdeasBoardView().warmScreen()
+        case "library": LibraryView().warmScreen()
+        case "crm": CRMView().warmScreen()
+        case "wishlist": WishlistView().warmScreen()
+        case "focus": FocusTimerView().warmScreen()
+        case "achievements": AchievementsView().warmScreen()
         case "today":
             DashboardView()
         case "habits":
