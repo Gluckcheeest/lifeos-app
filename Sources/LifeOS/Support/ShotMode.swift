@@ -123,6 +123,10 @@ struct ShotRootView: View {
             PetWalkSummaryView(result: ShotSeeder.sampleWalk)
         case "pet-walks":
             if let p = pets.first { PetWalksView(pet: p).warmScreen() }
+        case "pet-care":
+            if let p = pets.first { NavigationStack { PetRecordListView(pet: p, kind: .care).warmScreen() } }
+        case "pet-vaccines":
+            if let p = pets.first { NavigationStack { PetRecordListView(pet: p, kind: .vaccine).warmScreen() } }
         case "pet-feeding":
             if let p = pets.first { PetFeedingView(pet: p).warmScreen() }
         default:

@@ -53,6 +53,8 @@ jobs:
           shot pet-profile 09-pet-treatment 12
           shot pet-walks 05-pet-walks
           shot pet-feeding 06-pet-feeding
+          shot pet-care 10a-pet-care
+          shot pet-vaccines 10b-pet-vaccines
           shot pet-walk-card 07-walk-card
           shot pet-wizard 08-pet-wizard
           shot root 10-root-today 0 today
