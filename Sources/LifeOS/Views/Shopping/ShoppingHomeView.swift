@@ -24,15 +24,16 @@ struct ShoppingHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.ink)
-                        .frame(width: 40, height: 40)
-                        .background(.ultraThinMaterial, in: Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 0.8))
-                }
-                .buttonStyle(PressStyle())
-                ScreenHeader(title: "Список покупок", subtitle: "Списки, рецепты, шаблоны") {
-                    CircleIconButton(systemImage: "plus") { addTapped() }
+                HStack(alignment: .center, spacing: DS.s12) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.ink)
+                            .frame(width: 44, height: 44)
+                            .controlGlass(Circle())
+                    }
+                    .buttonStyle(PressStyle())
+                    ScreenHeader(title: "Покупки", subtitle: "Списки, рецепты, шаблоны") {
+                        CircleIconButton(systemImage: "plus") { addTapped() }
+                    }
                 }
                 AuroraHero(gamma: .tasks, caption: "Осталось купить", value: "\(remaining)",
                            subtitle: "в \(lists.count) \(lists.count == 1 ? "списке" : "списках")", progress: nil, icon: "cart")

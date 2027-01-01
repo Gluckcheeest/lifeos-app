@@ -127,7 +127,7 @@ struct DashboardView: View {
         if tasksTotal == 0 { return "На сегодня пока пусто" }
         if todayTasks.isEmpty { return "Всё сделано!" }
         let n = todayTasks.count
-        return "Осталось \(n) \(PetStore.plural(n, "задача", "задачи", "задач"))"
+        return "\(PetStore.plural(n, "задача осталась", "задачи остались", "задач осталось")) на сегодня"
     }
 
     private var summarySubtitle: String {
@@ -138,26 +138,30 @@ struct DashboardView: View {
 
     private var summaryCard: some View {
         VStack(alignment: .leading, spacing: DS.s16) {
-            HStack(spacing: DS.s16) {
-                ZStack {
-                    ProgressRing(value: tasksProgress, lineWidth: 8, color: .white)
-                    Text("\(Int(tasksProgress * 100))%")
-                        .font(DS.number(18)).foregroundStyle(.white)
-                }
-                .frame(width: 76, height: 76)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: DS.s16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(todayTasks.isEmpty ? (tasksTotal == 0 ? "—" : "✓") : "\(todayTasks.count)")
+                        .font(DS.number(56)).foregroundStyle(.white)
+                        .contentTransition(.numericText())
                     Text(summaryTitle)
-                        .font(.system(.title3, weight: .bold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(summarySubtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.88))
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.72))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
+                ZStack {
+                    ProgressRing(value: tasksProgress, lineWidth: 6, color: .white)
+                    Text("\(Int(tasksProgress * 100))%")
+                        .font(DS.number(15)).foregroundStyle(.white)
+                }
+                .frame(width: 64, height: 64)
             }
-            HStack(spacing: DS.s8) {
+            Rectangle().fill(.white.opacity(0.14)).frame(height: 1)
+            HStack(spacing: 0) {
                 NavigationLink { HabitsTodayView().warmScreen() } label: {
                     summaryStat(icon: "flame.fill", title: "Привычки", value: "\(Int((habitToday?.progress ?? 0) * 100))%")
                 }
@@ -175,18 +179,15 @@ struct DashboardView: View {
     }
 
     private func summaryStat(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 13, weight: .semibold))
-            VStack(alignment: .leading, spacing: 0) {
-                Text(value).font(DS.number(16)).lineLimit(1)
-                Text(title).font(.system(size: 11, weight: .medium)).opacity(0.85).lineLimit(1)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+                Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1)
             }
+            .foregroundStyle(.white.opacity(0.7))
+            Text(value).font(DS.number(18)).foregroundStyle(.white).lineLimit(1)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: DS.rM, style: .continuous))
     }
 
     // MARK: Привычки
