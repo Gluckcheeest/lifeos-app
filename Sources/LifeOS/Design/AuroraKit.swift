@@ -36,13 +36,13 @@ struct AuroraHero: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: DS.s16) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Image(systemName: icon).font(.system(size: 12, weight: .semibold))
                     Text(caption.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.8)
                 }
                 .foregroundStyle(.white.opacity(0.9))
-                Text(value).font(DS.number(44)).foregroundStyle(.white).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
+                Text(value).font(DS.number(34)).foregroundStyle(.white).contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.5)
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.footnote).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                 }
@@ -54,7 +54,7 @@ struct AuroraHero: View {
                 .animation(DS.Motion.move, value: progress)
             }
         }
-        .padding(DS.s16)
+        .padding(.horizontal, DS.s16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glowTile(gamma, tl: 32, tr: 32, br: 32, bl: 14)
     }

@@ -13,7 +13,7 @@ struct WishlistView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Wishlist", subtitle: "\(items.filter { !$0.isArchived }.count) желаний") {
+                ScreenHeader(title: "Желания", subtitle: "\(items.filter { !$0.isArchived }.count) желаний") {
                     CircleIconButton(systemImage: "plus") {
                         let item = WishItem(title: "")
                         modelContext.insert(item)

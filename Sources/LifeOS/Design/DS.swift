@@ -239,6 +239,8 @@ struct Chip: View {
     var color: Color = DS.inkSoft
     var filled = false
     var onGlow = false
+    /// Тревожная метка (просрочено, блок): единственный случай, где чип остаётся цветным.
+    var alert = false
 
     /// Статусы «в процессе / в работе» подсвечиваются лаймом.
     private var isLive: Bool { ["В процессе", "В работе", "В фокусе"].contains(text) }
@@ -250,8 +252,8 @@ struct Chip: View {
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .foregroundStyle(isLive ? DS.onLime : (onGlow ? Color.white : (filled ? DS.bg : color)))
-            .background(isLive ? DS.lime : (onGlow ? Color.white.opacity(0.22) : (filled ? color : color.opacity(0.16))), in: Capsule())
+            .foregroundStyle(isLive ? DS.onLime : (onGlow ? Color.white : (filled ? DS.bg : (alert ? color : DS.inkSoft))))
+            .background(isLive ? DS.lime : (onGlow ? Color.white.opacity(0.22) : (filled ? (alert ? color : DS.ink) : (alert ? color.opacity(0.16) : DS.surfaceHigh))), in: Capsule())
     }
 }
 

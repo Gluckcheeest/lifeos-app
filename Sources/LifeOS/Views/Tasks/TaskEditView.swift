@@ -401,7 +401,7 @@ struct TaskEditView: View {
                                 if blockedBy.contains(other.id) { blockedBy.remove(other.id) } else { blockedBy.insert(other.id) }
                             }
                         } label: {
-                            Chip(text: other.title, color: DS.red, filled: blockedBy.contains(other.id))
+                            Chip(text: other.title, color: DS.red, filled: blockedBy.contains(other.id), alert: true)
                         }
                         .buttonStyle(PressStyle())
                     }

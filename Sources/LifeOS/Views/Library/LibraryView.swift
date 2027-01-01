@@ -489,7 +489,7 @@ private struct CategoryTile: View {
                 HStack(spacing: 6) {
                     Text("Всего: \(category.resources.count)")
                     Text("·")
-                    Text("Просмотрено: \(viewed)").foregroundStyle(Color(red: 0.55, green: 0.85, blue: 0.6))
+                    Text("Просмотрено: \(viewed)").foregroundStyle(Color.white.opacity(0.75))
                 }
                 .font(.caption).foregroundStyle(.white.opacity(0.9))
             }

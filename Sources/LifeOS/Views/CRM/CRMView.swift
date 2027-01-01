@@ -149,7 +149,7 @@ private struct ClientDetailView: View {
                                     Text(payment.displayTitle).font(.subheadline).foregroundStyle(DS.ink)
                                     HStack(spacing: 6) {
                                         Chip(text: payment.status.title, color: PaymentsView.tint(payment.status))
-                                        if payment.isOverdue { Chip(text: "Просрочено", color: DS.red, filled: true) }
+                                        if payment.isOverdue { Chip(text: "Просрочено", color: DS.red, filled: true, alert: true) }
                                     }
                                 }
                                 Spacer()
