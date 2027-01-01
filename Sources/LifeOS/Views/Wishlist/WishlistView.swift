@@ -47,7 +47,7 @@ struct WishlistView: View {
     private func section(_ title: String, _ list: [WishItem]) -> some View {
         VStack(alignment: .leading, spacing: DS.s8) {
             Text(title.uppercased()).font(.system(.caption, weight: .semibold)).tracking(0.8).foregroundStyle(DS.inkSoft)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: list.count == 1 ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(list) { item in
                     Button { editing = item } label: { tile(item) }.buttonStyle(PressStyle())
                 }

@@ -479,7 +479,7 @@ struct TaskLine: View {
         case 3: return DS.red
         case 2: return DS.ink
         case 1: return DS.inkSoft
-        default: return task.status.group.tint
+        default: return DS.inkSoft
         }
     }
 
@@ -495,7 +495,7 @@ struct TaskLine: View {
             } label: {
                 Image(systemName: task.status.group == .complete ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 24))
-                    .foregroundStyle(task.status.group == .complete ? DS.green : priorityTint)
+                    .foregroundStyle(task.status.group == .complete ? DS.ink : priorityTint)
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: task.status.group == .complete)
                     .frame(width: 44, height: 44)
