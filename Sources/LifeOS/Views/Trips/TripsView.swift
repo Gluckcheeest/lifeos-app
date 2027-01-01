@@ -12,15 +12,20 @@ struct TripsView: View {
             .sorted { ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture) }
     }
 
+    private var headerSubtitle: String {
+        if let next = upcoming.first {
+            let n = upcoming.count
+            return "Впереди \(n) · ближайшая: \(next.title)"
+        }
+        return trips.isEmpty ? "Пока пусто" : "\(trips.count) в архиве"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.s16) {
-                ScreenHeader(title: "Путешествия", subtitle: "\(trips.count) поездок") {
+                ScreenHeader(title: "Путешествия", subtitle: headerSubtitle) {
                     CircleIconButton(systemImage: "plus") { isPresentingNewTrip = true }
                 }
-                AuroraHero(gamma: .trips, caption: "Впереди", value: "\(upcoming.count)",
-                           subtitle: upcoming.first.map { "ближайшая: \($0.title)" } ?? "пока ничего не запланировано", icon: "airplane")
-                    .appear(0)
                 if trips.isEmpty {
                     EmptyHint(systemImage: "airplane", text: "Поездок пока нет. Добавь первую — появится отсчёт и список сборов.").card()
                 }
@@ -73,7 +78,7 @@ private struct TripCard: View {
             }
         }
         .padding(DS.s16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
         .glowTile(.trips, tl: 30, tr: 30, br: 30, bl: 14)
         .background {
             if let data = trip.coverData {
