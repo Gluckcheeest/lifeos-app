@@ -50,6 +50,7 @@ jobs:
           shot pet-profile 02-pet-profile 0
           shot pet-profile 03-pet-routine 1
           shot pet-profile 04-pet-health 2
+          shot pet-profile 09-pet-treatment 12
           shot pet-walks 05-pet-walks
           shot pet-feeding 06-pet-feeding
           shot pet-walk-card 07-walk-card

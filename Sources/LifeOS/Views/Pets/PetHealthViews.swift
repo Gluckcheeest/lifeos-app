@@ -125,7 +125,7 @@ struct PetHealthTab: View {
     let records: [PetRecord]
     let onAdd: (PetKind, String?) -> Void
     let onEdit: (PetRecord) -> Void
-    @State private var mode = 0
+    @State private var mode = ShotMode.petTab / 10
     @State private var direction: PetCatalog.Direction?
 
     private func list(_ k: PetKind) -> [PetRecord] { records.filter { $0.kind == k.rawValue } }
@@ -153,7 +153,7 @@ struct PetHealthTab: View {
                 sectionTitle("НАПРАВЛЕНИЯ УХОДА")
                 Spacer()
                 NavigationLink(value: PetListRoute(petID: pet.id, kind: PetKind.reminder.rawValue)) {
-                    Text("Все напоминания").font(.system(.footnote, weight: .semibold)).foregroundStyle(DS.accent)
+                    Text("Все напоминания").font(.system(.footnote, weight: .semibold)).foregroundStyle(DS.inkSoft)
                 }
             }
             directionsGrid
@@ -194,7 +194,7 @@ struct PetHealthTab: View {
             hint = last.title
         }
         return NavigationLink(value: PetListRoute(petID: pet.id, kind: PetKind.visit.rawValue)) {
-            medCard(icon: PetKind.visit.icon, label: "ВИЗИТЫ", value: value, hint: hint, action: "Добавить", gamma: .goals) {
+            medCard(icon: PetKind.visit.icon, label: "ВИЗИТЫ", value: value, hint: hint, action: "Добавить", gamma: .pets) {
                 onAdd(.visit, nil)
             }
         }
@@ -230,10 +230,7 @@ struct PetHealthTab: View {
 
     private func gamma(for d: PetCatalog.Direction) -> Gamma {
         switch d {
-        case .hygiene: return .trips
-        case .prophylaxis: return .energy
-        case .vetcheck: return .goals
-        case .vaccines: return .ideas
+        case .hygiene, .prophylaxis, .vetcheck, .vaccines: return .pets
         }
     }
 

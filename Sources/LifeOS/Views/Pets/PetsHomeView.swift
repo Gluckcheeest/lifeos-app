@@ -93,7 +93,7 @@ struct PetDashboard: View {
     let pets: [Pet]
     @Environment(\.modelContext) private var modelContext
     @Query private var records: [PetRecord]
-    @State private var tab = ShotMode.petTab
+    @State private var tab = ShotMode.petTab % 10
     @State private var addKind: PetKind?
     @State private var preset: String?
     @State private var editing: PetRecord?
