@@ -410,9 +410,9 @@ struct GlowBackground: View {
             .fill(DS.night)
             .overlay(
                 ZStack {
-                    RadialGradient(colors: [gamma.colors[1].opacity(0.20), gamma.colors[1].opacity(0)],
+                    RadialGradient(colors: [gamma.colors[1].opacity(0.12), gamma.colors[1].opacity(0)],
                                    center: UnitPoint(x: 0.92, y: 1.08), startRadius: 0, endRadius: 230)
-                    RadialGradient(colors: [gamma.colors[0].opacity(0.10), gamma.colors[0].opacity(0)],
+                    RadialGradient(colors: [gamma.colors[0].opacity(0.05), gamma.colors[0].opacity(0)],
                                    center: UnitPoint(x: -0.05, y: 1.1), startRadius: 0, endRadius: 190)
                 }
                 .clipShape(shape)

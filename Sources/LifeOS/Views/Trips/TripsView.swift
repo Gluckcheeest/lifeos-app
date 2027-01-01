@@ -14,8 +14,8 @@ struct TripsView: View {
 
     private var headerSubtitle: String {
         if let next = upcoming.first {
-            let n = upcoming.count
-            return "Впереди \(n) · ближайшая: \(next.title)"
+            _ = next
+            return "Впереди: \(upcoming.count)"
         }
         return trips.isEmpty ? "Пока пусто" : "\(trips.count) в архиве"
     }
