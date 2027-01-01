@@ -525,7 +525,7 @@ struct TaskLine: View {
                         ForEach(task.tags.prefix(3), id: \.self) { tag in
                             Text("#\(tag.lowercased())")
                                 .font(.system(.caption, weight: .semibold))
-                                .foregroundStyle(TaskTag.color(tag))
+                                .foregroundStyle(DS.inkSoft)
                         }
                         if isBlocked {
                             Label("Заблокирована", systemImage: "lock.fill")
@@ -537,7 +537,7 @@ struct TaskLine: View {
                         }
                         if let next = task.nextSubtask {
                             Label("Далее: \(next.title)", systemImage: "arrow.right")
-                                .font(.caption).foregroundStyle(DS.accent).lineLimit(1)
+                                .font(.caption).foregroundStyle(DS.inkSoft).lineLimit(1)
                         } else if !task.subtasks.isEmpty {
                             Label("\(task.subtasks.filter { $0.status.group == .complete }.count)/\(task.subtasks.count)", systemImage: "list.bullet")
                                 .font(.caption).foregroundStyle(DS.inkSoft)

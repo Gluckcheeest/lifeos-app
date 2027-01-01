@@ -170,7 +170,7 @@ struct TopicsPicker: View {
 
     var body: some View {
         let selected = HomeTopic.set(from: raw)
-        FlowLayout(spacing: 10) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(HomeTopic.allCases) { topic in
                 let on = selected.contains(topic)
                 Button {
@@ -178,12 +178,24 @@ struct TopicsPicker: View {
                     if on { set.remove(topic) } else { set.insert(topic) }
                     withAnimation(DS.Motion.tap) { raw = HomeTopic.raw(from: set) }
                 } label: {
-                    Label(topic.title, systemImage: topic.icon)
-                        .font(.system(.subheadline, weight: .semibold))
-                        .padding(.horizontal, 16).padding(.vertical, 12)
-                        .foregroundStyle(on ? DS.onLime : DS.ink)
-                        .background(on ? DS.lime : DS.surface, in: Capsule())
-                        .overlay(Capsule().strokeBorder(DS.line, lineWidth: on ? 0 : 0.8))
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack {
+                            Image(systemName: topic.icon)
+                                .font(.system(size: 22, weight: .medium))
+                            Spacer()
+                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 18))
+                                .foregroundStyle(on ? DS.bg : DS.inkSoft.opacity(0.6))
+                        }
+                        Text(topic.title)
+                            .font(.system(.subheadline, weight: .semibold))
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                    .foregroundStyle(on ? DS.bg : DS.ink)
+                    .background(on ? DS.ink : DS.surface, in: RoundedRectangle(cornerRadius: DS.rL, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: DS.rL, style: .continuous).strokeBorder(DS.line, lineWidth: on ? 0 : 0.8))
                 }
                 .buttonStyle(PressStyle())
             }
