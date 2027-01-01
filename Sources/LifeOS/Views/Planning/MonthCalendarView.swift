@@ -42,9 +42,9 @@ struct CalendarMonthPane: View {
         let workLeft = all.filter { ShiftSchedule.isWork($0, cal: cal) && $0 >= today }.count
         return VStack(alignment: .leading, spacing: DS.s12) {
             HStack(spacing: 0) {
-                balanceCell(value: work, title: "рабочих", color: DS.blue)
-                balanceCell(value: weekend, title: "выходных", color: DS.pink)
-                balanceCell(value: free, title: "без задач", color: DS.green)
+                balanceCell(value: work, title: "рабочих", color: DS.ink)
+                balanceCell(value: weekend, title: "выходных", color: DS.ink)
+                balanceCell(value: free, title: "без задач", color: DS.ink)
             }
             if inMonth {
                 Text("До конца месяца рабочих дней: \(workLeft)").font(.footnote).foregroundStyle(DS.inkSoft)
@@ -147,9 +147,9 @@ struct CalendarMonthPane: View {
         } label: {
             VStack(spacing: 3) {
                 Text("\(cal.component(.day, from: d))").font(DS.number(15))
-                    .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : (ShiftSchedule.isWork(d, cal: cal) ? DS.ink : DS.pink)))
+                    .foregroundStyle(isSel ? DS.onLime : (isToday ? DS.accent : (ShiftSchedule.isWork(d, cal: cal) ? DS.ink : DS.inkSoft)))
                 HStack(spacing: 3) {
-                    Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.green)).frame(width: 5, height: 5)
+                    Circle().fill(items.isEmpty ? .clear : (open > 0 ? (isSel ? DS.onLime : DS.accent) : DS.inkSoft)).frame(width: 5, height: 5)
                     if useApple, !apple.items(on: d).isEmpty { Circle().fill(isSel ? DS.onLime : DS.purple).frame(width: 5, height: 5) }
                 }
             }

@@ -48,7 +48,7 @@ struct GoalsListView: View {
                         Button {
                             withAnimation(DS.Motion.tap) { showDone.toggle() }
                         } label: {
-                            Chip(text: "Завершённые", color: DS.green, filled: showDone)
+                            Chip(text: "Завершённые", color: DS.ink, filled: showDone)
                         }
                         .buttonStyle(PressStyle())
                     }
