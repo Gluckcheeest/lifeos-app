@@ -14,7 +14,7 @@ struct PetsHomeView: View {
             VStack(alignment: .leading, spacing: DS.s16) {
                 HStack(alignment: .center, spacing: DS.s12) {
                     PetBackButton()
-                    ScreenHeader(title: "Питомцы", subtitle: active.map { "\($0.name) · здоровье, рутина, паспорт" } ?? "Здоровье, рутина, паспорт") {
+                    ScreenHeader(title: "Питомцы", subtitle: active?.name ?? "Здоровье, рутина, паспорт") {
                         CircleIconButton(systemImage: "plus") { newPet = true }
                     }
                 }
